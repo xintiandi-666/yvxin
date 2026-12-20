@@ -1,144 +1,144 @@
 {# 账号中心：授权状态、卡密兑换和设备记录。 #}
-<!DOCTYPE html>{# 让浏览器按 HTML5 解析 #}
-<html lang="zh-CN">{# 告诉浏览器页面使用简体中文 #}
-  <head>{# 下面放页面信息和要加载的资源 #}
-    <meta charset="UTF-8">{# 按 UTF-8 读取中文 #}
-    <meta name="viewport" content="width=device-width, initial-scale=1">{# 手机上按设备宽度显示，初始不缩放 #}
-    <title>我的账号 · {{ site_name }}</title>{# 标签页显示账号页和站点名称 #}
-    <link rel="icon" href="/favicon.ico">{# 用站点图标标识浏览器标签页 #}
-    <link rel="stylesheet"{# 引入外部样式表 #}
-          href="{{ url_for('web_auth.static', filename='auth.css') }}">{# 加载账号页共用样式 #}
-  </head>{# 页面信息设置完毕 #}
-  <body>{# 下面是用户能看到的页面内容 #}
-    {% include "_auth_nav.html" %}{# 复用账号页顶部导航 #}
-    <div class="brand">{# 把站点图标和名称放在一起 #}
-      <img src="/favicon.ico" alt="">{# 图标只作装饰，读屏时跳过 #}
-      <div>{# 把名称和说明文字放在图标旁 #}
-        {{ site_name }}{# 使用后台配置的站点名 #}
-        <br>{# 后面的内容换行显示 #}
-        <span>账号中心</span>{# 标明当前在账号中心 #}
-      </div>{# 这一组内容结束 #}
-    </div>{# 品牌区结束 #}
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>我的账号 · {{ site_name }}</title>
+    <link rel="icon" href="/favicon.ico">
+    <link rel="stylesheet"
+          href="{{ url_for('web_auth.static', filename='auth.css') }}">
+  </head>
+  <body>
+    {% include "_auth_nav.html" %}
+    <div class="brand">
+      <img src="/favicon.ico" alt="">
+      <div>
+        {{ site_name }}
+        <br>
+        <span>账号中心</span>
+      </div>
+    </div>
 
-    <div id="account-content" role="main" class="card wide">{# 把较宽的账号卡片设为主内容，方便直接跳转 #}
-      <h1>我的账号</h1>{# 主标题注明是个人账号页 #}
-      <p class="sub">查看授权状态、兑换卡密、管理登录设备。</p>{# 概括本页能办的三件事 #}
+    <div id="account-content" role="main" class="card wide">
+      <h1>我的账号</h1>
+      <p class="sub">查看授权状态、兑换卡密、管理登录设备。</p>
 
-      {% if notice %}<div class="notice">{{ notice }}</div>{% endif %}{# 有提示消息时才展示 #}
+      {% if notice %}<div class="notice">{{ notice }}</div>{% endif %}
 
-      <div class="kv">{# 一行放一项资料和对应的值 #}
-        <span>邮箱</span>{# 标明这是登录邮箱 #}
-        <span>{{ account.email }}</span>{# 显示账号绑定的邮箱 #}
-      </div>{# 这项资料结束 #}
-      <div class="kv">{# 一行放一项资料和对应的值 #}
-        <span>昵称</span>{# 标明这是昵称 #}
-        <span>{{ account.username or '—' }}</span>{# 没填昵称就显示横线 #}
-      </div>{# 这项资料结束 #}
-      <div class="kv">{# 一行放一项资料和对应的值 #}
-        <span>账号状态</span>{# 下面说明账号还能否使用 #}
-        <span>{# 把当前状态放在标签旁 #}
-        {% if account.status == "active" %}<span class="badge ok">正常</span>{# 可正常使用时显示正常标记 #}
-      {% elif account.status == "banned" %}<span class="badge bad">封禁至 {{ account.ban_until }}</span>{# 被封禁时同时说明截止时间 #}
-      {% else %}<span class="badge warn">停用</span>{% endif %}{# 其余状态标为停用 #}
-    </span>{# 状态文字结束 #}
-  </div>{# 这一组内容结束 #}
-  <div class="kv">{# 一行放一项资料和对应的值 #}
-    <span>累计违规</span>{# 标出累计违规次数 #}
-    <span>{{ account.violation_count }} 次</span>{# 在累计次数后补上单位 #}
-  </div>{# 这项资料结束 #}
-  <div class="kv">{# 一行放一项资料和对应的值 #}
-    <span>授权状态</span>{# 下面说明卡密授权情况 #}
-    <span>{# 把当前状态放在标签旁 #}
-    {% if license.status == "active" %}<span class="badge ok">{{ license.plan }} · 剩余 {{ license.days_left }} 天</span>{# 有效授权显示套餐和剩余天数 #}
-  {% elif license.status == "banned" %}{# 判断绑定的卡密是否被封禁 #}
-    <span class="badge bad">卡密已被封禁</span>{# 醒目标明卡密封禁 #}
-    <p style="overflow-wrap:anywhere">封禁原因：{{ license.ban_reason }}</p>{# 给出封禁理由，长文本也能换行 #}
-  {% elif license.status == "expired" %}<span class="badge bad">已过期</span>{# 提示授权期限已过 #}
-  {% elif license.status == "revoked" %}<span class="badge warn">已停用</span>{# 提示授权已被停用 #}
-  {% else %}<span class="badge warn">未绑定（API Key 线路）</span>{% endif %}{# 没有绑定授权时提示使用个人密钥 #}
-</span>{# 状态文字结束 #}
-</div>{# 这一组内容结束 #}
-{% if license.expires_at %}{# 有截止时间才显示这一行 #}
-  <div class="kv">{# 一行放一项资料和对应的值 #}
-    <span>到期时间</span>{# 标出到期时间 #}
-    <span>{{ license.expires_at }}</span>{# 显示授权截止日期和时间 #}
-  </div>{# 这项资料结束 #}
-{% endif %}{# 到期时间结束 #}
+      <div class="kv">
+        <span>邮箱</span>
+        <span>{{ account.email }}</span>
+      </div>
+      <div class="kv">
+        <span>昵称</span>
+        <span>{{ account.username or '—' }}</span>
+      </div>
+      <div class="kv">
+        <span>账号状态</span>
+        <span>
+        {% if account.status == "active" %}<span class="badge ok">正常</span>
+      {% elif account.status == "banned" %}<span class="badge bad">封禁至 {{ account.ban_until }}</span>
+      {% else %}<span class="badge warn">停用</span>{% endif %}
+    </span>
+  </div>
+  <div class="kv">
+    <span>累计违规</span>
+    <span>{{ account.violation_count }} 次</span>
+  </div>
+  <div class="kv">
+    <span>授权状态</span>
+    <span>
+    {% if license.status == "active" %}<span class="badge ok">{{ license.plan }} · 剩余 {{ license.days_left }} 天</span>
+  {% elif license.status == "banned" %}
+    <span class="badge bad">卡密已被封禁</span>
+    <p style="overflow-wrap:anywhere">封禁原因：{{ license.ban_reason }}</p>
+  {% elif license.status == "expired" %}<span class="badge bad">已过期</span>
+  {% elif license.status == "revoked" %}<span class="badge warn">已停用</span>
+  {% else %}<span class="badge warn">未绑定（API Key 线路）</span>{% endif %}
+</span>
+</div>
+{% if license.expires_at %}
+  <div class="kv">
+    <span>到期时间</span>
+    <span>{{ license.expires_at }}</span>
+  </div>
+{% endif %}
 
-<div class="divider"></div>{# 用分隔线区分两组信息 #}
-<h2>兑换卡密</h2>{# 下面可以绑定卡密 #}
-<p class="sub" style="margin-bottom:0;">日卡 / 月卡 / 年卡，通过客服购买后在此绑定账号。</p>{# 介绍可选卡种和购买途径 #}
+<div class="divider"></div>
+<h2>兑换卡密</h2>
+<p class="sub" style="margin-bottom:0;">输入卡密，兑换后将绑定到当前账号。还没有卡密？<a href="/pricing">查看价格和购买方式</a></p>
 {# 表单字段由服务端读取；隐藏的 CSRF 与授权参数需随请求保留。 #}
-<form method="post" action="{{ url_for('web_auth.account_redeem') }}">{# 把卡密发给账号兑换接口 #}
-  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">{# 带上防伪令牌，供服务端核对请求 #}
-  <label for="code">卡密</label>{# 点击标签即可填写卡密 #}
-  <input id="code"{# 点击标签就能定位到输入框 #}
-         name="code"{# 以 code 字段提交卡密 #}
-         type="text"{# 按普通文本接收输入 #}
-         placeholder="AIA-XXXX-XXXX-XXXX-XXXX"{# 用分段示例提示卡密格式 #}
-         autocomplete="off"{# 提示浏览器关闭自动填充 #}
-         required>{# 填好这一项才能提交 #}
-  <button class="btn" type="submit">兑换</button>{# 提交卡密兑换请求 #}
-</form>{# 卡密兑换表单结束 #}
+<form method="post" action="{{ url_for('web_auth.account_redeem') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <label for="code">卡密</label>
+  <input id="code"
+         name="code"
+         type="text"
+         placeholder="AIA-XXXX-XXXX-XXXX-XXXX"
+         autocomplete="off"
+         required>
+  <button class="btn" type="submit">兑换</button>
+</form>
 
-<div class="divider"></div>{# 用分隔线区分两组信息 #}
-<h2>账号安全</h2>{# 下面是账号安全操作 #}
-<div style="display:flex;gap:10px;flex-wrap:wrap;">{# 按钮相隔 10 像素，放不下时自动换行 #}
-  <a class="btn secondary"{# 把次要入口做成按钮样式 #}
-     style="width:auto;{# 让宽度跟着内容变化 #}
-            margin-top:0;{# 去掉上方空隙 #}
-            padding:0 18px"{# 左右各留 18 像素 #}
-     href="{{ url_for('web_auth.account_password') }}">修改密码</a>{# 前往修改密码 #}
-  <a class="btn ghost"{# 把链接显示成描边按钮 #}
-     style="width:auto;{# 让宽度跟着内容变化 #}
-            margin-top:0;{# 去掉上方空隙 #}
-            padding:0 18px;{# 让按钮两边多留一些空间 #}
-            color:#d92d20;{# 用红字提醒注销有风险 #}
-            border-color:#fecaca"{# 用浅红边框区分注销入口 #}
-     href="{{ url_for('web_auth.account_delete_page') }}">注销账号</a>{# 先进入注销确认页 #}
-</div>{# 安全操作结束 #}
+<div class="divider"></div>
+<h2>账号安全</h2>
+<div style="display:flex;gap:10px;flex-wrap:wrap;">
+  <a class="btn secondary"
+     style="width:auto;
+            margin-top:0;
+            padding:0 18px"
+     href="{{ url_for('web_auth.account_password') }}">修改密码</a>
+  <a class="btn ghost"
+     style="width:auto;
+            margin-top:0;
+            padding:0 18px;
+            color:#d92d20;
+            border-color:#fecaca"
+     href="{{ url_for('web_auth.account_delete_page') }}">注销账号</a>
+</div>
 
-<div class="divider"></div>{# 用分隔线区分两组信息 #}
-<h2>登录设备</h2>{# 下面列出登录过的设备 #}
-<div class="table-scroll" role="region" aria-label="登录设备记录" tabindex="0">{# 支持键盘聚焦并滚动查看设备表 #}
-  <table>{# 把查询结果排成表格 #}
-    <thead>{# 先列出各列的含义 #}
-      <tr>{# 把列名排在同一行 #}
-        <th>设备</th>{# 设备名称和编号 #}
-        <th>最近登录</th>{# 设备最近的活动时间 #}
-        <th>状态</th>{# 当前状态 #}
-      </tr>{# 列名排到这里 #}
-    </thead>{# 列名结束 #}
-    <tbody>{# 下面逐行列出查询结果 #}
-      {% for d in devices %}{# 每台设备占一行 #}
-        <tr>{# 下面是这条记录的各项数据 #}
-          <td>{# 把相关信息放进同一格 #}
-            {{ d.device_name or '未命名设备' }}{# 没取名字时显示“未命名设备” #}
-            <br>{# 后面的内容换行显示 #}
-            <span style="color:var(--muted);font-size:11px;">{{ d.device_id[:12] }}…</span>{# 只展示设备编号的前十二位 #}
-          </td>{# 本格结束 #}
-          <td>{{ d.last_seen.strftime('%Y-%m-%d %H:%M') }}</td>{# 设备最后一次活动时间精确到分钟 #}
-          <td>{% if d.revoked %}<span class="badge warn">已失效</span>{% else %}<span class="badge ok">有效</span>{% endif %}</td>{# 已撤销的设备标为失效，其余标为有效 #}
-        </tr>{# 本行结束 #}
-      {% else %}{# 还没有设备记录 #}
-        <tr>{# 用一整行说明没有记录 #}
-          <td colspan="3" style="color:var(--muted);">暂无设备记录</td>{# 没有设备时合并三列提示 #}
-        </tr>{# 本行结束 #}
-      {% endfor %}{# 列表结束 #}
-    </tbody>{# 表格数据结束 #}
-  </table>{# 结果表结束 #}
-</div>{# 设备列表结束 #}
-<p class="meta"{# 下方补充换设备的方法 #}
-   style="text-align:left">更换设备请联系客服 <a href="mailto:{{ contact_email }}">{{ contact_email }}</a> 解绑。</p>{# 点击邮箱即可联系客户服务人员解绑设备 #}
+<div class="divider"></div>
+<h2>登录设备</h2>
+<div class="table-scroll" role="region" aria-label="登录设备记录" tabindex="0">
+  <table>
+    <thead>
+      <tr>
+        <th>设备</th>
+        <th>最近登录</th>
+        <th>状态</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for d in devices %}
+        <tr>
+          <td>
+            {{ d.device_name or '未命名设备' }}
+            <br>
+            <span style="color:var(--muted);font-size:11px;">{{ d.device_id[:12] }}…</span>
+          </td>
+          <td>{{ d.last_seen.strftime('%Y-%m-%d %H:%M') }}</td>
+          <td>{% if d.revoked %}<span class="badge warn">已失效</span>{% else %}<span class="badge ok">有效</span>{% endif %}</td>
+        </tr>
+      {% else %}
+        <tr>
+          <td colspan="3" style="color:var(--muted);">暂无设备记录</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="meta"
+   style="text-align:left">更换设备请联系客服 <a href="mailto:{{ contact_email }}">{{ contact_email }}</a> 解绑。</p>
 
-<div class="divider"></div>{# 用分隔线区分两组信息 #}
+<div class="divider"></div>
 {# 表单字段由服务端读取；隐藏的 CSRF 与授权参数需随请求保留。 #}
-<form method="post" action="{{ url_for('web_auth.logout') }}">{# 向网站提交退出请求 #}
-  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">{# 带上防伪令牌，供服务端核对请求 #}
-  <button class="btn ghost" type="submit">退出登录</button>{# 退出当前网页账号 #}
-</form>{# 退出表单结束 #}
-</div>{# 这一组内容结束 #}
+<form method="post" action="{{ url_for('web_auth.logout') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <button class="btn ghost" type="submit">退出登录</button>
+</form>
+</div>
 
-<p class="meta">© 2026 广州市 | 南沙区 | huangyvxin个人版权所有</p>{# 在底部标明版权归属 #}
-</body>{# 页面主体结束 #}
-</html>{# 整页结束 #}
+<p class="meta">© 2026 广州市 | 南沙区 | huangyvxin个人版权所有</p>
+</body>
+</html>

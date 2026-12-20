@@ -1,113 +1,92 @@
-{% extends "base.html" %}{# 复用官网的导航和页脚 #}
+{% extends "base.html" %}
 {# 官网首页：产品介绍、工作台预览与下载入口。 #}
-{% block title %}Yvxin Agent · Windows 编程助手{% endblock %}{# 首页标签页显示产品名和用途 #}
-{% block content %}{# 把下面的内容放进公共布局的主体 #}
-  <div class="download-wrap">{# 让内容宽度与页面其他区域对齐 #}
-    <section class="site-hero">{# 首页首屏集中介绍产品 #}
-      <div>{# 把相邻内容归为一组 #}
-        <p class="eyeline">{# 在主标题上方标出栏目 #}
-          <span class="small-rule" aria-hidden="true"></span> Windows 编程助手{# 标明用途和适用系统 #}
-        </p>{# 说明文字结束 #}
-        <h1>{# 页面的主标题 #}
-          排查问题，{# 点出写代码时的常见场景 #}
-          <br>{# 后面的内容换行显示 #}
-          不用来回贴代码。{# 可以直接从项目里查找相关代码 #}
-        </h1>{# 主标题结束 #}
-        <p class="hero-description">选好项目文件夹，告诉 Yvxin Agent 哪里不对。就算你不知道该看哪个文件，也可以先把报错贴过来，让它帮你找原因。</p>{# 说明选好项目后怎么提问 #}
-        <div class="site-actions">{# 把下载按钮和仓库链接放在一起 #}
-          <a class="download-button"{# 把下载入口做成醒目的按钮 #}
-             href="{{ url_for('landing.download_page') }}">下载 Windows 版 <span aria-hidden="true">↗</span>{# 前往 Windows 版下载页 #}
-          </a>{# 链接在这里结束 #}
-          <a class="text-action repo-link"{# 图标和地址共用一个链接 #}
-             href="https://github.com/xintiandi-666/yvxin"{# 打开项目的 GitHub 仓库 #}
-             target="_blank" rel="noopener noreferrer"{# 在新标签页打开，保留当前页面 #}
-             aria-label="在新标签页打开 GitHub 仓库 github.com/xintiandi-666/yvxin">{# 读屏时说明链接去向 #}
-            <img src="{{ url_for('landing.static', filename='github.svg') }}" width="20" height="20" alt="">{# 从本站加载 GitHub 官方图标 #}
-            <span>github.com/xintiandi-666/yvxin</span>{# 直接显示仓库地址，方便复制 #}
-          </a>{# 链接在这里结束 #}
-        </div>{# 首屏操作入口结束 #}
-        <p class="platform-note">Windows 10 / 11 · 自带 API Key 或使用卡密</p>{# 简要列出系统和模型接入要求 #}
-      </div>{# 这一组内容结束 #}
-      <aside class="task-note">{# 用一个示例演示怎样交代任务 #}
-        <div class="note-label">{# 标明下面是一段任务示例 #}
-          比如这样问 <span aria-hidden="true">↙</span>{# 引出下方截图里的订单问题 #}
-        </div>{# 任务示例标题结束 #}
-        <p>{# 另起一段说明 #}
-          “一毛加两毛，怎么显示成了{# 用日常说法描述这笔订单 #}
-          <br>{# 后面的内容换行显示 #}
-          0.30000000000000004？”{# 这里和工作台截图里的金额一致 #}
-        </p>{# 说明文字结束 #}
-        <div class="note-flow">{# 分步说明示例任务如何完成 #}
-          <span>查订单代码</span>{# 找到金额相加的地方 #}
-          <span>改计算方式</span>{# 修改金额的计算方式 #}
-          <span>跑测试</span>{# 检查改完的结果 #}
-        </div>{# 任务步骤结束 #}
-        <p class="note-caption">默认情况下，改文件前会先问你。</p>{# 提醒用户可以先看改动再决定 #}
-      </aside>{# 补充说明结束 #}
-    </section>{# 首页介绍结束 #}
-    <figure class="wide-product">{# 给完整界面截图和图注留出宽度 #}
-      <div class="figure-heading">{# 把截图名称和查看更多的入口并排放 #}
-        <span>在工作台里修复订单金额</span>{# 说明截图展示的问题 #}
-        <a href="{{ url_for('landing.screenshots') }}">查看全部界面 ↗</a>{# 进入完整截图列表 #}
-      </div>{# 截图标题栏结束 #}
-      <a href="{{ url_for('landing.screenshots') }}">{# 点击预览图也能进入截图页 #}
-        <img src="{{ url_for('landing.static', filename='workspace-028.png') }}"{# 加载工作台截图 #}
-             width="2304"{# 预留原图宽度，避免加载时跳动 #}
-             height="1440"{# 配合宽度保留原始比例 #}
-             alt="Yvxin Agent 读取订单代码，修改金额计算方式，运行测试后显示 8 项全部通过"{# 说明截图中的操作和结果 #}
-             fetchpriority="high">{# 让浏览器优先加载这张图 #}
-      </a>{# 链接在这里结束 #}
-      <figcaption>改了哪些文件、跑了什么命令，在对话里都能看到。这次 8 项测试全部通过，订单金额显示为 0.30 元。</figcaption>{# 说明修复结果和查看记录的位置 #}
-    </figure>{# 截图和说明结束 #}
-    <div class="model-strip">{# 横向列出支持的模型品牌 #}
-      <span>支持的模型</span>{# 列出可选的模型 #}
-      <strong>DeepSeek</strong>{# 突出显示 DeepSeek #}
-      <strong>OpenAI</strong>{# 列出 OpenAI #}
-      <strong>Gemini</strong>{# 列出 Gemini #}
-      <strong>GLM</strong>{# 列出 GLM #}
-    </div>{# 模型列表结束 #}
-    <section class="editorial-section">{# 另起一节介绍相关功能 #}
-      <div class="section-label">{# 把栏目名称和小标题放在一起 #}
-        <span>订单金额示例</span>{# 接着上面的截图讲解 #}
-        <h2>{# 下面是本节标题 #}
-          多出来的小数{# 接着首屏的提问 #}
-          <br>{# 后面的内容换行显示 #}
-          是哪来的？{# 引出金额计算的原因 #}
-        </h2>{# 小标题结束 #}
-        <a class="text-action" href="{{ url_for('landing.features') }}">查看全部功能 <span aria-hidden="true">→</span></a>{# 也可以去功能页了解其他用法 #}
-      </div>{# 本节标题区结束 #}
-      <div class="feature-rows">{# 逐行介绍工作步骤 #}
-        <article>{# 把一个主题单独列为一项 #}
-          <span class="step-no">01</span>{# 标记第一步 #}
-          <div>{# 把相邻内容归为一组 #}
-            <h3>找到算总价的那行代码</h3>{# 先查订单金额是怎么算的 #}
-            <p>Yvxin Agent 在 <code>src/orders.py</code> 里找到了原因。代码用浮点数算金额，0.1 和 0.2 都没法用二进制精确表示，相加后就多了个小尾巴。</p>{# 解释示例中的浮点误差 #}
-          </div>{# 这一组内容结束 #}
-        </article>{# 这一项结束 #}
-        <article>{# 把一个主题单独列为一项 #}
-          <span class="step-no">02</span>{# 标记第二步 #}
-          <div>{# 把相邻内容归为一组 #}
-            <h3>把金额改成用十进制计算</h3>{# 说明这次具体改了什么 #}
-            <p>这次要改的是订单里的加法，结果统一保留两位小数。你可以先看看它打算怎么改，确认后再写进文件。</p>{# 介绍默认的修改确认流程 #}
-          </div>{# 这一组内容结束 #}
-        </article>{# 这一项结束 #}
-        <article>{# 把一个主题单独列为一项 #}
-          <span class="step-no">03</span>{# 标记第三步 #}
-          <div>{# 把相邻内容归为一组 #}
-            <h3>用同一笔订单再算一遍</h3>{# 让测试覆盖原来的问题 #}
-            <p>让它给这笔订单补个测试，顺便检查折扣取整和空订单。你同意运行测试命令后，结果就会出现在对话里。</p>{# 说明运行命令需要同意，结果在对话里看 #}
-          </div>{# 这一组内容结束 #}
-        </article>{# 这一项结束 #}
-      </div>{# 工作步骤结束 #}
-    </section>{# 本节结束 #}
-    <section class="site-cta">{# 在页尾放下一步操作入口 #}
-      <div>{# 把相邻内容归为一组 #}
-        <p class="eyeline">Windows 10 / 11</p>{# 标出支持的系统 #}
-        <h2>拿自己的项目试试</h2>{# 引出下方的下载按钮 #}
-      </div>{# 这一组内容结束 #}
-      <a class="download-button"{# 把下载入口做成醒目的按钮 #}
-         href="{{ url_for('landing.download_page') }}">下载 Windows 版 <span aria-hidden="true">↗</span>{# 前往 Windows 下载页 #}
-      </a>{# 链接在这里结束 #}
-    </section>{# 下载提示结束 #}
-  </div>{# 这一组内容结束 #}
-{% endblock %}{# 本页内容结束 #}
+{% block title %}Yvxin agent · 开箱即用（预览版）{% endblock %}
+{% block content %}
+  <div class="download-wrap">
+    <section class="site-hero">
+      <div>
+        <p class="eyeline">
+          <span class="small-rule" aria-hidden="true"></span> <strong>预览版</strong>
+        </p>
+        <h1><span>Yvxin agent</span> <span>开箱即用</span></h1>
+        <p class="hero-description">无论处理日常工作、编写代码，还是构建自己的 project，都可以从这里开始。</p>
+        <div class="site-actions">
+          <a class="download-button"
+             href="{{ url_for('landing.download_page') }}">下载 Windows 版 <span aria-hidden="true">↗</span>
+          </a>
+          <a class="text-action"
+             href="{{ url_for('landing.features') }}">查看功能 <span aria-hidden="true">→</span>
+          </a>
+        </div>
+        <p class="platform-note">Windows 10 / 11 · 自带 API Key 或使用卡密</p>
+      </div>
+      <aside class="task-note">
+        <p>Yvxin agent 能结合上下文，自主完成各项任务。</p>
+        <p>项目开源，你可以自行拓展 Agent 能力。</p>
+      </aside>
+    </section>
+    <figure class="wide-product">
+      <div class="figure-heading">
+        <span>工作台一览</span>
+        <a href="{{ url_for('landing.screenshots') }}">查看全部界面 ↗</a>
+      </div>
+      <a href="{{ url_for('landing.screenshots') }}">
+        <img src="{{ url_for('landing.static', filename='workspace-028.png') }}"
+             width="2304"
+             height="1440"
+             alt="Yvxin Agent 工作台，包含项目会话、工具调用与代码修改结果"
+             fetchpriority="high">
+      </a>
+      <figcaption>示例对话 · 排查订单金额的精度问题</figcaption>
+    </figure>
+    <div class="model-strip">
+      <span>连接你常用的模型</span>
+      {% for name, icon in [('DeepSeek', 'deepseek-color'), ('OpenAI', 'openai'), ('Gemini', 'gemini-color'), ('GLM', 'zhipu-color')] %}
+        <strong>
+          <img src="{{ url_for('landing.static', filename='models/' ~ icon ~ '.svg') }}"
+               width="28" height="28" alt="">
+          {{ name }}
+        </strong>
+      {% endfor %}
+    </div>
+    <section class="editorial-section">
+      <div class="section-label">
+        <span>使用示例</span>
+        <h2>订单总额怎么多了一分钱？</h2>
+        <p>把订单明细、实际金额和预期金额贴进对话框。</p>
+      </div>
+      <div class="feature-rows">
+        <article>
+          <span class="step-no">01</span>
+          <div>
+            <h3>找到算钱的那段代码</h3>
+            <p>让它顺着订单总额这个字段往回查，看看单价、折扣和运费分别在哪一步参与计算。</p>
+          </div>
+        </article>
+        <article>
+          <span class="step-no">02</span>
+          <div>
+            <h3>核对取整规则</h3>
+            <p>每件商品先四舍五入，还是合计后再四舍五入？告诉它店里的结算规则，检查改动后再确认写入。</p>
+          </div>
+        </article>
+        <article>
+          <span class="step-no">03</span>
+          <div>
+            <h3>用这笔订单补个测试</h3>
+            <p>让它把这笔订单写成测试用例。以后再改折扣算法，跑一次测试就能核对这笔账。</p>
+          </div>
+        </article>
+      </div>
+    </section>
+    <section class="site-cta">
+      <div>
+        <p class="eyeline">Windows 10 / 11 · 64 位</p>
+        <h2>Yvxin Agent 桌面版</h2>
+      </div>
+      <a class="download-button"
+         href="{{ url_for('landing.download_page') }}">获取 Windows 客户端 <span aria-hidden="true">↗</span>
+      </a>
+    </section>
+  </div>
+{% endblock %}

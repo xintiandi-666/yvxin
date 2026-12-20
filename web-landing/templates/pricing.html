@@ -1,91 +1,77 @@
-{% extends "base.html" %}{# 复用官网的导航和页脚 #}
+{% extends "base.html" %}
 {# 定价说明：对比 API Key 与卡密使用方式。 #}
-{% block title %}接入与费用 · Yvxin Agent{% endblock %}{# 标签页注明接入和定价 #}
-{% block content %}{# 把下面的内容放进公共布局的主体 #}
-  <div class="download-wrap">{# 让内容宽度与页面其他区域对齐 #}
-    <section class="page-heading">{# 页面开头放栏目名、标题和简介 #}
-      <p class="eyeline">{# 在主标题上方标出栏目 #}
-        <span class="small-rule" aria-hidden="true"></span> 接入与费用{# 标明当前栏目是接入与费用 #}
-      </p>{# 说明文字结束 #}
-      <h1>{# 页面的主标题 #}
-        选择适合你的{# 标题前半句引导选择 #}
-        <br>{# 后面的内容换行显示 #}
-        模型使用方式。{# 说明要选的是模型接入方式 #}
-      </h1>{# 主标题结束 #}
-      <p>客户端下载不收费。使用模型时，可以连接自己的 API Key，也可以兑换卡密使用平台线路。</p>{# 区分免费下载和模型使用方式 #}
-    </section>{# 页面简介结束 #}
-    <section class="key-option">{# 单独介绍自带密钥的方案 #}
-      <div>{# 把相邻内容归为一组 #}
-        <span class="eyeline">已有模型账号</span>{# 标出适合已有厂商账号的用户 #}
-        <h2>使用自己的 API Key</h2>{# 说明使用个人密钥的方式 #}
-        <p>在客户端填写对应厂商的 Key，调用费用由厂商按其规则收取。</p>{# 说明在哪里配置以及由谁收费 #}
-      </div>{# 这一组内容结束 #}
-      <a class="text-action" href="{{ url_for('landing.download_page') }}">下载后配置 →</a>{# 前往下载页准备配置密钥 #}
-    </section>{# 自带密钥的说明结束 #}
-    <section class="plan-section" aria-labelledby="plans-title">{# 用卡密标题给方案区命名 #}
-      <div class="section-line">{# 将标题和咨询提示排在一起 #}
-        <div>{# 把相邻内容归为一组 #}
-          <p class="eyeline">平台线路</p>{# 标明这里介绍平台线路 #}
-          <h2 id="plans-title">按使用周期选择卡密。</h2>{# 说明卡密按期限区分 #}
-        </div>{# 这一组内容结束 #}
-        <p>价格、额度与开通方式请咨询客服。</p>{# 提示向客服确认价格和额度 #}
-      </div>{# 方案标题结束 #}
-      <div class="plan-grid">{# 把各期限方案排成网格 #}
-        {% for name,days,description in [('日卡','1 天','适合短期任务与临时项目。'),('月卡','30 天','适合一段时间内持续使用。'),('年卡','365 天','适合有长期使用计划的个人。')] %}{# 逐一取出日卡、月卡、年卡的名称、天数和说明 #}
-          <article class="plan-option">{# 为每种卡单独放一张介绍卡片 #}
-            <h3>{{ name }}</h3>{# 把卡种名称作为标题 #}
-            <p class="plan-duration">{{ days }}</p>{# 列出该卡有效天数 #}
-            <p class="plan-description">{{ description }}</p>{# 说明该期限适合哪些任务 #}
-            <ul>{# 列出方案包含的功能 #}
-              <li>多模型agent使用</li>{# 说明支持多种模型 #}
-              <li>自动化本地文件读取、搜索与修改</li>{# 说明可用的文件操作 #}
-              <li>本地会话记录</li>{# 说明会话保存在本地 #}
-            </ul>{# 功能清单结束 #}
-            <a class="outline-action"{# 把咨询入口做成描边按钮 #}
-               href="mailto:huangyvxinhuang@gmail.com?subject=咨询{{ name }}">咨询{{ name }}价格 <span aria-hidden="true">↗</span>{# 把当前卡种写入邮件主题，便于询价 #}
-            </a>{# 链接在这里结束 #}
-          </article>{# 这一项结束 #}
-        {% endfor %}{# 列表结束 #}
-      </div>{# 方案列表结束 #}
-      <p class="plan-footnote">卡密绑定账号后生效。请在购买前确认可用模型、调用额度及有效期。</p>{# 提醒购买前核对可用模型、额度和期限 #}
-    </section>{# 卡密方案结束 #}
-    <section class="download-help">{# 用问答形式补充开通说明 #}
-      <div class="section-label">{# 把栏目名称和小标题放在一起 #}
-        <span>使用说明</span>{# 标明这是使用说明 #}
-        <h2>开通之前，先了解。</h2>{# 引出开通前的常见问题 #}
-      </div>{# 本节标题区结束 #}
-      <div class="help-list">{# 把可展开的问题集中排列 #}
-        <details>{# 每个问题可以单独展开 #}
-          <summary>{# 点击问题可以查看或收起答案 #}
-            卡密和 API Key 有什么区别？<span aria-hidden="true">+</span>{# 询问两种线路的区别 #}
-          </summary>{# 问题标题结束 #}
-          <div class="answer">{# 下方放对应的解答 #}
-            <p>卡密使用平台提供的 DeepSeek 线路；API Key 由你向对应厂商申请，客户端直接连接厂商接口。其他厂商模型需要自己的 API Key。</p>{# 介绍平台线路和个人密钥各自如何连接 #}
-          </div>{# 这道问题的解答结束 #}
-        </details>{# 折叠区结束 #}
-        <details>{# 每个问题可以单独展开 #}
-          <summary>{# 点击问题可以查看或收起答案 #}
-            卡密到期后，还能用自己的 Key 吗？<span aria-hidden="true">+</span>{# 询问过期后个人密钥能否使用 #}
-          </summary>{# 问题标题结束 #}
-          <div class="answer">{# 下方放对应的解答 #}
-            <p>目前卡密过期后会统一暂停模型调用，包括自带 Key 线路。请先续费，或联系客服确认授权状态。</p>{# 说明过期限制和恢复调用的途径 #}
-          </div>{# 这道问题的解答结束 #}
-        </details>{# 折叠区结束 #}
-        <details>{# 每个问题可以单独展开 #}
-          <summary>{# 点击问题可以查看或收起答案 #}
-            更换电脑时，需要做什么？<span aria-hidden="true">+</span>{# 询问如何换设备 #}
-          </summary>{# 问题标题结束 #}
-          <div class="answer">{# 下方放对应的解答 #}
-            <p>账号有设备绑定限制。更换电脑前请联系客服处理设备解绑，避免反复尝试登录触发限制。</p>{# 提醒换机前联系解绑，避免触发登录限制 #}
-          </div>{# 这道问题的解答结束 #}
-        </details>{# 折叠区结束 #}
-      </div>{# 常见问题结束 #}
-    </section>{# 开通说明结束 #}
-    <aside class="download-contact">{# 常见问题下方放联系入口 #}
-      <p>{# 另起一段说明 #}
-        还有其他问题？<span>我们通过邮件与你沟通。</span>{# 说明其他问题可以通过邮件咨询 #}
-      </p>{# 说明文字结束 #}
-      <a href="mailto:huangyvxinhuang@gmail.com">huangyvxinhuang@gmail.com ↗</a>{# 点击邮箱地址即可发信 #}
-    </aside>{# 补充说明结束 #}
-  </div>{# 这一组内容结束 #}
-{% endblock %}{# 本页内容结束 #}
+{% block title %}卡密价格与购买方式 · Yvxin Agent{% endblock %}
+{% block content %}
+  <div class="download-wrap">
+    <section class="page-heading">
+      <p class="eyeline">
+        <span class="small-rule" aria-hidden="true"></span> 定价
+      </p>
+      <h1>卡密价格</h1>
+      <p>客户端免费下载。用自己的 API Key 无需买卡，费用由模型厂商收取。使用平台提供的模型，请先购买并兑换卡密。</p>
+    </section>
+    <section class="plan-section" aria-labelledby="plans-title">
+      <div class="section-line">
+        <h2 id="plans-title">选购卡密</h2>
+        <p>已有卡密？<a href="/account" class="text-action">去账号中心兑换 →</a></p>
+      </div>
+      <div class="plan-grid">
+        {% for name,price,days in [('日卡',8,1),('月卡',150,30),('年卡',1580,365)] %}
+          <article class="plan-option">
+            <h3>{{ name }}</h3>
+            <p class="plan-price">¥{{ price }}</p>
+            <p class="plan-description">有效期 {{ days }} 天</p>
+            <a class="outline-action"
+               href="mailto:huangyvxinhuang@gmail.com?subject=购买{{ name }}">联系管理员购买 <span aria-hidden="true">↗</span>
+            </a>
+          </article>
+        {% endfor %}
+      </div>
+      <p class="plan-footnote">购买前请向客服确认可用模型和调用额度。收到卡密后，在账号中心兑换，绑定成功后生效。</p>
+    </section>
+    <section class="key-option">
+      <div>
+        <h2>已有 API Key？</h2>
+        <p>打开客户端的「设置」，在对应模型厂商下填入你的 API Key。</p>
+      </div>
+      <a class="text-action" href="{{ url_for('landing.download_page') }}">下载客户端 →</a>
+    </section>
+    <section class="download-help">
+      <div class="section-label">
+        <h2>常见问题</h2>
+      </div>
+      <div class="help-list">
+        <details>
+          <summary>
+            买了卡，还需要填 API Key 吗？<span aria-hidden="true">+</span>
+          </summary>
+          <div class="answer">
+            <p>卡密有效期内，客户端会优先使用平台已开通的模型。要用其他模型，需要填写对应厂商的个人 API Key。</p>
+          </div>
+        </details>
+        <details>
+          <summary>
+            卡密到期后，还能用自己的 Key 吗？<span aria-hidden="true">+</span>
+          </summary>
+          <div class="answer">
+            <p>可以。到期后仍可使用自己的 API Key。想继续用平台提供的模型，再兑换一张卡即可。</p>
+          </div>
+        </details>
+        <details>
+          <summary>
+            更换电脑时，需要做什么？<span aria-hidden="true">+</span>
+          </summary>
+          <div class="answer">
+            <p>账号有设备绑定限制。更换电脑前请联系客服处理设备解绑，避免反复尝试登录触发限制。</p>
+          </div>
+        </details>
+      </div>
+    </section>
+    <aside class="download-contact">
+      <p>
+        购买或兑换遇到问题？<span>发邮件联系客服</span>
+      </p>
+      <a href="mailto:huangyvxinhuang@gmail.com">huangyvxinhuang@gmail.com ↗</a>
+    </aside>
+  </div>
+{% endblock %}

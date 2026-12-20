@@ -1,92 +1,81 @@
-{% extends "base.html" %}{# 复用官网的导航和页脚 #}
+{% extends "base.html" %}
 {# 功能介绍：展示工作方式与文件处理能力。 #}
-{% block title %}功能介绍 · Yvxin Agent{% endblock %}{# 标签页标明功能介绍 #}
-{% block content %}{# 把下面的内容放进公共布局的主体 #}
-  <div class="download-wrap">{# 让内容宽度与页面其他区域对齐 #}
-    <section class="page-heading">{# 页面开头放栏目名、标题和简介 #}
-      <p class="eyeline">{# 在主标题上方标出栏目 #}
-        <span class="small-rule" aria-hidden="true"></span> 功能介绍{# 标出功能栏目，短线仅作装饰 #}
-      </p>{# 说明文字结束 #}
-      <h1>{# 页面的主标题 #}
-        围绕文件，{# 标题前半句点出文件 #}
-        <br>{# 后面的内容换行显示 #}
-        完成具体的工作。{# 后半句说明文件工具的用途 #}
-      </h1>{# 主标题结束 #}
-      <p>把读取、搜索和修改串成一个过程。工具负责执行，模型负责理解，而你始终掌握修改权限。</p>{# 概述模型、工具和用户各自负责的部分 #}
-    </section>{# 页面简介结束 #}
-    <section class="editorial-section first-section">{# 第一个介绍区使用单独的间距 #}
-      <div class="section-label">{# 把栏目名称和小标题放在一起 #}
-        <span>01 / 文件工具</span>{# 第一节介绍文件操作 #}
-        <h2>{# 下面是本节标题 #}
-          先了解项目，{# 强调先看项目整体 #}
-          <br>{# 后面的内容换行显示 #}
-          再处理细节。{# 接着再看具体文件 #}
-        </h2>{# 小标题结束 #}
-      </div>{# 本节标题区结束 #}
-      <dl class="capability-list">{# 按功能名称和说明成对列出 #}
-        <div>{# 把相邻内容归为一组 #}
-          <dt>查看目录</dt>{# 第一项是浏览项目结构 #}
-          <dd>{# 给出这项功能的用法 #}
-            浏览项目中的文件与子目录，了解代码如何组织。{# 说明如何了解目录组织 #}
-          </dd>{# 这项功能说明结束 #}
-        </div>{# 这一组内容结束 #}
-        <div>{# 把相邻内容归为一组 #}
-          <dt>读取文件</dt>{# 下一项是查看文件内容 #}
-          <dd>{# 给出这项功能的用法 #}
-            查看带行号的文本；大文件可指定行号分段读取。{# 说明大文件可以按行读取 #}
-          </dd>{# 这项功能说明结束 #}
-        </div>{# 这一组内容结束 #}
-        <div>{# 把相邻内容归为一组 #}
-          <dt>搜索内容</dt>{# 介绍项目内搜索 #}
-          <dd>{# 给出这项功能的用法 #}
-            按文件名模式或文本内容，找到相关实现与引用。{# 说明可以按名称或内容查找 #}
-          </dd>{# 这项功能说明结束 #}
-        </div>{# 这一组内容结束 #}
-        <div>{# 把相邻内容归为一组 #}
-          <dt>创建与修改</dt>{# 介绍写入文件 #}
-          <dd>{# 给出这项功能的用法 #}
-            写入新文件，或精确替换已有代码片段。写入前默认请求确认。{# 说明新建、替换以及默认确认规则 #}
-          </dd>{# 这项功能说明结束 #}
-        </div>{# 这一组内容结束 #}
-      </dl>{# 文件工具列表结束 #}
-    </section>{# 首节说明结束 #}
-    <section class="editorial-section">{# 另起一节介绍相关功能 #}
-      <div class="section-label">{# 把栏目名称和小标题放在一起 #}
-        <span>02 / 模型与会话</span>{# 第二节介绍模型和对话 #}
-        <h2>按任务选择模型。</h2>{# 点明模型可按任务选择 #}
-      </div>{# 本节标题区结束 #}
-      <div class="prose">{# 把详细说明放在同一栏 #}
-        <h3>同一个工作台，多种模型</h3>{# 引出支持的模型厂商 #}
-        <p>接入 DeepSeek、OpenAI、Gemini 和 GLM。填写对应厂商的 API Key 后，即可在客户端选择使用。</p>{# 列出接入的厂商和密钥要求 #}
-        <h3>两种接入方式</h3>{# 引出接入方式的区别 #}
-        <p>API Key 线路由客户端直接连接对应厂商；卡密线路通过平台代理，目前用于 DeepSeek。卡密到期后需续费才能恢复模型调用。</p>{# 介绍个人直连和平台转发的差别 #}
-        <h3>看得见的执行过程</h3>{# 引出执行过程和任务控制 #}
-        <p>回复以流式呈现，文件工具的调用与结果显示在会话中。可以停止任务，也可以重新打开本地会话继续工作。</p>{# 说明实时输出、停止任务和恢复对话 #}
-        <a class="text-action" href="{{ url_for('landing.pricing') }}">了解接入与费用 →</a>{# 进入费用说明页 #}
-      </div>{# 详细说明结束 #}
-    </section>{# 本节结束 #}
-    <section class="editorial-section">{# 另起一节介绍相关功能 #}
-      <div class="section-label">{# 把栏目名称和小标题放在一起 #}
-        <span>03 / 边界与数据</span>{# 第三节介绍权限和数据 #}
-        <h2>清楚它在哪里工作。</h2>{# 提示关注操作范围 #}
-      </div>{# 本节标题区结束 #}
-      <div class="prose">{# 把详细说明放在同一栏 #}
-        <h3>文件操作限制在工作目录内</h3>{# 强调工作目录是文件访问范围 #}
-        <p>客户端只允许文件工具访问选定目录。修改前请确认目录与任务范围，保留重要文件的备份。</p>{# 提醒先核对目录并备份重要文件 #}
-        <h3>本地保存，联网推理</h3>{# 区分本地保存和远程模型处理 #}
-        <p>对话与设置保存在当前 Windows 用户的数据目录，API Key 与登录令牌使用本机加密。完成任务所需的对话和文件片段会发送到所选模型服务。</p>{# 说明本地数据位置及哪些内容会发给模型 #}
-        <h3>网页账号与客户端协作</h3>{# 说明账号页与客户端如何配合 #}
-        <p>在网页完成注册、登录、兑换卡密或修改密码。客户端每次启动都会检查发行版本，发现新版后需先更新才能使用。</p>{# 介绍网页账号操作和客户端更新要求 #}
-      </div>{# 详细说明结束 #}
-    </section>{# 本节结束 #}
-    <section class="site-cta">{# 在页尾放下一步操作入口 #}
-      <div>{# 把相邻内容归为一组 #}
-        <p class="eyeline">开始使用</p>{# 提示可以开始使用 #}
-        <h2>让下一次修改更有条理。</h2>{# 用一句话引出下载操作 #}
-      </div>{# 这一组内容结束 #}
-      <a class="download-button"{# 把下载入口做成醒目的按钮 #}
-         href="{{ url_for('landing.download_page') }}">下载客户端 <span aria-hidden="true">↗</span>{# 前往客户端下载页，箭头只作装饰 #}
-      </a>{# 链接在这里结束 #}
-    </section>{# 下载提示结束 #}
-  </div>{# 这一组内容结束 #}
-{% endblock %}{# 本页内容结束 #}
+{% block title %}功能介绍 · Yvxin Agent{% endblock %}
+{% block content %}
+  <div class="download-wrap">
+    <section class="page-heading">
+      <p class="eyeline">
+        <span class="small-rule" aria-hidden="true"></span> 功能介绍
+      </p>
+      <h1>在项目里查代码、改文件</h1>
+      <p>比如要改一个函数名，你可以先问“哪些地方还在用这个函数？”看过搜索结果，再决定要不要把调用处一起改掉。</p>
+    </section>
+    <section class="editorial-section first-section">
+      <div class="section-label">
+        <span>01 / 文件工具</span>
+        <h2>能对文件做哪些操作？</h2>
+      </div>
+      <dl class="capability-list">
+        <div>
+          <dt>查看目录</dt>
+          <dd>
+            浏览项目中的文件与子目录，了解代码如何组织。
+          </dd>
+        </div>
+        <div>
+          <dt>读取文件</dt>
+          <dd>
+            可以指定只读某几行，比如报错位置的前后 20 行。
+          </dd>
+        </div>
+        <div>
+          <dt>搜索内容</dt>
+          <dd>
+            按文件名查找，或在多个文件里搜索函数名、报错信息等内容。
+          </dd>
+        </div>
+        <div>
+          <dt>创建与修改</dt>
+          <dd>
+            新建文件或替换一段代码。默认每次写入前都会询问你，也可以在设置里开启自动批准。
+          </dd>
+        </div>
+      </dl>
+    </section>
+    <section class="editorial-section">
+      <div class="section-label">
+        <span>02 / 模型与会话</span>
+        <h2>选模型，查看执行记录</h2>
+      </div>
+      <div class="prose">
+        <h3>在哪儿切换模型？</h3>
+        <p>点击输入框右下角的模型名，就能查看和切换可用模型。客户端支持 DeepSeek、OpenAI、Gemini 和 GLM。</p>
+        <p>有卡密时，客户端优先使用平台已开通的模型。其他模型可用自己的 API Key，卡密到期后个人密钥仍可使用。</p>
+        <h3>怎么知道它改了什么？</h3>
+        <p>对话里会显示它读了哪些文件、执行了哪些操作。你可以随时停止任务，下次在这台电脑上打开原来的对话接着做。</p>
+        <a class="text-action" href="{{ url_for('landing.pricing') }}">查看卡密价格 →</a>
+      </div>
+    </section>
+    <section class="editorial-section">
+      <div class="section-label">
+        <span>03 / 文件与隐私</span>
+        <h2>哪些内容会发给模型？</h2>
+      </div>
+      <div class="prose">
+        <h3>对话和相关文件片段</h3>
+        <p>文件工具只能读写你选定的工作目录。处理任务时，客户端会把相关对话和文件片段发给所选的模型服务。请把敏感文件放在工作目录之外。</p>
+        <h3>本机保存的数据</h3>
+        <p>对话记录和设置保存在当前 Windows 用户的数据目录里。客户端会在本机加密保存 API Key 和登录令牌。</p>
+      </div>
+    </section>
+    <section class="site-cta">
+      <div>
+        <p class="eyeline">Windows 10 / 11 · 64 位</p>
+        <h2>Yvxin Agent 桌面版</h2>
+      </div>
+      <a class="download-button"
+         href="{{ url_for('landing.download_page') }}">下载客户端 <span aria-hidden="true">↗</span>
+      </a>
+    </section>
+  </div>
+{% endblock %}
