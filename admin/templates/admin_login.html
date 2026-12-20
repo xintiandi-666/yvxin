@@ -1,0 +1,44 @@
+{# 管理员登录：提交用户名、密码和 CSRF 令牌。 #}
+<!DOCTYPE html>{# 让浏览器按 HTML5 解析 #}
+<html lang="zh-CN">{# 告诉浏览器页面使用简体中文 #}
+  <head>{# 下面放页面信息和要加载的资源 #}
+    <meta charset="UTF-8">{# 按 UTF-8 读取中文 #}
+    <meta name="viewport" content="width=device-width, initial-scale=1">{# 手机上按设备宽度显示，初始不缩放 #}
+    <title>管理员登录 · Yvxin Agent</title>{# 标签页标明是管理员的登录入口 #}
+    <link rel="icon" href="/favicon.ico">{# 用站点图标标识浏览器标签页 #}
+    <link rel="stylesheet"{# 引入外部样式表 #}
+          href="{{ url_for('admin.static', filename='admin.css') }}">{# 由后台静态资源路由生成样式表地址 #}
+  </head>{# 页面信息设置完毕 #}
+  <body>{# 下面是用户能看到的页面内容 #}
+    <div class="login-wrap">{# 把后台登录区放进独立布局 #}
+      <a class="login-brand" href="/">{# 点击品牌标志可以回到首页 #}
+      <img src="/favicon.ico" alt="">Yvxin Agent</a>{# 图标旁给出可以读出的产品名 #}
+      <div class="login-card">{# 把登录表单和说明放在同一张卡片里 #}
+        <h1>管理员登录</h1>{# 区分管理员登录和普通账号登录 #}
+        <p>仅限本机访问。所有操作都会记录到后台日志。</p>{# 提醒管理员访问限制和日志记录规则 #}
+        {% if error %}<div class="notice err">{{ error }}</div>{% endif %}{# 操作失败时展示服务端给出的原因 #}
+        {# 表单字段由服务端读取；隐藏的 CSRF 与授权参数需随请求保留。 #}
+        <form method="post" action="{{ url_for('admin.login') }}">{# 把管理员凭据发到登录接口 #}
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">{# 带上防伪令牌，供服务端核对请求 #}
+          <label for="username">用户名</label>{# 点击文字也能选中用户名输入框 #}
+          <input id="username"{# 让标签能定位到用户名输入框 #}
+                 name="username"{# 用 username 字段提交用户名 #}
+                 type="text"{# 按普通文本接收输入 #}
+                 autocomplete="username"{# 让密码管理器识别登录账号 #}
+                 required{# 这一项必须填写 #}
+                 autofocus>{# 页面打开后光标直接落在这里 #}
+          <label for="password">密码</label>{# 点击文字就能开始输入密码 #}
+          <input id="password"{# 给密码标签指定对应的输入框 #}
+                 name="password"{# 按 password 字段提交密码 #}
+                 type="password"{# 隐藏正在输入的密码 #}
+                 autocomplete="current-password"{# 允许密码管理器填入已有密码 #}
+                 required>{# 填好这一项才能提交 #}
+          <button class="btn" type="submit">登录</button>{# 提交管理员登录信息 #}
+        </form>{# 管理员登录表单结束 #}
+      </div>{# 登录卡片结束 #}
+      <p class="muted"{# 用浅色显示次要说明 #}
+         style="margin-top:18px;{# 和上方内容留出 18 像素 #}
+                font-size:12px">© 2026 广州市 | 南沙区 | huangyvxin个人版权所有</p>{# 用小字标明版权归属 #}
+    </div>{# 后台登录区结束 #}
+  </body>{# 页面主体结束 #}
+</html>{# 整页结束 #}

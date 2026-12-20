@@ -1,0 +1,67 @@
+{% extends "admin_base.html" %}{# 沿用后台的侧栏和顶部布局 #}
+{# 邮箱验证码记录：供管理员排查邮件验证问题。 #}
+{% block title %}验证码{% endblock %}{# 标签页标明验证码管理 #}
+{% block heading %}邮箱验证码{% endblock %}{# 页内注明查看的是邮箱验证码 #}
+{% block sub %}注册验证码 / 登录验证码{% endblock %}{# 列出验证码用途 #}
+{% block content %}{# 把下面的内容放进公共布局的主体 #}
+  <div class="panel">{# 用面板把相关内容放在一起 #}
+    <div style="display:flex;{# 让提示和筛选按钮并排 #}
+                justify-content:space-between;{# 两组内容分别靠两边放 #}
+                align-items:center;{# 上下居中对齐 #}
+                margin-bottom:12px">{# 下方留出 12 像素 #}
+      <div class="muted" style="font-size:12.5px;">{# 用小字说明邮件配置 #}
+        {% if mail_configured %}邮件服务已配置，验证码仅发送到用户邮箱。{% else %}尚未配置邮件服务，可在账号设置中绑定发件邮箱。{% endif %}{# 根据邮件服务是否配置，说明收件方式或设置入口 #}
+      </div>{# 这一组内容结束 #}
+      <div style="display:flex;gap:8px;">{# 按钮间隔 8 像素 #}
+        <a class="btn sm {{ '' if show_all else 'ok' }}"{# 只看有效记录时高亮 #}
+           href="{{ url_for('admin.codes') }}">仅有效</a>{# 回到默认的有效验证码列表 #}
+        <a class="btn sm ghost {{ 'ok' if show_all }}"{# 查看历史时高亮 #}
+           href="{{ url_for('admin.codes', all='1') }}">包含历史</a>{# 带上 all 参数以显示历史记录 #}
+        <a class="btn sm ghost"{# 用小号链接按钮刷新 #}
+           href="{{ url_for('admin.codes', all='1' if show_all else None) }}">刷新</a>{# 刷新后保留当前筛选条件 #}
+      </div>{# 筛选按钮结束 #}
+    </div>{# 验证码工具栏结束 #}
+    <table>{# 把查询结果排成表格 #}
+      <thead>{# 先列出各列的含义 #}
+        <tr>{# 把列名排在同一行 #}
+          <th>时间</th>{# 记录时间 #}
+          <th>邮箱</th>{# 账号邮箱 #}
+          <th>用途</th>{# 验证码用在哪一步 #}
+          <th>验证码</th>{# 收到的验证码 #}
+          <th>状态</th>{# 当前状态 #}
+          <th>尝试</th>{# 校验次数 #}
+          <th>IP</th>{# 请求来源地址 #}
+        </tr>{# 列名排到这里 #}
+      </thead>{# 列名结束 #}
+      <tbody>{# 下面逐行列出查询结果 #}
+        {% for c in codes %}{# 一行对应一条验证码记录 #}
+          <tr>{# 下面是这条记录的各项数据 #}
+            <td class="muted">{{ c.created_at.strftime('%m-%d %H:%M:%S') }}</td>{# 发送时间精确到秒 #}
+            <td>{{ c.email }}</td>{# 列出收件邮箱 #}
+            <td>{# 把相关信息放进同一格 #}
+            {% if c.purpose == "register" %}<span class="badge ok">注册</span>{# 单独标出注册验证码 #}
+            {% else %}{# 其他情况在这里处理 #}
+              <span class="badge gray">{{ {'login': '登录', 'reset': '重置密码', 'delete': '注销'}.get(c.purpose, '其他') }}</span>{# 将其他用途换成中文，未知用途归入其他 #}
+            {% endif %}{# 状态判断结束 #}
+  </td>{# 本格结束 #}
+  <td class="mono"{# 各位数字占相同宽度 #}
+      style="font-size:18px;{# 放大字号便于核对 #}
+             font-weight:700;{# 加粗验证码 #}
+             letter-spacing:3px">{{ '••••••' if mail_configured else c.code }}</td>{# 拉开数字间距，已配邮件服务时遮住验证码 #}
+  <td>{# 这一格展示验证码状态 #}
+  {% if c.used %}<span class="badge gray">已使用</span>{# 先标出用过的验证码 #}
+{% elif c.expires_at < now %}<span class="badge bad">已过期</span>{# 再判断是否已过期 #}
+{% else %}<span class="badge ok">有效至 {{ c.expires_at.strftime('%H:%M') }}</span>{% endif %}{# 有效的验证码显示截止时分 #}
+</td>{# 本格结束 #}
+<td>{{ c.attempts }}</td>{# 列出已尝试的次数 #}
+<td class="muted mono">{{ c.client_ip or '' }}</td>{# 有来源地址才显示 #}
+</tr>{# 本行结束 #}
+{% else %}{# 没有验证码记录 #}
+<tr>{# 用一整行说明没有记录 #}
+  <td colspan="7" class="muted">暂无验证码</td>{# 空列表用一行横跨七列提示 #}
+</tr>{# 本行结束 #}
+{% endfor %}{# 列表结束 #}
+</tbody>{# 表格数据结束 #}
+</table>{# 结果表结束 #}
+</div>{# 这一组内容结束 #}
+{% endblock %}{# 本页内容结束 #}

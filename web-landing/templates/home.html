@@ -1,0 +1,109 @@
+{% extends "base.html" %}{# 复用官网的导航和页脚 #}
+{# 官网首页：产品介绍、工作台预览与下载入口。 #}
+{% block title %}Yvxin Agent · 让对话进入你的工作目录{% endblock %}{# 首页标签页显示产品名和用途 #}
+{% block content %}{# 把下面的内容放进公共布局的主体 #}
+  <div class="download-wrap">{# 让内容宽度与页面其他区域对齐 #}
+    <section class="site-hero">{# 首页首屏集中介绍产品 #}
+      <div>{# 把相邻内容归为一组 #}
+        <p class="eyeline">{# 在主标题上方标出栏目 #}
+          <span class="small-rule" aria-hidden="true"></span> 为 WINDOWS 上的日常工作而做{# 标明面向 Windows 用户 #}
+        </p>{# 说明文字结束 #}
+        <h1>{# 页面的主标题 #}
+          从看懂项目，{# 主标题先说理解项目 #}
+          <br>{# 后面的内容换行显示 #}
+          到改好文件。{# 后半句点出修改目标 #}
+        </h1>{# 主标题结束 #}
+        <p class="hero-description">把项目交给 Yvxin Agent，一起阅读代码、定位问题、完成修改。每一步工具调用都看得见，文件修改由你确认。</p>{# 介绍主要用途和文件修改确认机制 #}
+        <div class="site-actions">{# 集中放置下载和功能入口 #}
+          <a class="download-button"{# 把下载入口做成醒目的按钮 #}
+             href="{{ url_for('landing.download_page') }}">下载 Windows 版 <span aria-hidden="true">↗</span>{# 前往 Windows 版下载页 #}
+          </a>{# 链接在这里结束 #}
+          <a class="text-action"{# 把补充入口做成文字链接 #}
+             href="{{ url_for('landing.features') }}">看看它能做什么 <span aria-hidden="true">→</span>{# 进入功能详情，箭头只作装饰 #}
+          </a>{# 链接在这里结束 #}
+        </div>{# 首屏操作入口结束 #}
+        <p class="platform-note">Windows 10 / 11 · 自带 API Key 或使用卡密</p>{# 简要列出系统和模型接入要求 #}
+      </div>{# 这一组内容结束 #}
+      <aside class="task-note">{# 用一个示例演示怎样交代任务 #}
+        <div class="note-label">{# 标明下面是一段任务示例 #}
+          从一个具体任务开始 <span aria-hidden="true">↙</span>{# 引导用户从具体任务入手 #}
+        </div>{# 任务示例标题结束 #}
+        <p>{# 另起一段说明 #}
+          “先帮我看看这个项目，{# 示例先要求查看项目 #}
+          <br>{# 后面的内容换行显示 #}
+          再修复启动时的报错。”{# 再提出修复启动问题的目标 #}
+        </p>{# 说明文字结束 #}
+        <div class="note-flow">{# 分步说明示例任务如何完成 #}
+          <span>读取相关文件</span>{# 先读取代码 #}
+          <span>定位问题</span>{# 再找出原因 #}
+          <span>确认后修改</span>{# 用户确认后才进行修改 #}
+        </div>{# 任务步骤结束 #}
+        <p class="note-caption">选择工作目录后，直接描述你的目标。</p>{# 说明从哪里开始描述任务 #}
+      </aside>{# 补充说明结束 #}
+    </section>{# 首页介绍结束 #}
+    <figure class="wide-product">{# 给完整界面截图和图注留出宽度 #}
+      <div class="figure-heading">{# 把截图名称和查看更多的入口并排放 #}
+        <span>工作台一览</span>{# 标明下面是工作台预览 #}
+        <a href="{{ url_for('landing.screenshots') }}">查看全部界面 ↗</a>{# 进入完整截图列表 #}
+      </div>{# 截图标题栏结束 #}
+      <a href="{{ url_for('landing.screenshots') }}">{# 点击预览图也能进入截图页 #}
+        <img src="{{ url_for('landing.static', filename='workspace-028.png') }}"{# 加载工作台截图 #}
+             width="2304"{# 预留原图宽度，避免加载时跳动 #}
+             height="1440"{# 配合宽度保留原始比例 #}
+             alt="Yvxin Agent 工作台，包含项目会话、工具调用与代码修改结果"{# 用文字描述工作台截图内容 #}
+             fetchpriority="high">{# 让浏览器优先加载这张图 #}
+      </a>{# 链接在这里结束 #}
+      <figcaption>会话、文件工具与模型选择，放在同一个工作台里。</figcaption>{# 图注概括工作台的三个主要功能 #}
+    </figure>{# 截图和说明结束 #}
+    <div class="model-strip">{# 横向列出支持的模型品牌 #}
+      <span>连接你常用的模型</span>{# 引出可以连接的模型 #}
+      <strong>DeepSeek</strong>{# 突出显示 DeepSeek #}
+      <strong>OpenAI</strong>{# 列出 OpenAI #}
+      <strong>Gemini</strong>{# 列出 Gemini #}
+      <strong>GLM</strong>{# 列出 GLM #}
+    </div>{# 模型列表结束 #}
+    <section class="editorial-section">{# 另起一节介绍相关功能 #}
+      <div class="section-label">{# 把栏目名称和小标题放在一起 #}
+        <span>工作方式</span>{# 标明下面介绍工作流程 #}
+        <h2>{# 下面是本节标题 #}
+          任务有来由，{# 标题前半句强调任务背景 #}
+          <br>{# 后面的内容换行显示 #}
+          修改有过程。{# 后半句强调能看到修改过程 #}
+        </h2>{# 小标题结束 #}
+        <p>从项目现状出发，完成明确的工作。</p>{# 概括从项目现状入手的方式 #}
+      </div>{# 本节标题区结束 #}
+      <div class="feature-rows">{# 逐行介绍工作步骤 #}
+        <article>{# 把一个主题单独列为一项 #}
+          <span class="step-no">01</span>{# 标记第一步 #}
+          <div>{# 把相邻内容归为一组 #}
+            <h3>先阅读，再动手</h3>{# 第一步强调先读文件 #}
+            <p>查看目录、搜索文本、读取代码，让模型拿到完成任务所需的上下文。</p>{# 说明模型如何了解项目 #}
+          </div>{# 这一组内容结束 #}
+        </article>{# 这一项结束 #}
+        <article>{# 把一个主题单独列为一项 #}
+          <span class="step-no">02</span>{# 标记第二步 #}
+          <div>{# 把相邻内容归为一组 #}
+            <h3>改动前，由你确认</h3>{# 第二步强调修改权限 #}
+            <p>创建文件与替换代码默认需要确认。你也可以根据任务，在设置中开启自动批准。</p>{# 说明默认确认规则和自动批准选项 #}
+          </div>{# 这一组内容结束 #}
+        </article>{# 这一项结束 #}
+        <article>{# 把一个主题单独列为一项 #}
+          <span class="step-no">03</span>{# 标记第三步 #}
+          <div>{# 把相邻内容归为一组 #}
+            <h3>继续之前的工作</h3>{# 第三步介绍恢复会话 #}
+            <p>对话记录保存在当前电脑。再次打开会话，回顾已经读取的内容和完成的修改。</p>{# 说明怎样接着本地对话继续工作 #}
+          </div>{# 这一组内容结束 #}
+        </article>{# 这一项结束 #}
+      </div>{# 工作步骤结束 #}
+    </section>{# 本节结束 #}
+    <section class="site-cta">{# 在页尾放下一步操作入口 #}
+      <div>{# 把相邻内容归为一组 #}
+        <p class="eyeline">下一步</p>{# 提示下方有后续操作 #}
+        <h2>从你的一个项目开始。</h2>{# 邀请用户从自己的项目开始 #}
+      </div>{# 这一组内容结束 #}
+      <a class="download-button"{# 把下载入口做成醒目的按钮 #}
+         href="{{ url_for('landing.download_page') }}">获取 Windows 客户端 <span aria-hidden="true">↗</span>{# 前往 Windows 下载页 #}
+      </a>{# 链接在这里结束 #}
+    </section>{# 下载提示结束 #}
+  </div>{# 这一组内容结束 #}
+{% endblock %}{# 本页内容结束 #}

@@ -1,0 +1,8 @@
+{% if device_id and challenge %}{# 设备和验证参数齐全才通知客户端登录页状态 #}
+  {# 独立于表单，密码、验证码和注册流程均向同一次桌面登录报告状态。 #}
+  <script src="{{ url_for('web_auth.static', filename='login-presence.js') }}"{# 加载跟踪登录页状态的脚本 #}
+          data-endpoint="{{ url_for('web_auth.login_page_status') }}"{# 告诉脚本往哪里上报页面状态 #}
+          data-device="{{ device_id }}"{# 标记发起登录的设备 #}
+          data-challenge="{{ challenge }}"{# 带上本次登录的验证参数 #}
+          data-csrf="{{ csrf_token }}"></script>{# 把防伪令牌交给脚本随请求发出 #}
+{% endif %}{# 客户端登录页的状态上报结束 #}

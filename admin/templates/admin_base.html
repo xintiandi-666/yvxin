@@ -1,0 +1,86 @@
+{# 后台公共框架：侧栏、管理员信息、通知和内容插槽。 #}
+<!DOCTYPE html>{# 让浏览器按 HTML5 解析 #}
+<html lang="zh-CN">{# 告诉浏览器页面使用简体中文 #}
+  <head>{# 下面放页面信息和要加载的资源 #}
+    <meta charset="UTF-8">{# 按 UTF-8 读取中文 #}
+    <meta name="viewport" content="width=device-width, initial-scale=1">{# 手机上按设备宽度显示，初始不缩放 #}
+    <title>{% block title %}后台管理{% endblock %} · Yvxin Agent</title>{# 各页可换标题，末尾统一带产品名 #}
+    <link rel="icon" href="/favicon.ico">{# 用站点图标标识浏览器标签页 #}
+    <link rel="stylesheet"{# 引入外部样式表 #}
+          href="{{ url_for('admin.static', filename='admin.css') }}">{# 由后台静态资源路由生成样式表地址 #}
+    <script defer src="{{ url_for('admin.static', filename='confirm.js') }}"></script>{# 等页面解析完再绑定操作确认弹窗 #}
+  </head>{# 页面信息设置完毕 #}
+  <body>{# 下面是用户能看到的页面内容 #}
+    <a class="admin-skip" href="#admin-content">跳到主要内容</a>{# 让键盘用户能直接跳过侧栏 #}
+    <div class="layout">{# 把侧栏和主内容放在同一布局里 #}
+      <aside class="sidebar">{# 左侧放后台菜单和管理员操作 #}
+        <div class="logo">{# 把图标和后台名称排在一起 #}
+          <img src="/favicon.ico" alt="">{# 图标只作装饰，读屏时跳过 #}
+          <div>{# 把名称和说明文字放在图标旁 #}
+            Yvxin Agent<small>管理后台</small>{# 在产品名旁用小字标注后台 #}
+          </div>{# 这一组内容结束 #}
+        </div>{# 后台标志结束 #}
+        <nav class="nav" aria-label="后台导航">{# 给读屏用户标明这是后台导航 #}
+          <a href="{{ url_for('admin.dashboard') }}"{# 链接到后台总览 #}
+             class="{{ 'active' if active=='dashboard' }}"{% if active=='dashboard' %} aria-current="page"{% endif %}>{# 在总览页高亮这一项并标为当前页 #}
+            <span class="dot" aria-hidden="true"></span>总览</a>{# 总览前的小圆点只作装饰 #}
+          <a href="{{ url_for('admin.accounts') }}"{# 进入账号管理 #}
+             class="{{ 'active' if active=='accounts' }}"{% if active=='accounts' %} aria-current="page"{% endif %}>{# 在账号列表页高亮这一项并标为当前页 #}
+            <span class="dot" aria-hidden="true"></span>账号管理</a>{# 读屏时只念“账号管理” #}
+          <a href="{{ url_for('admin.bans') }}"{# 查看封禁历史 #}
+             class="{{ 'active' if active=='bans' }}"{% if active=='bans' %} aria-current="page"{% endif %}>{# 在封禁记录页高亮这一项并标为当前页 #}
+            <span class="dot" aria-hidden="true"></span>封禁记录</a>{# 封禁记录前的圆点不用读出 #}
+          <a href="{{ url_for('admin.cards') }}"{# 进入卡密管理 #}
+             class="{{ 'active' if active=='cards' }}"{% if active=='cards' %} aria-current="page"{% endif %}>{# 在卡密管理页高亮这一项并标为当前页 #}
+            <span class="dot" aria-hidden="true"></span>卡密管理</a>{# 读屏时略过卡密菜单的圆点 #}
+          <a href="{{ url_for('admin.licenses') }}"{# 查看账号的授权记录 #}
+             class="{{ 'active' if active=='licenses' }}"{% if active=='licenses' %} aria-current="page"{% endif %}>{# 在授权记录页高亮这一项并标为当前页 #}
+            <span class="dot" aria-hidden="true"></span>授权记录</a>{# 授权记录前的圆点只作装饰 #}
+          <a href="{{ url_for('admin.logs') }}"{# 打开后台日志 #}
+             class="{{ 'active' if active=='logs' }}"{% if active=='logs' %} aria-current="page"{% endif %}>{# 在日志页高亮这一项并标为当前页 #}
+            <span class="dot" aria-hidden="true"></span>日志查看</a>{# 只读出日志菜单的文字 #}
+          <a href="{{ url_for('admin.model_logs') }}"{# 查看模型请求记录 #}
+             class="{{ 'active' if active=='model_logs' }}"{% if active=='model_logs' %} aria-current="page"{% endif %}>{# 在模型日志页高亮这一项并标为当前页 #}
+            <span class="dot" aria-hidden="true"></span>模型调用日志</a>{# 模型日志前的圆点不用读出 #}
+          <a href="{{ url_for('admin.versions') }}"{# 管理已发布的版本 #}
+             class="{{ 'active' if active=='versions' }}"{% if active=='versions' %} aria-current="page"{% endif %}>{# 在版本管理页高亮这一项并标为当前页 #}
+            <span class="dot" aria-hidden="true"></span>版本管理</a>{# 版本菜单前的圆点只作装饰 #}
+          <a href="{{ url_for('admin.codes') }}"{# 进入验证码列表 #}
+             class="{{ 'active' if active=='codes' }}"{% if active=='codes' %} aria-current="page"{% endif %}>{# 在验证码页高亮这一项并标为当前页 #}
+            <span class="dot" aria-hidden="true"></span>验证码</a>{# 验证码菜单的圆点不参与朗读 #}
+          <a href="{{ url_for('admin.api_keys') }}"{# 打开服务端的模型密钥设置 #}
+             class="{{ 'active' if active=='api_keys' }}"{% if active=='api_keys' %} aria-current="page"{% endif %}>{# 在密钥设置页高亮这一项并标为当前页 #}
+            <span class="dot" aria-hidden="true"></span>配置本地 API Key</a>{# 向读屏用户读出密钥设置入口 #}
+          <a href="{{ url_for('admin.settings_page') }}"{# 进入管理员账号设置 #}
+             class="{{ 'active' if active=='settings' }}"{% if active=='settings' %} aria-current="page"{% endif %}>{# 在账号设置页高亮这一项并标为当前页 #}
+            <span class="dot" aria-hidden="true"></span>账号设置</a>{# 账号设置前的圆点只作装饰 #}
+        </nav>{# 导航链接结束 #}
+        <div class="bottom">{# 侧栏底部放账号和退出入口 #}
+          <span>管理员：{{ admin_name }}</span>{# 显示当前登录的管理员 #}
+          <a class="site-return" href="/">返回官网 ↗</a>{# 从后台回到官网首页 #}
+          {# 表单字段由服务端读取；隐藏的 CSRF 与授权参数需随请求保留。 #}
+          <form method="post" action="{{ url_for('admin.logout') }}">{# 用 POST 退出管理员账号 #}
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">{# 带上防伪令牌，供服务端核对请求 #}
+            <button class="btn sm ghost"{# 用小号按钮放置次要操作 #}
+                    type="submit"{# 点击后提交所在表单 #}
+                    style="width:100%;{# 铺满所在区域的宽度 #}
+                           margin-top:8px">退出登录</button>{# 退出按钮和上面的内容隔开 8 像素 #}
+          </form>{# 退出表单结束 #}
+        </div>{# 侧栏底部结束 #}
+      </aside>{# 侧栏结束 #}
+
+      <main class="main" id="admin-content">{# 让跳转链接能直接定位到后台正文 #}
+        <div class="topbar">{# 顶部并排放标题和补充信息 #}
+          <h1>{# 页面的主标题 #}
+            {% block heading %}{% endblock %}{# 由各个后台页面填入标题 #}
+          </h1>{# 主标题结束 #}
+          <div class="who">{# 给标题旁的补充信息留位置 #}
+            {% block sub %}{% endblock %}{# 由各页提供统计或说明 #}
+          </div>{# 补充信息结束 #}
+        </div>{# 页面顶部结束 #}
+        {% if notice %}<div class="notice ok">{{ notice }}</div>{% endif %}{# 有操作反馈才显示成功提示 #}
+        {% block content %}{% endblock %}{# 这里由各个子页面填入正文 #}
+      </main>{# 正文结束 #}
+    </div>{# 后台布局结束 #}
+  </body>{# 页面主体结束 #}
+</html>{# 整页结束 #}

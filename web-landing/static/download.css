@@ -1,0 +1,658 @@
+/* 下载页面与官网共用设计变量。修改共享选择器时需检查所有引用页面。 */
+/* Download page: restrained typography, a single primary action, real product imagery. */
+.download-page {  /* 下载页的基础样式 */
+  --page: #fafaf8;  /* 页面底色 */
+  --paper: #fff;  /* 白色背景 */
+  --text: #202724;  /* 正文颜色 */
+  --secondary: #5e6862;  /* 次要文字的颜色 */
+  --border: #d9ded9;  /* 边框颜色 */
+  --accent: #2d5746;  /* 强调色 */
+  --accent-hover: #203f33;  /* 鼠标移上去时用的深色 */
+  --surface: #eef0ec;  /* 内容区底色 */
+  background: var(--page);  /* 背景用页面底色 */
+  color: var(--text);  /* 文字用正文色 */
+  font-size: 16px;  /* 字号为 16px */
+  line-height: 1.7;  /* 行高取字号的 1.7 倍 */
+  font-family: "Segoe UI", "Microsoft YaHei UI", sans-serif  /* 优先用系统字体，中文可用微软雅黑 */
+}  /* 下载页的基础样式结束 */
+
+.download-wrap {  /* 页面内容区 */
+  max-width: 1248px;  /* 最宽 1248px */
+  margin: auto;  /* 多余的宽度平分到左右两边 */
+  padding: 0 48px  /* 内边距，左右各 48px */
+}  /* 页面内容区的样式结束 */
+
+.download-page a,  /* 页面链接 */
+.download-page button,  /* 页面按钮 */
+.download-page summary {  /* 可展开的问题 */
+  touch-action: manipulation  /* 保留滑动和双指缩放，关闭双击缩放 */
+}  /* 这组共用样式结束 */
+
+.download-page a:focus-visible,  /* 链接的焦点框 */
+.download-page button:focus-visible,  /* 按钮的焦点框 */
+.download-page summary:focus-visible {  /* 问题标题的焦点框 */
+  outline: 3px solid var(--accent);  /* 用主题色标出键盘焦点 */
+  outline-offset: 5px  /* 焦点框向外留出 5px */
+}  /* 这组共用样式结束 */
+
+.download-page a {  /* 页面链接 */
+  transition: color 180ms, background-color 180ms  /* 让文字和背景一起渐变 */
+}  /* 页面链接的样式结束 */
+
+.download-page a:hover {  /* 鼠标指向链接时 */
+  color: var(--accent)  /* 文字用强调色 */
+}  /* 鼠标指向链接时的样式结束 */
+
+.download-page section {  /* 页面的各个区块 */
+  padding: 0;  /* 清掉四周的内边距 */
+  scroll-margin-top: 24px  /* 跳到这一节时，顶部留 24px 空白 */
+}  /* 页面的各个区块样式结束 */
+
+.skip-link {  /* 跳到正文的链接 */
+  position: absolute;  /* 单独定位，不挤占其他内容的位置 */
+  left: 24px;  /* 离左边 24px */
+  top: -100px;  /* 平时把跳转链接藏在屏幕上方 */
+  padding: 12px 20px;  /* 内边距，上下各 12px、左右各 20px */
+  background: var(--paper);  /* 背景用白色 */
+  z-index: 100  /* 让跳转链接显示在其他内容上面 */
+}  /* 跳到正文的链接样式结束 */
+
+.skip-link:focus {  /* 跳转链接获得焦点时 */
+  top: 8px  /* 获得焦点后移到离顶部 8px 的位置 */
+}  /* 跳转链接获得焦点时的样式结束 */
+
+.download-nav {  /* 顶部导航栏 */
+  border-bottom: 1px solid var(--border);  /* 在下方加一条分隔线 */
+  background: var(--page)  /* 背景用页面底色 */
+}  /* 顶部导航栏的样式结束 */
+
+.nav-inner {  /* 导航栏内容 */
+  display: flex;  /* 把里面的内容并排放 */
+  align-items: center;  /* 让同一行的内容上下居中 */
+  gap: 60px;  /* 相邻项之间留 60px */
+  min-height: 88px  /* 高度至少 88px */
+}  /* 导航栏内容的样式结束 */
+
+.brand {  /* 产品标志和名称 */
+  display: flex;  /* 把里面的内容并排放 */
+  align-items: center;  /* 让同一行的内容上下居中 */
+  gap: 10px;  /* 相邻项之间留 10px */
+  font-size: 19px;  /* 字号为 19px */
+  font-weight: 650;  /* 用偏粗的字显示产品名 */
+  letter-spacing: -.6px;  /* 字距收紧 .6px */
+  white-space: nowrap;  /* 整段文字留在同一行 */
+  min-height: 44px  /* 至少留 44px 高，方便点击 */
+}  /* 产品标志和名称的样式结束 */
+
+.brand img {  /* 产品图标 */
+  border-radius: 7px  /* 圆角半径为 7px */
+}  /* 产品图标的样式结束 */
+
+.download-nav nav {  /* 导航菜单 */
+  display: flex;  /* 把里面的内容并排放 */
+  gap: 32px  /* 相邻项之间留 32px */
+}  /* 导航菜单的样式结束 */
+
+.download-nav nav a {  /* 菜单链接 */
+  display: flex;  /* 把里面的内容并排放 */
+  align-items: center;  /* 让同一行的内容上下居中 */
+  min-height: 44px;  /* 至少留 44px 高，方便点击 */
+  font-size: 14px;  /* 字号为 14px */
+  color: var(--secondary);  /* 文字用灰绿色 */
+  position: relative  /* 让当前页的下划线以链接为准定位 */
+}  /* 菜单链接的样式结束 */
+
+.download-nav nav a[aria-current] {  /* 当前页的链接 */
+  color: var(--text);  /* 文字用正文色 */
+  font-weight: 600  /* 用半粗体突出文字 */
+}  /* 当前页的链接样式结束 */
+
+.download-nav nav a[aria-current]:after {  /* 当前页链接下的短线 */
+  content: "";  /* 生成空白元素来画下划线 */
+  position: absolute;  /* 单独定位，不挤占其他内容的位置 */
+  height: 2px;  /* 高 2px */
+  background: var(--accent);  /* 背景用强调色 */
+  bottom: 0;  /* 靠下边对齐 */
+  left: 0;  /* 靠左边对齐 */
+  right: 0  /* 靠右边对齐 */
+}  /* 当前页链接下的短线样式结束 */
+
+.account-link {  /* 账号中心入口 */
+  margin-left: auto;  /* 把这一项推到右边 */
+  font-size: 14px;  /* 字号为 14px */
+  display: flex;  /* 把里面的内容并排放 */
+  align-items: center;  /* 让同一行的内容上下居中 */
+  gap: 16px;  /* 相邻项之间留 16px */
+  min-height: 44px  /* 至少留 44px 高，方便点击 */
+}  /* 账号中心入口的样式结束 */
+
+.download-page .download-intro {  /* 下载介绍区 */
+  padding: 88px 0 70px;  /* 内边距，上方 88px、下方 70px */
+  display: grid;  /* 按网格排布内容 */
+  grid-template-columns: .92fr 1.08fr;  /* 左边放介绍，右边的截图稍宽 */
+  gap: 52px;  /* 相邻项之间留 52px */
+  align-items: center  /* 让同一行的内容上下居中 */
+}  /* 下载介绍区的样式结束 */
+
+.eyeline {  /* 标题上方的小字 */
+  display: flex;  /* 把里面的内容并排放 */
+  align-items: center;  /* 让同一行的内容上下居中 */
+  gap: 10px;  /* 相邻项之间留 10px */
+  font-size: 12px;  /* 字号为 12px */
+  letter-spacing: 1.6px;  /* 字距放宽 1.6px */
+  color: var(--secondary);  /* 文字用灰绿色 */
+  margin-bottom: 27px  /* 下方留 27px 外边距 */
+}  /* 标题上方的小字样式结束 */
+
+.small-rule {  /* 小字旁的短线 */
+  width: 22px;  /* 宽 22px */
+  height: 2px;  /* 高 2px */
+  background: var(--accent)  /* 背景用强调色 */
+}  /* 小字旁的短线样式结束 */
+
+.download-copy h1 {  /* 下载页主标题 */
+  font-size: clamp(38px, 4.2vw, 58px);  /* 字号跟着窗口宽度在 38px 到 58px 之间变化 */
+  line-height: 1.15;  /* 行高取字号的 1.15 倍 */
+  font-weight: 600;  /* 用半粗体突出文字 */
+  letter-spacing: -2.6px  /* 字距收紧 2.6px */
+}  /* 下载页主标题的样式结束 */
+
+.download-copy h1 span {  /* 标题里的标语 */
+  display: block;  /* 单独占一行 */
+  font-size: clamp(23px, 2.2vw, 30px);  /* 字号跟着窗口宽度在 23px 到 30px 之间变化 */
+  letter-spacing: -.8px;  /* 字距收紧 .8px */
+  font-weight: 400;  /* 用常规字重 */
+  margin-top: 15px  /* 上方留 15px 外边距 */
+}  /* 标题里的标语样式结束 */
+
+.intro-text {  /* 产品简介 */
+  margin: 25px 0 28px;  /* 外边距，上方 25px、下方 28px */
+  color: var(--secondary);  /* 文字用灰绿色 */
+  font-size: 16px;  /* 字号为 16px */
+  line-height: 1.9  /* 行高取字号的 1.9 倍 */
+}  /* 产品简介的样式结束 */
+
+.download-button {  /* 下载按钮 */
+  display: inline-flex;  /* 跟文字排在一行，内部元素并排放 */
+  align-items: center;  /* 让同一行的内容上下居中 */
+  justify-content: center;  /* 左右居中 */
+  gap: 13px;  /* 相邻项之间留 13px */
+  background: var(--accent);  /* 背景用强调色 */
+  color: var(--paper);  /* 文字用白色 */
+  border: 1px solid var(--accent);  /* 四周加一圈细边框 */
+  border-radius: 5px;  /* 圆角半径为 5px */
+  min-height: 54px;  /* 至少留 54px 高，方便点击 */
+  padding: 12px 23px;  /* 内边距，上下各 12px、左右各 23px */
+  font-family: inherit;  /* 沿用外层字体 */
+  font-size: 16px;  /* 字号为 16px */
+  font-weight: 600;  /* 用半粗体突出文字 */
+  line-height: 1.6;  /* 行高取字号的 1.6 倍 */
+  cursor: pointer  /* 指针变成手形，表示可以点击 */
+}  /* 下载按钮的样式结束 */
+
+.download-page .download-button:hover {  /* 鼠标指向下载按钮时 */
+  background: var(--accent-hover);  /* 背景用深绿色 */
+  color: var(--paper)  /* 文字用白色 */
+}  /* 鼠标指向下载按钮时的样式结束 */
+
+.download-button:active {  /* 按下下载按钮时 */
+  box-shadow: inset 0 0 0 2px var(--paper)  /* 按下时在里面多一圈细线 */
+}  /* 按下下载按钮时的样式结束 */
+
+.download-button>span {  /* 下载按钮里的箭头 */
+  margin-left: 28px  /* 左侧留 28px 外边距 */
+}  /* 下载按钮里的箭头样式结束 */
+
+.download-button:disabled {  /* 安装包还没准备好时 */
+  background: var(--surface);  /* 背景用内容区底色 */
+  border-color: var(--border);  /* 边框用通用边框色 */
+  color: var(--secondary);  /* 文字用灰绿色 */
+  cursor: not-allowed  /* 鼠标指针提示当前不可用 */
+}  /* 安装包还没准备好时的样式结束 */
+
+.download-meta {  /* 版本和文件大小提示 */
+  display: flex;  /* 把里面的内容并排放 */
+  flex-wrap: wrap;  /* 一行放不下时就换行 */
+  gap: 10px;  /* 相邻项之间留 10px */
+  font-size: 13px;  /* 字号为 13px */
+  color: var(--secondary);  /* 文字用灰绿色 */
+  margin-top: 14px;  /* 上方留 14px 外边距 */
+  font-variant-numeric: tabular-nums  /* 每个数字等宽，便于上下对照 */
+}  /* 版本和文件大小提示的样式结束 */
+
+.platform-note {  /* 系统要求 */
+  font-size: 12px;  /* 字号为 12px */
+  color: var(--secondary);  /* 文字用灰绿色 */
+  margin-top: 7px  /* 上方留 7px 外边距 */
+}  /* 系统要求的样式结束 */
+
+.product-preview {  /* 客户端预览区 */
+  min-width: 0;  /* 空间不够时允许这一块缩窄 */
+  margin: 0;  /* 清掉四周的外边距 */
+  padding-top: 12px  /* 上方留 12px 内边距 */
+}  /* 客户端预览区的样式结束 */
+
+.preview-label {  /* 截图上方的说明 */
+  display: flex;  /* 把里面的内容并排放 */
+  justify-content: space-between;  /* 两端对齐，空隙留在中间 */
+  gap: 10px;  /* 相邻项之间留 10px */
+  font-size: 12px;  /* 字号为 12px */
+  color: var(--secondary);  /* 文字用灰绿色 */
+  margin-bottom: 15px  /* 下方留 15px 外边距 */
+}  /* 截图上方的说明样式结束 */
+
+.preview-label>span:last-child {  /* 截图编号 */
+  font-family: Consolas, monospace;  /* 用等宽字体，字符更好对齐 */
+  font-size: 11px;  /* 字号为 11px */
+  letter-spacing: 1px  /* 字距放宽 1px */
+}  /* 截图编号的样式结束 */
+
+.product-preview>a {  /* 查看原图的链接 */
+  display: block;  /* 单独占一行 */
+  background: var(--paper);  /* 背景用白色 */
+  border: 1px solid var(--border);  /* 四周加一圈细边框 */
+  border-radius: 7px;  /* 圆角半径为 7px */
+  overflow: hidden;  /* 裁掉超出边框的部分 */
+  box-shadow: 0 16px 32px -24px #203f3359  /* 在下方加一层淡淡的阴影 */
+}  /* 查看原图的链接样式结束 */
+
+.product-preview img {  /* 客户端截图 */
+  display: block;  /* 去掉图片底下给文字基线留的空隙 */
+  width: 100%;  /* 铺满可用宽度 */
+  height: auto  /* 按原图比例调整高度 */
+}  /* 客户端截图的样式结束 */
+
+.product-preview figcaption {  /* 截图下方的说明 */
+  display: flex;  /* 把里面的内容并排放 */
+  justify-content: space-between;  /* 两端对齐，空隙留在中间 */
+  align-items: center;  /* 让同一行的内容上下居中 */
+  font-size: 12px;  /* 字号为 12px */
+  color: var(--secondary);  /* 文字用灰绿色 */
+  gap: 16px;  /* 相邻项之间留 16px */
+  margin-top: 8px  /* 上方留 8px 外边距 */
+}  /* 截图下方的说明样式结束 */
+
+.product-preview figcaption a {  /* 查看更多界面的链接 */
+  display: inline-flex;  /* 跟文字排在一行，内部元素并排放 */
+  align-items: center;  /* 让同一行的内容上下居中 */
+  gap: 12px;  /* 相邻项之间留 12px */
+  min-height: 44px;  /* 至少留 44px 高，方便点击 */
+  color: var(--text)  /* 文字用正文色 */
+}  /* 查看更多界面的链接样式结束 */
+
+.download-facts {  /* 使用前须知 */
+  border-block: 1px solid var(--border);  /* 内容上下各加一条分隔线 */
+  display: grid;  /* 按网格排布内容 */
+  grid-template-columns: 1fr 1fr 1.25fr;  /* 前两列等宽，最后一列稍宽 */
+  padding: 25px 0  /* 内边距，上下各 25px */
+}  /* 使用前须知的样式结束 */
+
+.download-facts>div {  /* 单项说明 */
+  padding: 0 28px;  /* 内边距，左右各 28px */
+  border-left: 1px solid var(--border)  /* 在左方加一条分隔线 */
+}  /* 单项说明的样式结束 */
+
+.download-facts>div:first-child {  /* 第一项说明 */
+  padding-left: 0;  /* 去掉左侧内边距 */
+  border: 0  /* 去掉边框 */
+}  /* 第一项说明的样式结束 */
+
+.fact-label {  /* 说明的名称 */
+  display: block;  /* 单独占一行 */
+  color: var(--secondary);  /* 文字用灰绿色 */
+  font-size: 12px;  /* 字号为 12px */
+  margin-bottom: 5px  /* 下方留 5px 外边距 */
+}  /* 说明的名称样式结束 */
+
+.download-facts strong {  /* 说明里的重点内容 */
+  font-size: 14px;  /* 字号为 14px */
+  font-weight: 500  /* 使用中等字重 */
+}  /* 说明里的重点内容样式结束 */
+
+.download-page .setup-guide,  /* 安装指南 */
+.download-page .download-help {  /* 常见问题区 */
+  display: grid;  /* 按网格排布内容 */
+  grid-template-columns: 1fr 1.65fr;  /* 左边放标题，右边给正文多留些位置 */
+  gap: 88px;  /* 相邻项之间留 88px */
+  padding: 68px 0;  /* 内边距，上下各 68px */
+  border-bottom: 1px solid var(--border)  /* 在下方加一条分隔线 */
+}  /* 这组共用样式结束 */
+
+.section-label>span {  /* 分区标题上方的小字 */
+  font-size: 12px;  /* 字号为 12px */
+  color: var(--secondary);  /* 文字用灰绿色 */
+  letter-spacing: 1px  /* 字距放宽 1px */
+}  /* 分区标题上方的小字样式结束 */
+
+.section-label h2 {  /* 分区标题 */
+  font-size: 27px;  /* 字号为 27px */
+  line-height: 1.5;  /* 行高取字号的 1.5 倍 */
+  font-weight: 500;  /* 使用中等字重 */
+  letter-spacing: -.8px;  /* 字距收紧 .8px */
+  margin: 12px 0  /* 外边距，上下各 12px */
+}  /* 分区标题的样式结束 */
+
+.section-label>p {  /* 标题下方的说明 */
+  font-size: 14px;  /* 字号为 14px */
+  color: var(--secondary)  /* 文字用灰绿色 */
+}  /* 标题下方的说明样式结束 */
+
+.setup-steps {  /* 安装步骤列表 */
+  list-style: none  /* 去掉浏览器自带的列表标记 */
+}  /* 安装步骤列表的样式结束 */
+
+.setup-steps li {  /* 每一步的内容 */
+  display: flex;  /* 把里面的内容并排放 */
+  gap: 28px;  /* 相邻项之间留 28px */
+  padding: 22px 0;  /* 内边距，上下各 22px */
+  border-bottom: 1px solid var(--border)  /* 在下方加一条分隔线 */
+}  /* 每一步的内容样式结束 */
+
+.setup-steps li:first-child {  /* 第一步 */
+  padding-top: 0  /* 去掉上侧内边距 */
+}  /* 第一步的样式结束 */
+
+.setup-steps li:last-child {  /* 最后一步 */
+  border: 0;  /* 去掉边框 */
+  padding-bottom: 0  /* 去掉下侧内边距 */
+}  /* 最后一步的样式结束 */
+
+.step-no {  /* 步骤编号 */
+  font: 13px/2 Consolas, monospace;  /* 用 13px 等宽字体 */
+  color: var(--secondary);  /* 文字用灰绿色 */
+  padding-top: 3px  /* 上方留 3px 内边距 */
+}  /* 步骤编号的样式结束 */
+
+.setup-steps h3 {  /* 步骤标题 */
+  font-size: 17px;  /* 字号为 17px */
+  font-weight: 550;  /* 字重介于中等和半粗之间 */
+  margin-bottom: 6px  /* 下方留 6px 外边距 */
+}  /* 步骤标题的样式结束 */
+
+.setup-steps p {  /* 操作说明 */
+  font-size: 14px;  /* 字号为 14px */
+  color: var(--secondary);  /* 文字用灰绿色 */
+  max-width: 540px;  /* 最宽 540px */
+  line-height: 1.85  /* 行高取字号的 1.85 倍 */
+}  /* 操作说明的样式结束 */
+
+.setup-steps code {  /* 示例安装路径 */
+  font: 12px/1.8 Consolas, monospace;  /* 用 12px 等宽字体 */
+  overflow-wrap: anywhere  /* 长串文字放不下就从中间换行 */
+}  /* 示例安装路径的样式结束 */
+
+.help-list details {  /* 可展开的问答 */
+  border-bottom: 1px solid var(--border)  /* 在下方加一条分隔线 */
+}  /* 可展开的问答样式结束 */
+
+.help-list details:first-child {  /* 第一条问答 */
+  border-top: 1px solid var(--border)  /* 在上方加一条分隔线 */
+}  /* 第一条问答的样式结束 */
+
+.help-list summary {  /* 问题标题 */
+  display: flex;  /* 把里面的内容并排放 */
+  align-items: center;  /* 让同一行的内容上下居中 */
+  justify-content: space-between;  /* 两端对齐，空隙留在中间 */
+  gap: 24px;  /* 相邻项之间留 24px */
+  min-height: 72px;  /* 至少留 72px 高，方便点击 */
+  padding: 17px 0;  /* 内边距，上下各 17px */
+  font-size: 15px;  /* 字号为 15px */
+  cursor: pointer;  /* 指针变成手形，表示可以点击 */
+  list-style: none  /* 去掉浏览器自带的列表标记 */
+}  /* 问题标题的样式结束 */
+
+.help-list summary::-webkit-details-marker {  /* 浏览器自带的展开箭头 */
+  display: none  /* 隐藏这一项，不占位置 */
+}  /* 浏览器自带的展开箭头样式结束 */
+
+.help-list summary>span {  /* 问题右侧的加号 */
+  color: var(--secondary);  /* 文字用灰绿色 */
+  font-size: 23px;  /* 字号为 23px */
+  font-weight: 300;  /* 用细体显示 */
+  transition: transform 180ms;  /* 让加号平滑转动 */
+  flex-shrink: 0  /* 空间不足时也不压缩这一项 */
+}  /* 问题右侧的加号样式结束 */
+
+.help-list summary:hover {  /* 鼠标指向问题时 */
+  color: var(--accent)  /* 文字用强调色 */
+}  /* 鼠标指向问题时的样式结束 */
+
+.help-list details[open] summary>span {  /* 答案展开后的加号 */
+  transform: rotate(45deg)  /* 把加号旋转成叉号 */
+}  /* 答案展开后的加号样式结束 */
+
+.answer {  /* 问题答案 */
+  padding: 0 30px 22px 0;  /* 内边距，右方 30px、下方 22px */
+  font-size: 14px;  /* 字号为 14px */
+  color: var(--secondary);  /* 文字用灰绿色 */
+  line-height: 1.9  /* 行高取字号的 1.9 倍 */
+}  /* 问题答案的样式结束 */
+
+.answer p+p {  /* 答案中后续的段落 */
+  margin-top: 12px  /* 上方留 12px 外边距 */
+}  /* 答案中后续的段落样式结束 */
+
+.answer a {  /* 答案里的链接 */
+  text-decoration: underline;  /* 给链接加下划线 */
+  text-underline-offset: 4px;  /* 下划线离文字 4px */
+  color: var(--accent)  /* 文字用强调色 */
+}  /* 答案里的链接样式结束 */
+
+.download-contact {  /* 联系方式 */
+  display: flex;  /* 把里面的内容并排放 */
+  justify-content: space-between;  /* 两端对齐，空隙留在中间 */
+  gap: 24px;  /* 相邻项之间留 24px */
+  align-items: center;  /* 让同一行的内容上下居中 */
+  padding: 34px 0 44px;  /* 内边距，上方 34px、下方 44px */
+  font-size: 14px  /* 字号为 14px */
+}  /* 联系方式的样式结束 */
+
+.download-contact p>span {  /* 联系提示的后半句 */
+  color: var(--secondary);  /* 文字用灰绿色 */
+  margin-left: 8px  /* 左侧留 8px 外边距 */
+}  /* 联系提示的后半句样式结束 */
+
+.download-contact>a {  /* 客服邮箱链接 */
+  display: flex;  /* 把里面的内容并排放 */
+  align-items: center;  /* 让同一行的内容上下居中 */
+  gap: 16px;  /* 相邻项之间留 16px */
+  min-height: 44px;  /* 至少留 44px 高，方便点击 */
+  text-decoration: underline;  /* 给链接加下划线 */
+  text-underline-offset: 5px;  /* 下划线离文字 5px */
+  overflow-wrap: anywhere  /* 长串文字放不下就从中间换行 */
+}  /* 客服邮箱链接的样式结束 */
+
+.download-footer {  /* 下载页页脚 */
+  background: var(--page);  /* 背景用页面底色 */
+  border-top: 1px solid var(--border);  /* 在上方加一条分隔线 */
+  padding: 24px 0;  /* 内边距，上下各 24px */
+  font-size: 12px;  /* 字号为 12px */
+  color: var(--secondary)  /* 文字用灰绿色 */
+}  /* 下载页页脚的样式结束 */
+
+.download-footer .download-wrap {  /* 页脚内容 */
+  display: flex;  /* 把里面的内容并排放 */
+  align-items: center;  /* 让同一行的内容上下居中 */
+  gap: 28px;  /* 相邻项之间留 28px */
+  justify-content: space-between  /* 两端对齐，空隙留在中间 */
+}  /* 页脚内容的样式结束 */
+
+.download-footer a {  /* 页脚链接 */
+  min-height: 44px;  /* 至少留 44px 高，方便点击 */
+  display: flex;  /* 把里面的内容并排放 */
+  align-items: center;  /* 让同一行的内容上下居中 */
+  color: var(--secondary)  /* 文字用灰绿色 */
+}  /* 页脚链接的样式结束 */
+
+@media(min-width:1500px) {  /* 宽度达到 1500px 时 */
+  .download-page .download-intro {  /* 下载介绍区 */
+    padding-top: 100px;  /* 上方留 100px 内边距 */
+    padding-bottom: 84px  /* 下方留 84px 内边距 */
+  }  /* 下载介绍区的样式结束 */
+}  /* 宽度达到 1500px 的样式结束 */
+
+@media(max-width:1000px) {  /* 宽度不超过 1000px 时 */
+  .download-wrap {  /* 页面内容区 */
+    padding: 0 32px  /* 内边距，左右各 32px */
+  }  /* 页面内容区的样式结束 */
+
+  .nav-inner {  /* 导航栏内容 */
+    gap: 32px  /* 相邻项之间留 32px */
+  }  /* 导航栏内容的样式结束 */
+
+  .download-page .download-intro {  /* 下载介绍区 */
+    gap: 28px  /* 相邻项之间留 28px */
+  }  /* 下载介绍区的样式结束 */
+
+  .download-copy h1 {  /* 下载页主标题 */
+    font-size: 42px  /* 字号为 42px */
+  }  /* 下载页主标题的样式结束 */
+
+  .preview-label>span:last-child {  /* 截图编号 */
+    display: none  /* 隐藏这一项，不占位置 */
+  }  /* 截图编号的样式结束 */
+
+  .download-page .setup-guide,  /* 安装指南 */
+  .download-page .download-help {  /* 常见问题区 */
+    gap: 44px  /* 相邻项之间留 44px */
+  }  /* 这组共用样式结束 */
+
+  .download-facts>div {  /* 单项说明 */
+    padding: 0 18px  /* 内边距，左右各 18px */
+  }  /* 单项说明的样式结束 */
+
+  .download-facts strong {  /* 说明里的重点内容 */
+    font-size: 13px  /* 字号为 13px */
+  }  /* 说明里的重点内容样式结束 */
+}  /* 宽度不超过 1000px 的样式结束 */
+
+@media(max-width:760px) {  /* 宽度不超过 760px 时 */
+  .download-wrap {  /* 页面内容区 */
+    padding: 0 24px  /* 内边距，左右各 24px */
+  }  /* 页面内容区的样式结束 */
+
+  .nav-inner {  /* 导航栏内容 */
+    gap: 20px;  /* 相邻项之间留 20px */
+    min-height: 76px;  /* 高度至少 76px */
+    flex-wrap: wrap;  /* 一行放不下时就换行 */
+    padding-top: 12px;  /* 上方留 12px 内边距 */
+    padding-bottom: 12px  /* 下方留 12px 内边距 */
+  }  /* 导航栏内容的样式结束 */
+
+  .brand {  /* 产品标志和名称 */
+    font-size: 17px  /* 字号为 17px */
+  }  /* 产品标志和名称的样式结束 */
+
+  .download-nav nav {  /* 导航菜单 */
+    gap: 22px;  /* 相邻项之间留 22px */
+    margin-left: auto  /* 把这一项推到右边 */
+  }  /* 导航菜单的样式结束 */
+
+  .account-link {  /* 账号中心入口 */
+    display: none  /* 隐藏这一项，不占位置 */
+  }  /* 账号中心入口的样式结束 */
+
+  .download-page .download-intro {  /* 下载介绍区 */
+    grid-template-columns: 1fr;  /* 改成一列，上下排列 */
+    padding: 48px 0 36px;  /* 内边距，上方 48px、下方 36px */
+    gap: 32px  /* 相邻项之间留 32px */
+  }  /* 下载介绍区的样式结束 */
+
+  .download-copy h1 {  /* 下载页主标题 */
+    font-size: 46px  /* 字号为 46px */
+  }  /* 下载页主标题的样式结束 */
+
+  .download-copy h1 span {  /* 标题里的标语 */
+    font-size: 26px  /* 字号为 26px */
+  }  /* 标题里的标语样式结束 */
+
+  .eyeline {  /* 标题上方的小字 */
+    margin-bottom: 23px  /* 下方留 23px 外边距 */
+  }  /* 标题上方的小字样式结束 */
+
+  .product-preview {  /* 客户端预览区 */
+    padding: 0  /* 清掉四周的内边距 */
+  }  /* 客户端预览区的样式结束 */
+
+  .download-facts {  /* 使用前须知 */
+    grid-template-columns: 1fr;  /* 改成一列，上下排列 */
+    padding: 12px 0  /* 内边距，上下各 12px */
+  }  /* 使用前须知的样式结束 */
+
+  .download-facts>div,  /* 单项说明 */
+  .download-facts>div:first-child {  /* 第一项说明 */
+    border: 0;  /* 去掉边框 */
+    padding: 10px 0;  /* 内边距，上下各 10px */
+    display: flex;  /* 把里面的内容并排放 */
+    justify-content: space-between;  /* 两端对齐，空隙留在中间 */
+    gap: 16px  /* 相邻项之间留 16px */
+  }  /* 这组共用样式结束 */
+
+  .fact-label {  /* 说明的名称 */
+    margin: 0;  /* 清掉四周的外边距 */
+    flex-shrink: 0  /* 空间不足时也不压缩这一项 */
+  }  /* 说明的名称样式结束 */
+
+  .download-facts strong {  /* 说明里的重点内容 */
+    font-size: 13px;  /* 字号为 13px */
+    text-align: right  /* 文字靠右排列 */
+  }  /* 说明里的重点内容样式结束 */
+
+  .download-page .setup-guide,  /* 安装指南 */
+  .download-page .download-help {  /* 常见问题区 */
+    grid-template-columns: 1fr;  /* 改成一列，上下排列 */
+    gap: 28px;  /* 相邻项之间留 28px */
+    padding: 40px 0  /* 内边距，上下各 40px */
+  }  /* 这组共用样式结束 */
+
+  .section-label h2 {  /* 分区标题 */
+    font-size: 25px  /* 字号为 25px */
+  }  /* 分区标题的样式结束 */
+
+  .desktop-break {  /* 大屏用的换行符 */
+    display: none  /* 隐藏这一项，不占位置 */
+  }  /* 大屏用的换行符样式结束 */
+
+  .setup-steps li {  /* 每一步的内容 */
+    gap: 20px  /* 相邻项之间留 20px */
+  }  /* 每一步的内容样式结束 */
+
+  .setup-steps p,  /* 操作说明 */
+  .answer {  /* 问题答案 */
+    font-size: 15px  /* 字号为 15px */
+  }  /* 这组共用样式结束 */
+
+  .download-contact {  /* 联系方式 */
+    display: block;  /* 单独占一行 */
+    padding: 28px 0  /* 内边距，上下各 28px */
+  }  /* 联系方式的样式结束 */
+
+  .download-contact>a {  /* 客服邮箱链接 */
+    margin-top: 12px;  /* 上方留 12px 外边距 */
+    font-size: 13px  /* 字号为 13px */
+  }  /* 客服邮箱链接的样式结束 */
+
+  .download-contact p>span {  /* 联系提示的后半句 */
+    margin-left: 0;  /* 去掉左侧外边距 */
+    display: block  /* 单独占一行 */
+  }  /* 联系提示的后半句样式结束 */
+
+  .download-footer .download-wrap {  /* 页脚内容 */
+    gap: 12px;  /* 相邻项之间留 12px */
+    flex-wrap: wrap  /* 一行放不下时就换行 */
+  }  /* 页脚内容的样式结束 */
+
+  .download-footer .download-wrap>span:nth-child(2) {  /* 页脚的第二项文字 */
+    display: none  /* 隐藏这一项，不占位置 */
+  }  /* 页脚的第二项文字样式结束 */
+}  /* 宽度不超过 760px 的样式结束 */
+
+@media(prefers-reduced-motion:reduce) {  /* 用户选择减少动画时 */
+  html {  /* 整个页面 */
+    scroll-behavior: auto  /* 取消平滑滚动 */
+  }  /* 整个页面的样式结束 */
+
+  .download-page * {  /* 下载页里的所有元素 */
+    transition: none !important  /* 关掉过渡动画 */
+  }  /* 下载页里的所有元素样式结束 */
+}  /* 用户选择减少动画的样式结束 */

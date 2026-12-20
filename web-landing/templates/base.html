@@ -1,0 +1,55 @@
+{# 官网公共框架：导航、内容插槽与页脚由子模板复用。 #}
+<!DOCTYPE html>{# 让浏览器按 HTML5 解析 #}
+<html lang="zh-CN">{# 告诉浏览器页面使用简体中文 #}
+  <head>{# 下面放页面信息和要加载的资源 #}
+    <meta charset="UTF-8">{# 按 UTF-8 读取中文 #}
+    <meta name="viewport" content="width=device-width, initial-scale=1">{# 手机上按设备宽度显示，初始不缩放 #}
+    <title>{% block title %}Yvxin Agent{% endblock %}</title>{# 子页面未另设标题时使用产品名 #}
+    <link rel="icon" href="/favicon.ico">{# 用站点图标标识浏览器标签页 #}
+    <link rel="stylesheet"{# 引入外部样式表 #}
+          href="{{ url_for('landing.static', filename='download.css') }}">{# 加载下载页共用样式 #}
+    <link rel="stylesheet"{# 引入外部样式表 #}
+          href="{{ url_for('landing.static', filename='style.css') }}">{# 再加载官网样式 #}
+    {% block extra_head %}{% endblock %}{# 允许各页额外加入页面信息或样式 #}
+  </head>{# 页面信息设置完毕 #}
+  <body class="download-page {% block body_class %}{% endblock %}">{# 保留共用样式，同时允许子页追加自己的类名 #}
+    {% block site_header %}{# 子页面可以替换默认页头 #}
+      <a class="skip-link" href="#main-content">跳到主要内容</a>{# 让键盘用户跳过导航直达正文 #}
+      <header class="download-nav">{# 下面放官网顶部导航 #}
+        <div class="download-wrap nav-inner">{# 让菜单和正文对齐 #}
+          <a class="brand" href="{{ url_for('landing.home') }}">{# 点击品牌图标回到官网首页 #}
+          <img src="/favicon.ico" alt="" width="30" height="30">Yvxin Agent</a>{# 在产品名前放一个 30 像素的图标 #}
+          <nav aria-label="主导航">{# 让读屏用户识别主导航 #}
+            {% for endpoint, label in [('home','首页'),('features','功能'),('pricing','定价'),('screenshots','界面'),('download_page','下载')] %}{# 按顺序列出菜单对应的路由名和显示文字 #}
+              <a href="{{ url_for('landing.' ~ endpoint) }}"{% if request.endpoint == 'landing.' ~ endpoint %} aria-current="page"{% endif %}>{{ label }}</a>{# 拼出链接地址，并把匹配的菜单项标为当前页 #}
+            {% endfor %}{# 列表结束 #}
+          </nav>{# 导航链接结束 #}
+          <a class="account-link" href="/account">账号中心 <span aria-hidden="true">↗</span>{# 进入账号中心，读屏时略过装饰箭头 #}
+          </a>{# 链接在这里结束 #}
+        </div>{# 导航栏结束 #}
+      </header>{# 官网页头结束 #}
+    {% endblock %}{# 共用页头结束 #}
+    <main id="main-content">{# 给顶部跳转链接提供正文落点 #}
+      {% block content %}{% endblock %}{# 这里由各个子页面填入正文 #}
+    </main>{# 正文结束 #}
+    {% block site_footer %}{# 子页面可以替换默认页脚 #}
+      <footer class="site-footer">{# 页脚集中放联系方式和常用链接 #}
+        <div class="download-wrap">{# 让内容宽度与页面其他区域对齐 #}
+          <div class="footer-top">{# 页脚上半部放品牌和联系方式 #}
+            <a class="brand" href="{{ url_for('landing.home') }}">Yvxin Agent</a>{# 点击产品名返回首页 #}
+            <p>你的项目，你的工作目录。</p>{# 展示产品标语 #}
+            <a href="mailto:huangyvxinhuang@gmail.com">联系我们 ↗</a>{# 点击后用邮件联系站点负责人 #}
+          </div>{# 页脚联系区结束 #}
+          <div class="footer-bottom">{# 下半部放版权和快捷入口 #}
+            <span>© 2026 huangyvxin · 广州市南沙区</span>{# 标明版权归属和所在地 #}
+            <nav aria-label="页脚导航">{# 区分页脚导航和顶部主导航 #}
+              <a href="{{ url_for('landing.features') }}">功能介绍</a>{# 查看功能介绍 #}
+              <a href="{{ url_for('landing.download_page') }}">下载客户端</a>{# 转到客户端下载页 #}
+              <a href="/account">账号中心</a>{# 打开个人账号中心 #}
+            </nav>{# 导航链接结束 #}
+          </div>{# 页脚快捷入口结束 #}
+        </div>{# 这一组内容结束 #}
+      </footer>{# 页脚结束 #}
+    {% endblock %}{# 共用页脚结束 #}
+  </body>{# 页面主体结束 #}
+</html>{# 整页结束 #}

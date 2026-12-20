@@ -1,0 +1,143 @@
+{# 授权完成：倒计时结束后尝试关闭浏览器页。 #}
+<!DOCTYPE html>{# 让浏览器按 HTML5 解析 #}
+<html lang="zh-CN">{# 告诉浏览器页面使用简体中文 #}
+  <head>{# 下面放页面信息和要加载的资源 #}
+    <meta charset="UTF-8">{# 按 UTF-8 读取中文 #}
+    <meta name="viewport" content="width=device-width, initial-scale=1">{# 手机上按设备宽度显示，初始不缩放 #}
+    <title>登录成功 · Yvxin Agent</title>{# 标签页提示登录已完成 #}
+    <link rel="icon" href="/favicon.ico">{# 用站点图标标识浏览器标签页 #}
+    <link rel="stylesheet"{# 引入外部样式表 #}
+          href="{{ url_for('web_auth.static', filename='auth.css') }}">{# 加载账号页共用样式 #}
+    <style>{# 下面的样式只在本页使用 #}
+      {# 安排成功页的整体布局 #}.success-wrap {
+        min-height: 100vh;{# 至少占满一屏 #}
+        display: flex;{# 用弹性布局安排内容 #}
+        flex-direction: column;{# 把子元素从上往下排 #}
+        align-items: center;{# 沿交叉轴居中 #}
+        justify-content: center;{# 沿主轴居中 #}
+        padding: 24px;{# 四周留出 24 像素 #}
+      }{# 这组样式结束 #}
+
+      {# 设置登录成功卡片的外观 #}.success-card {
+        width: 100%;{# 随容器宽度伸缩 #}
+        max-width: 430px;{# 大屏上也不超过 430 像素 #}
+        background: #fff;{# 使用白色底 #}
+        border: 1px solid #e9e8e3;{# 加一圈浅色细边 #}
+        border-radius: 20px;{# 把卡片四角磨圆 #}
+        padding: 40px 34px 32px;{# 上方留 40 像素，左右 34 像素，下方 32 像素 #}
+        text-align: center;{# 卡片内的文字居中 #}
+        box-shadow: 0 24px 60px rgba(29, 29, 27, .08);{# 用浅阴影把卡片和背景分开 #}
+      }{# 这组样式结束 #}
+
+      {# 设置成功对勾的底色和大小 #}.success-check {
+        width: 68px;{# 对勾底图宽 68 像素 #}
+        height: 68px;{# 高度和宽度相同 #}
+        margin: 0 auto 20px;{# 水平居中，下方空 20 像素 #}
+        border-radius: 50%;{# 把方形底图裁成圆形 #}
+        background: #eef7f0;{# 用浅绿色衬托对勾 #}
+        color: #3f7d4e;{# 用深绿色画对勾 #}
+        font-size: 32px;{# 放大对勾 #}
+        font-weight: 700;{# 用粗体突出显示 #}
+        display: flex;{# 用弹性布局安排内容 #}
+        align-items: center;{# 沿交叉轴居中 #}
+        justify-content: center;{# 沿主轴居中 #}
+      }{# 这组样式结束 #}
+
+      {# 单独调整成功卡片里的主标题 #}.success-card h1 {
+        font-size: 24px;{# 标题字号为 24 像素 #}
+        margin: 0 0 10px;{# 只在下方留 10 像素空隙 #}
+        letter-spacing: -.4px;{# 标题字符略微靠拢 #}
+      }{# 这组样式结束 #}
+
+      {# 调整卡片里的说明段落 #}.success-card p {
+        color: #8a8a85;{# 用灰色降低说明文字的醒目程度 #}
+        font-size: 13.5px;{# 说明字号略小于正文 #}
+        line-height: 1.8;{# 行高取字号的 1.8 倍 #}
+        margin: 0;{# 去掉默认段落外边距 #}
+      }{# 这组样式结束 #}
+
+      {# 突出剩余秒数 #}.countdown {
+        margin: 22px 0 6px;{# 数字与前文隔开 22 像素，下面留 6 像素 #}
+        font-size: 38px;{# 放大倒计时数字 #}
+        font-weight: 700;{# 用粗体突出显示 #}
+        color: #1d1d1b;{# 用接近黑色的文字 #}
+        letter-spacing: 2px;{# 数字之间留两像素 #}
+      }{# 这组样式结束 #}
+
+      {# 单独设置倒计时单位 #}.countdown small {
+        font-size: 13px;{# 单位比数字小 #}
+        font-weight: 500;{# 单位用中等字重 #}
+        color: #8a8a85;{# 用灰色降低说明文字的醒目程度 #}
+        letter-spacing: 0;{# 单位恢复正常字距 #}
+      }{# 这组样式结束 #}
+
+      {# 调整卡片内按钮的位置 #}.success-card .btn {
+        margin-top: 18px;{# 按钮上方留 18 像素 #}
+      }{# 这组样式结束 #}
+
+      {# 设置底部版权文字 #}.brandline {
+        margin-top: 22px;{# 和上方正文隔开 22 像素 #}
+        color: #a3a39c;{# 用浅灰色弱化版权信息 #}
+        font-size: 11.5px;{# 版权文字使用较小字号 #}
+      }{# 这组样式结束 #}
+    </style>{# 本页样式结束 #}
+  </head>{# 页面信息设置完毕 #}
+  <body>{# 下面是用户能看到的页面内容 #}
+    {% include "_auth_nav.html" %}{# 复用账号页顶部导航 #}
+    <div class="success-wrap">{# 让成功提示在页面中间排布 #}
+      <div class="brand">{# 把站点图标和名称放在一起 #}
+        <img src="/favicon.ico" alt="">{# 图标只作装饰，读屏时跳过 #}
+        <div>{# 把名称和说明文字放在图标旁 #}
+          Yvxin Agent{# 展示产品名称 #}
+          <br>{# 后面的内容换行显示 #}
+          <span>授权完成</span>{# 注明客户端授权已完成 #}
+        </div>{# 这一组内容结束 #}
+      </div>{# 品牌区结束 #}
+
+      <div id="account-content" role="main" class="success-card">{# 把登录成功卡片标为页面主体 #}
+        <div class="success-check">✓</div>{# 用对勾表示成功 #}
+        <h1>登录成功</h1>{# 用文字明确登录结果 #}
+        <p>{# 另起一段说明 #}
+          网页登录已成功，桌面客户端会自动接收结果并显示主窗口。{# 说明客户端会自动接收登录结果 #}
+          <br>{# 后面的内容换行显示 #}
+          此页面将尝试自动关闭，你也可以直接返回应用。{# 告诉用户可以直接回到应用 #}
+        </p>{# 说明文字结束 #}
+        <div class="countdown">{# 把倒计时数字和单位放在一起 #}
+          <span id="num">3</span>{# 从三秒开始，脚本会更新这里的数字 #}
+          <small>秒</small>{# 用小字标出时间单位 #}
+        </div>{# 倒计时结束 #}
+        <button class="btn" type="button" onclick="closePage()">关闭此页面</button>{# 允许用户提前尝试关闭标签页 #}
+        <p id="close-help" role="status" hidden>浏览器未允许自动关闭。请手动关闭此标签页，或从任务栏返回 Yvxin Agent。</p>{# 默认隐藏，自动关闭失败时再告诉用户怎么做 #}
+      </div>{# 登录结果卡片结束 #}
+
+      <div class="brandline">© 2026 广州市 | 南沙区 | huangyvxin个人版权所有</div>{# 在成功页下方标明版权 #}
+    </div>{# 登录成功页主体结束 #}
+
+    <!-- 页面交互脚本：仅控制当前页面的展示和操作反馈。 -->
+    <script>{# 下面处理倒计时和关闭页面 #}
+      let left = 3;{# 还剩三秒 #}
+      const num = document.getElementById('num');{# 找到需要每秒更新的数字 #}
+      {# 启动定时器并记住它的编号 #}const timer = setInterval(function() {
+        left -= 1;{# 每次减少一秒 #}
+        {# 时间到了就停止计时 #}if (left <= 0) {
+          clearInterval(timer);{# 清掉定时器，避免反复尝试关闭 #}
+          closePage();{# 尝试关闭登录页 #}
+        {# 还有时间就继续显示 #}} else {
+          num.textContent = left;{# 更新剩余秒数 #}
+        }{# 倒计时判断结束 #}
+      }, 1000);{# 每隔一秒执行一次 #}
+
+      {# 按钮和倒计时共用这段关页逻辑 #}function closePage() {
+        clearInterval(timer);{# 清掉定时器，避免反复尝试关闭 #}
+        document.querySelector('.countdown').hidden = true;{# 先把倒计时藏起来 #}
+        // 外部打开的标签页可能不可脚本关闭；保留完成提示，不跳转空白页。
+        {# 浏览器可能拒绝脚本关页 #}try {
+          window.close();{# 请求浏览器关闭当前标签页 #}
+        } catch (e) {}{# 关页报错也继续执行后面的提示 #}
+        {# 稍等片刻，给浏览器留出关页时间 #}setTimeout(function() {
+          document.getElementById('close-help').hidden = false;{# 页面还在就显示手动关闭的方法 #}
+        }, 300);{# 延迟 300 毫秒再提示 #}
+      }{# 关闭页面的处理结束 #}
+    </script>{# 本页脚本结束 #}
+  </body>{# 页面主体结束 #}
+</html>{# 整页结束 #}

@@ -1,0 +1,30 @@
+# Python 自动生成的缓存目录
+__pycache__/
+# 编译出的字节码和扩展模块
+*.py[cod]
+# 程序运行时写出的日志文件
+*.log
+# 各模块集中保存日志的目录
+logs/
+# 本机使用的环境配置
+.env
+# 加密保存在本机的密码和密钥
+secrets.enc
+# 服务端生成的密钥文件
+server-api/keys/
+# 打包时复制到客户端的图标，原图在源码目录里
+client/assets/app_icon.ico
+# 用户自己的聊天记录
+agent-talking/
+# 打包过程中产生的临时文件
+installer/build/
+# 构建完成的安装包和卸载器
+installer/dist/
+# PyInstaller 生成的打包配置
+*.spec
+# 本地 Python 虚拟环境
+.venv/
+# 在本机安装的前端依赖
+node_modules/
+# 本机工具目录
+.tools/

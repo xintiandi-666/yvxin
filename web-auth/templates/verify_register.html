@@ -1,0 +1,83 @@
+{# 注册验证：校验邮箱验证码后创建账号。 #}
+<!DOCTYPE html>{# 让浏览器按 HTML5 解析 #}
+<html lang="zh-CN">{# 告诉浏览器页面使用简体中文 #}
+  <head>{# 下面放页面信息和要加载的资源 #}
+    <meta charset="UTF-8">{# 按 UTF-8 读取中文 #}
+    <meta name="viewport" content="width=device-width, initial-scale=1">{# 手机上按设备宽度显示，初始不缩放 #}
+    <title>验证邮箱 · {{ site_name }}</title>{# 标签页标明邮箱验证步骤 #}
+    <link rel="icon" href="/favicon.ico">{# 用站点图标标识浏览器标签页 #}
+    <link rel="stylesheet"{# 引入外部样式表 #}
+          href="{{ url_for('web_auth.static', filename='auth.css') }}">{# 加载账号页共用样式 #}
+    {% include "_login_presence.html" %}{# 按需跟踪客户端打开的登录页 #}
+  </head>{# 页面信息设置完毕 #}
+  <body>{# 下面是用户能看到的页面内容 #}
+    {% include "_auth_nav.html" %}{# 复用账号页顶部导航 #}
+    <div class="brand">{# 把站点图标和名称放在一起 #}
+      <img src="/favicon.ico" alt="">{# 图标只作装饰，读屏时跳过 #}
+      <div>{# 把名称和说明文字放在图标旁 #}
+        {{ site_name }}{# 使用后台配置的站点名 #}
+        <br>{# 后面的内容换行显示 #}
+        <span>创建账号</span>{# 标明正在创建账号 #}
+      </div>{# 这一组内容结束 #}
+    </div>{# 品牌区结束 #}
+
+    <div id="account-content" role="main" class="card">{# 让顶部跳转链接能定位到表单卡片 #}
+      <h1>验证邮箱</h1>{# 主标题提示还需要验证邮箱 #}
+      <p class="sub">{# 说明接下来的验证步骤 #}
+        请在 <strong>{{ masked_email }}</strong> 查找“{{ site_name }} 注册验证码”。{# 用遮住部分字符的邮箱和邮件标题帮助找信 #}
+        输入验证码后账号才会正式创建。{# 提醒完成验证才算注册成功 #}
+        {% if email and email.endswith('@gmail.com') %}{# 只对 Gmail 地址显示专用搜索方法 #}
+          在 Gmail 中搜索 <code>in:anywhere {{ site_name }}</code> 可同时查找垃圾邮件。{# 给出连垃圾邮件一起查找的搜索词 #}
+        {% endif %}{# Gmail 专用提示结束 #}
+      </p>{# 说明文字结束 #}
+
+      {% if notice %}<div class="notice">{{ notice }}</div>{% endif %}{# 有提示消息时才展示 #}
+      {% if error %}<div class="error">{{ error }}</div>{% endif %}{# 出错时显示服务端返回的原因 #}
+
+
+      {# 表单字段由服务端读取；隐藏的 CSRF 与授权参数需随请求保留。 #}
+      <form method="post" action="{{ url_for('web_auth.register_verify') }}">{# 把注册验证码提交给验证接口 #}
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">{# 带上防伪令牌，供服务端核对请求 #}
+        <input type="hidden" name="email" value="{{ email }}">{# 随表单带上正在验证的邮箱 #}
+        <input type="hidden" name="device_id" value="{{ device_id }}">{# 保留发起授权的设备编号 #}
+        <input type="hidden" name="challenge" value="{{ challenge }}">{# 继续传递客户端提供的验证参数 #}
+        <input type="hidden" name="state" value="{{ state }}">{# 保留本次授权的状态值，便于回传时核对 #}
+        <input type="hidden" name="device_name" value="{{ device_name }}">{# 带上发起登录的设备名 #}
+
+        <label for="code">邮箱验证码</label>{# 点击标签即可填写邮箱验证码 #}
+        <input id="code"{# 点击标签就能定位到输入框 #}
+               name="code"{# 以 code 字段提交验证码 #}
+               type="text"{# 按普通文本接收输入 #}
+               inputmode="numeric"{# 提示手机优先弹出数字键盘 #}
+               maxlength="6"{# 最多输入六个字符 #}
+               autocomplete="one-time-code"{# 允许系统自动填入一次性验证码 #}
+               placeholder="6 位数字"{# 提示填写六位数字 #}
+               required{# 这一项必须填写 #}
+               autofocus>{# 页面打开后光标直接落在这里 #}
+
+        <button class="btn" type="submit">验证并创建账号</button>{# 核对验证码后创建账号 #}
+      </form>{# 注册验证表单结束 #}
+
+      {# 表单字段由服务端读取；隐藏的 CSRF 与授权参数需随请求保留。 #}
+      <form method="post"{# 用 POST 提交表单内容 #}
+            action="{{ url_for('web_auth.register_resend') }}"{# 使用单独的接口重发注册验证码 #}
+            style="margin-top:10px">{# 和上一个表单隔开 10 像素 #}
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">{# 带上防伪令牌，供服务端核对请求 #}
+        <input type="hidden" name="email" value="{{ email }}">{# 随表单带上正在验证的邮箱 #}
+        <input type="hidden" name="device_id" value="{{ device_id }}">{# 保留发起授权的设备编号 #}
+        <input type="hidden" name="challenge" value="{{ challenge }}">{# 继续传递客户端提供的验证参数 #}
+        <input type="hidden" name="state" value="{{ state }}">{# 保留本次授权的状态值，便于回传时核对 #}
+        <input type="hidden" name="device_name" value="{{ device_name }}">{# 带上发起登录的设备名 #}
+        <button class="btn ghost" type="submit" style="margin-top:0;">重新发送注册验证码</button>{# 重发时不用先填验证码 #}
+      </form>{# 表单结束 #}
+
+      <p class="meta">{# 放置返回入口或补充提示 #}
+        <a href="{{ url_for('web_auth.register', device_id=device_id, challenge=challenge, state=state, device_name=device_name) }}">{# 返回注册页时保留客户端授权参数 #}
+          返回修改注册信息{# 提示可以回去改注册信息 #}
+        </a>{# 链接在这里结束 #}
+      </p>{# 说明文字结束 #}
+    </div>{# 账号表单卡片结束 #}
+
+    <p class="meta">© 2026 广州市 | 南沙区 | huangyvxin个人版权所有</p>{# 在底部标明版权归属 #}
+  </body>{# 页面主体结束 #}
+</html>{# 整页结束 #}

@@ -1,0 +1,82 @@
+{% extends "admin_base.html" %}{# 沿用后台的侧栏和顶部布局 #}
+{# 版本管理：维护客户端版本与下载地址。 #}
+{% block title %}版本管理{% endblock %}{# 标签页标明版本管理 #}
+{% block heading %}版本管理{% endblock %}{# 主标题标明版本管理 #}
+{% block sub %}当前发行版 {{ release.version if release else '暂不可用' }} · 官网安装包和后台发布记录中版本较高者生效，旧版必须更新{% endblock %}{# 列出当前版本并说明版本选择和强制更新规则 #}
+{% block content %}{# 把下面的内容放进公共布局的主体 #}
+  {% if notice %}<div class="notice {{ 'ok' if '已发布版本' in notice else 'err' }}">{{ notice }}</div>{% endif %}{# 按发布结果区分成功和错误提示 #}
+
+  <div class="panel">{# 用面板把相关内容放在一起 #}
+    <h2>发布新版本</h2>{# 下面填写要发布的版本 #}
+    {# 表单字段由服务端读取；隐藏的 CSRF 与授权参数需随请求保留。 #}
+    <form method="post"{# 用 POST 提交表单内容 #}
+          action="{{ url_for('admin.versions') }}"{# 把发布请求发到版本管理接口 #}
+          class="version-form">{# 按发布表单的样式排列字段 #}
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">{# 带上防伪令牌，供服务端核对请求 #}
+      <div>{# 把相邻内容归为一组 #}
+        <label class="muted" style="font-size:12px;">最新版本号</label>{# 提示填写要发布的版本号 #}
+        <br>{# 后面的内容换行显示 #}
+        <input type="text"{# 用普通输入框填写文字 #}
+               name="version"{# 以 version 字段提交版本号 #}
+               placeholder="0.2.0"{# 用三段数字示范版本格式 #}
+               required{# 这一项必须填写 #}
+               style="width:100%">{# 输入框占满可用宽度 #}
+      </div>{# 这一组内容结束 #}
+      <div class="full-row">{# 这一项单独占满一行 #}
+        <label class="muted" style="font-size:12px;">下载地址</label>{# 提示填写安装包地址 #}
+        <br>{# 后面的内容换行显示 #}
+        <input type="text"{# 用普通输入框填写文字 #}
+               name="download_url"{# 以 download_url 字段提交下载地址 #}
+               value="/download/YvxinAgent-Setup.exe"{# 默认指向本站安装包 #}
+               required{# 这一项必须填写 #}
+               style="width:100%">{# 输入框占满可用宽度 #}
+      </div>{# 整行字段结束 #}
+      <div class="full-row">{# 这一项单独占满一行 #}
+        <label class="muted" style="font-size:12px;">SHA-256（官网安装包自动读取，外部地址必填）</label>{# 说明外部安装包需要手动提供校验值 #}
+        <br>{# 后面的内容换行显示 #}
+        <input type="text" name="sha256" placeholder="安装包哈希" style="width:100%;">{# 填写安装包的 SHA-256 校验值 #}
+      </div>{# 整行字段结束 #}
+      <div class="full-row">{# 这一项单独占满一行 #}
+        <label class="muted" style="font-size:12px;">更新说明</label>{# 提示概述本次变化 #}
+        <br>{# 后面的内容换行显示 #}
+        <input type="text" name="notes" placeholder="本次更新内容" style="width:100%;">{# 用 notes 字段提交更新说明 #}
+      </div>{# 整行字段结束 #}
+      <div class="full-row">{# 这一项单独占满一行 #}
+        <button class="btn" type="submit">发布并强制生效</button>{# 发布后要求旧版更新 #}
+      </div>{# 整行字段结束 #}
+    </form>{# 表单结束 #}
+  </div>{# 面板结束 #}
+
+  <div class="panel">{# 用面板把相关内容放在一起 #}
+    <h2>版本历史 · {{ versions|length }} 条记录</h2>{# 在标题旁显示历史记录数 #}
+    <p class="muted">仅列出有发布记录或构建清单的版本。官网固定下载地址只提供当前安装包。</p>{# 说明历史记录来源和固定下载地址的限制 #}
+    <table>{# 把查询结果排成表格 #}
+      <thead>{# 先列出各列的含义 #}
+        <tr>{# 把列名排在同一行 #}
+          <th>版本</th>{# 发布的版本号 #}
+          <th>最低版本</th>{# 允许使用的最低版本 #}
+          <th>下载地址</th>{# 获取安装包的位置 #}
+          <th>状态</th>{# 当前状态 #}
+          <th>发布时间</th>{# 版本上线时间 #}
+          <th>说明</th>{# 本次更新内容 #}
+        </tr>{# 列名排到这里 #}
+      </thead>{# 列名结束 #}
+      <tbody>{# 下面逐行列出查询结果 #}
+        {% for v in versions %}{# 每个版本占一行 #}
+          <tr>{# 下面是这条记录的各项数据 #}
+            <td class="mono">{{ v.version }}</td>{# 显示发行版本号 #}
+            <td class="mono">{{ v.min_version }}</td>{# 列出要求的最低版本 #}
+            <td class="wrap mono">{{ v.download_url }}</td>{# 长下载地址可以折行 #}
+            <td>{% if release and v.version == release.version %}<span class="badge ok">当前</span>{% else %}<span class="badge gray">历史</span>{% endif %}</td>{# 与生效版本号一致才标为当前版本 #}
+            <td class="muted">{{ v.created_at.strftime('%Y-%m-%d %H:%M') }}</td>{# 发布时间精确到分钟 #}
+            <td class="wrap">{{ v.notes or '' }}</td>{# 显示更新说明，没写时留空 #}
+          </tr>{# 本行结束 #}
+        {% else %}{# 暂时没有版本历史 #}
+          <tr>{# 用一整行说明没有记录 #}
+            <td colspan="6" class="muted">暂无版本记录</td>{# 没有发布记录时合并六列提示 #}
+          </tr>{# 本行结束 #}
+        {% endfor %}{# 列表结束 #}
+      </tbody>{# 表格数据结束 #}
+    </table>{# 结果表结束 #}
+  </div>{# 面板结束 #}
+{% endblock %}{# 本页内容结束 #}

@@ -1,0 +1,49 @@
+{% extends "admin_base.html" %}{# 沿用后台的侧栏和顶部布局 #}
+{# 授权记录：查询已兑换的账号授权。 #}
+{% block title %}授权记录{% endblock %}{# 标签页标明授权记录 #}
+{% block heading %}授权记录{% endblock %}{# 页面标题标明授权记录 #}
+{% block sub %}共 {{ licenses|length }} 条{% endblock %}{# 统计当前列表里的授权数 #}
+{% block content %}{# 把下面的内容放进公共布局的主体 #}
+  <div class="panel">{# 用面板把相关内容放在一起 #}
+    <table>{# 把查询结果排成表格 #}
+      <thead>{# 先列出各列的含义 #}
+        <tr>{# 把列名排在同一行 #}
+          <th>ID</th>{# 记录编号 #}
+          <th>账号</th>{# 涉及的账号 #}
+          <th>类型</th>{# 记录所属类别 #}
+          <th>状态</th>{# 当前状态 #}
+          <th>开始</th>{# 授权开始时间 #}
+          <th>到期</th>{# 授权截止时间 #}
+          <th>剩余</th>{# 还有几天到期 #}
+        </tr>{# 列名排到这里 #}
+      </thead>{# 列名结束 #}
+      <tbody>{# 下面逐行列出查询结果 #}
+        {% for l in licenses %}{# 逐条展示授权 #}
+          <tr>{# 下面是这条记录的各项数据 #}
+            <td class="muted">{{ l.id }}</td>{# 列出授权编号 #}
+            <td>{{ l.email }}</td>{# 用邮箱标识获授权的账号 #}
+            <td>{{ {'day':'日卡','month':'月卡','year':'年卡'}.get(l.plan, l.plan) }}</td>{# 常用卡种换成中文，其他类型保留原值 #}
+            <td>{# 这一格展示授权状态 #}
+            {% if l.ban_reason %}{# 优先检查授权卡有没有被封禁 #}
+              <span class="badge bad">已封禁</span>{# 醒目标明该卡已被封禁 #}
+              <div style="overflow-wrap:anywhere">{{ l.ban_reason }}</div>{# 允许很长的封禁理由折行 #}
+            {% elif l.status == "active" and l.expires_at > now %}<span class="badge ok">有效</span>{# 状态正常且尚未到期才标为有效 #}
+        {% elif l.status in ("expired", "active") %}<span class="badge bad">已过期</span>{# 已过期或超过截止时间的正常授权都算过期 #}
+{% else %}<span class="badge warn">已停用</span>{% endif %}{# 其余授权标为停用 #}
+  </td>{# 本格结束 #}
+  <td class="muted">{{ l.started_at.strftime('%Y-%m-%d %H:%M') }}</td>{# 授权生效时间精确到分钟 #}
+  <td class="muted">{{ l.expires_at.strftime('%Y-%m-%d %H:%M') }}</td>{# 授权截止时间精确到分钟 #}
+  <td class="muted">{# 用浅色显示剩余天数 #}
+    {% set secs = (l.expires_at - now).total_seconds() %}{# 先算离到期还差多少秒 #}
+    {{ (secs // 86400)|int if secs > 0 else 0 }} 天{# 按整天计算，不足一天或已过期都写零 #}
+  </td>{# 本格结束 #}
+  </tr>{# 本行结束 #}
+{% else %}{# 暂时还没有授权记录 #}
+  <tr>{# 用一整行说明没有记录 #}
+    <td colspan="7" class="muted">暂无授权记录</td>{# 没有授权时合并七列提示 #}
+  </tr>{# 本行结束 #}
+{% endfor %}{# 列表结束 #}
+</tbody>{# 表格数据结束 #}
+</table>{# 结果表结束 #}
+</div>{# 这一组内容结束 #}
+{% endblock %}{# 本页内容结束 #}

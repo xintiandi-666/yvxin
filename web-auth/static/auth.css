@@ -1,0 +1,587 @@
+/* 账号页面共享基础样式。修改共享选择器时需检查所有引用页面。 */
+:root {  /* 账号页共用的颜色和尺寸 */
+  --bg: #fafaf8;  /* 页面底色 */
+  --card: #ffffff;  /* 卡片底色 */
+  --ink: #202724;  /* 正文颜色 */
+  --muted: #5e6862;  /* 说明文字的颜色 */
+  --line: #d9ded9;  /* 分隔线颜色 */
+  --primary: #2d5746;  /* 主题色 */
+  --primary-soft: #e9efea;  /* 浅色选中背景 */
+  --danger: #d92d20;  /* 警示色 */
+  --danger-soft: #fef3f2;  /* 错误提示的底色 */
+  --success: #079455;  /* 成功提示的颜色 */
+  --success-soft: #ecfdf3;  /* 成功提示的底色 */
+  --radius: 6px;  /* 卡片的圆角大小 */
+  --shadow: none;  /* 卡片默认不加阴影 */
+}  /* 账号页共用的颜色和尺寸样式结束 */
+
+* {  /* 所有元素 */
+  box-sizing: border-box;  /* 宽高里已经算上内边距和边框 */
+}  /* 所有元素的样式结束 */
+
+html,  /* 整个文档 */
+body {  /* 账号页面 */
+  height: 100%;  /* 高度跟上层一样 */
+}  /* 这组共用样式结束 */
+
+body {  /* 账号页面 */
+  margin: 0;  /* 清掉四周的外边距 */
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;  /* 优先用系统字体，中文可用微软雅黑 */
+  background: var(--bg);  /* 背景用页面底色 */
+  color: var(--ink);  /* 文字用正文色 */
+  display: flex;  /* 让子项可以按列对齐 */
+  flex-direction: column;  /* 从上往下排 */
+  align-items: center;  /* 让各项水平居中 */
+  padding: 0 24px 32px;  /* 内边距，左右各 24px、下方 32px */
+}  /* 账号页面的样式结束 */
+
+.brand {  /* 产品标志和名称 */
+  display: flex;  /* 把里面的内容并排放 */
+  align-items: center;  /* 让同一行的内容上下居中 */
+  gap: 10px;  /* 相邻项之间留 10px */
+  margin-bottom: 22px;  /* 下方留 22px 外边距 */
+  font-weight: 700;  /* 用粗体突出显示 */
+  font-size: 17px;  /* 字号为 17px */
+  letter-spacing: .2px;  /* 字距放宽 .2px */
+}  /* 产品标志和名称的样式结束 */
+
+.brand img {  /* 产品图标 */
+  width: 34px;  /* 宽 34px */
+  height: 34px;  /* 高 34px */
+  border-radius: 9px;  /* 圆角半径为 9px */
+}  /* 产品图标的样式结束 */
+
+.brand span {  /* 产品名旁的小字 */
+  color: var(--muted);  /* 文字用灰绿色 */
+  font-weight: 500;  /* 使用中等字重 */
+  font-size: 13px;  /* 字号为 13px */
+}  /* 产品名旁的小字样式结束 */
+
+.card {  /* 账号卡片 */
+  width: 100%;  /* 铺满可用宽度 */
+  max-width: 430px;  /* 最宽 430px */
+  background: var(--card);  /* 背景用卡片底色 */
+  border: 1px solid rgba(228, 231, 236, .9);  /* 四周加一圈细边框 */
+  border-radius: var(--radius);  /* 沿用卡片的圆角大小 */
+  box-shadow: var(--shadow);  /* 沿用卡片的阴影设置 */
+  padding: 34px 32px 28px;  /* 内边距，上方 34px、左右各 32px、下方 28px */
+}  /* 账号卡片的样式结束 */
+
+.card.wide {  /* 较宽的账号卡片 */
+  max-width: 620px;  /* 最宽 620px */
+}  /* 较宽的账号卡片样式结束 */
+
+h1 {  /* 主标题 */
+  margin: 0 0 6px;  /* 外边距，下方 6px */
+  font-size: 23px;  /* 字号为 23px */
+  letter-spacing: -.3px;  /* 字距收紧 .3px */
+}  /* 主标题的样式结束 */
+
+.sub {  /* 标题下的说明 */
+  margin: 0 0 24px;  /* 外边距，下方 24px */
+  color: var(--muted);  /* 文字用灰绿色 */
+  font-size: 13.5px;  /* 字号为 13.5px */
+  line-height: 1.6;  /* 行高取字号的 1.6 倍 */
+}  /* 标题下的说明样式结束 */
+
+label {  /* 字段名称 */
+  display: block;  /* 单独占一行 */
+  font-size: 13px;  /* 字号为 13px */
+  font-weight: 600;  /* 用半粗体突出文字 */
+  margin: 16px 0 7px;  /* 外边距，上方 16px、下方 7px */
+}  /* 字段名称的样式结束 */
+
+input[type=text],  /* 文本框 */
+input[type=email],  /* 邮箱框 */
+input[type=password] {  /* 密码框 */
+  width: 100%;  /* 铺满可用宽度 */
+  height: 44px;  /* 高 44px */
+  padding: 0 14px;  /* 内边距，左右各 14px */
+  font-size: 14px;  /* 字号为 14px */
+  color: var(--ink);  /* 文字用正文色 */
+  background: #fbfcfe;  /* 背景用灰白色 */
+  border: 1px solid var(--line);  /* 四周加一圈细边框 */
+  border-radius: 4px;  /* 圆角半径为 4px */
+  outline: none;  /* 去掉浏览器自带的焦点框 */
+  transition: border-color .15s, box-shadow .15s, background .15s;  /* 边框、阴影和背景一起平滑变色 */
+}  /* 输入控件的共用样式结束 */
+
+input:focus {  /* 输入框获得焦点时 */
+  border-color: var(--primary);  /* 边框用主题色 */
+  background: #fff;  /* 背景用白色 */
+  box-shadow: 0 0 0 4px rgba(45, 87, 70, .15);  /* 在输入框外加一圈淡绿色的焦点提示 */
+}  /* 输入框获得焦点时的样式结束 */
+
+.btn {  /* 普通按钮 */
+  display: inline-flex;  /* 跟文字排在一行，内部元素并排放 */
+  align-items: center;  /* 让同一行的内容上下居中 */
+  justify-content: center;  /* 左右居中 */
+  width: 100%;  /* 铺满可用宽度 */
+  height: 46px;  /* 高 46px */
+  margin-top: 24px;  /* 上方留 24px 外边距 */
+  border: 0;  /* 去掉边框 */
+  border-radius: 4px;  /* 圆角半径为 4px */
+  background: var(--primary);  /* 背景用主题色 */
+  color: #fff;  /* 文字用白色 */
+  font-size: 15px;  /* 字号为 15px */
+  font-weight: 600;  /* 用半粗体突出文字 */
+  cursor: pointer;  /* 指针变成手形，表示可以点击 */
+  text-decoration: none;  /* 去掉下划线 */
+  transition: transform .08s, background .15s;  /* 按下时位置和背景平滑变化 */
+}  /* 普通按钮的样式结束 */
+
+.btn:hover {  /* 鼠标指向的按钮 */
+  background: #203f33;  /* 背景用深绿色 */
+}  /* 鼠标指向的按钮样式结束 */
+
+.btn:active {  /* 按下按钮时 */
+  transform: translateY(1px);  /* 按下时向下挪一个像素 */
+}  /* 按下按钮时的样式结束 */
+
+.btn.secondary {  /* 次要按钮 */
+  background: var(--primary-soft);  /* 背景用浅绿色 */
+  color: var(--primary);  /* 文字用主题色 */
+}  /* 次要按钮的样式结束 */
+
+.btn.ghost {  /* 描边按钮 */
+  background: transparent;  /* 背景透明 */
+  color: var(--muted);  /* 文字用灰绿色 */
+  border: 1px solid var(--line);  /* 四周加一圈细边框 */
+}  /* 描边按钮的样式结束 */
+
+.notice,  /* 普通提示 */
+.error,  /* 错误提示 */
+.ban {  /* 封禁提示 */
+  margin: 0 0 18px;  /* 外边距，下方 18px */
+  padding: 12px 14px;  /* 内边距，上下各 12px、左右各 14px */
+  border-radius: 4px;  /* 圆角半径为 4px */
+  font-size: 13px;  /* 字号为 13px */
+  line-height: 1.65;  /* 行高取字号的 1.65 倍 */
+}  /* 这组共用样式结束 */
+
+.notice {  /* 普通提示 */
+  background: var(--success-soft);  /* 背景用浅绿色 */
+  color: #05603a;  /* 文字用深绿色 */
+}  /* 普通提示的样式结束 */
+
+.error {  /* 错误提示 */
+  background: var(--danger-soft);  /* 背景用浅红色 */
+  color: var(--danger);  /* 文字用警示红 */
+}  /* 错误提示的样式结束 */
+
+.ban {  /* 封禁提示 */
+  background: #fffaeb;  /* 背景用浅黄色 */
+  color: #93370d;  /* 文字用棕色 */
+  border: 1px solid #fedf89;  /* 四周加一圈细边框 */
+}  /* 封禁提示的样式结束 */
+
+.ban strong {  /* 封禁标题 */
+  display: block;  /* 单独占一行 */
+  margin-bottom: 4px;  /* 下方留 4px 外边距 */
+}  /* 封禁标题的样式结束 */
+
+.meta {  /* 底部说明 */
+  margin-top: 22px;  /* 上方留 22px 外边距 */
+  font-size: 12.5px;  /* 字号为 12.5px */
+  color: var(--muted);  /* 文字用灰绿色 */
+  text-align: center;  /* 文字居中排列 */
+  line-height: 1.7;  /* 行高取字号的 1.7 倍 */
+}  /* 底部说明的样式结束 */
+
+.meta a {  /* 底部链接 */
+  color: var(--primary);  /* 文字用主题色 */
+  text-decoration: none;  /* 去掉下划线 */
+}  /* 底部链接的样式结束 */
+
+.meta a:hover {  /* 鼠标指向的底部链接 */
+  text-decoration: underline;  /* 给链接加下划线 */
+}  /* 鼠标指向的底部链接样式结束 */
+
+.divider {  /* 分隔线 */
+  height: 1px;  /* 高 1px */
+  background: var(--line);  /* 背景用分隔线颜色 */
+  margin: 24px 0;  /* 外边距，上下各 24px */
+}  /* 分隔线的样式结束 */
+
+.row {  /* 并排的一组控件 */
+  display: flex;  /* 把里面的内容并排放 */
+  gap: 12px;  /* 相邻项之间留 12px */
+}  /* 并排的一组控件样式结束 */
+
+.row>* {  /* 这一组里的每个控件 */
+  flex: 1;  /* 分配剩余空间，空间不足时可缩小 */
+}  /* 这一组里的每个控件样式结束 */
+
+.kv {  /* 一行账号信息 */
+  display: flex;  /* 把里面的内容并排放 */
+  justify-content: space-between;  /* 两端对齐，空隙留在中间 */
+  padding: 11px 0;  /* 内边距，上下各 11px */
+  border-bottom: 1px dashed var(--line);  /* 每行下方用虚线隔开 */
+  font-size: 13.5px;  /* 字号为 13.5px */
+}  /* 一行账号信息的样式结束 */
+
+.kv:last-child {  /* 最后一行账号信息 */
+  border-bottom: 0;  /* 去掉下边线 */
+}  /* 最后一行账号信息的样式结束 */
+
+.kv span:first-child {  /* 信息名称 */
+  color: var(--muted);  /* 文字用灰绿色 */
+}  /* 信息名称的样式结束 */
+
+.kv span:last-child {  /* 信息内容 */
+  font-weight: 600;  /* 用半粗体突出文字 */
+}  /* 信息内容的样式结束 */
+
+.badge {  /* 状态标签 */
+  display: inline-flex;  /* 跟文字排在一行，内部元素并排放 */
+  align-items: center;  /* 让同一行的内容上下居中 */
+  padding: 1px 9px;  /* 内边距，上下各 1px、左右各 9px */
+  border-radius: 999px;  /* 两端做成半圆 */
+  font-size: 12px;  /* 字号为 12px */
+  font-weight: 600;  /* 用半粗体突出文字 */
+}  /* 状态标签的样式结束 */
+
+.badge.ok {  /* 正常状态 */
+  background: var(--success-soft);  /* 背景用浅绿色 */
+  color: var(--success);  /* 文字用绿色 */
+}  /* 正常状态的样式结束 */
+
+.badge.warn {  /* 提醒状态 */
+  background: #fffaeb;  /* 背景用浅黄色 */
+  color: #b54708;  /* 文字用棕黄色 */
+}  /* 提醒状态的样式结束 */
+
+.badge.bad {  /* 异常状态 */
+  background: var(--danger-soft);  /* 背景用浅红色 */
+  color: var(--danger);  /* 文字用警示红 */
+}  /* 异常状态的样式结束 */
+
+table {  /* 数据表 */
+  width: 100%;  /* 铺满可用宽度 */
+  border-collapse: collapse;  /* 相邻的单元格共用一条边框 */
+  font-size: 13px;  /* 字号为 13px */
+  margin-top: 8px;  /* 上方留 8px 外边距 */
+}  /* 数据表的样式结束 */
+
+th,  /* 表头单元格 */
+td {  /* 数据单元格 */
+  text-align: left;  /* 文字靠左排列 */
+  padding: 10px 8px;  /* 内边距，上下各 10px、左右各 8px */
+  border-bottom: 1px solid var(--line);  /* 在下方加一条分隔线 */
+}  /* 这组共用样式结束 */
+
+th {  /* 表头单元格 */
+  color: var(--muted);  /* 文字用灰绿色 */
+  font-weight: 600;  /* 用半粗体突出文字 */
+  font-size: 12px;  /* 字号为 12px */
+}  /* 表头单元格的样式结束 */
+
+code.ticket {  /* 登录票据 */
+  word-break: break-all;  /* 长串字符允许从中间断行 */
+  font-size: 11px;  /* 字号为 11px */
+  color: var(--muted);  /* 文字用灰绿色 */
+}  /* 登录票据的样式结束 */
+
+.check {  /* 成功提示的对勾 */
+  width: 62px;  /* 宽 62px */
+  height: 62px;  /* 高 62px */
+  margin: 6px auto 18px;  /* 水平居中，上面留 6px，下面留 18px */
+  border-radius: 50%;  /* 把正方形变成圆形 */
+  background: var(--success-soft);  /* 背景用浅绿色 */
+  display: flex;  /* 把里面的内容并排放 */
+  align-items: center;  /* 让同一行的内容上下居中 */
+  justify-content: center;  /* 左右居中 */
+  font-size: 30px;  /* 字号为 30px */
+  color: var(--success);  /* 文字用绿色 */
+}  /* 成功提示的对勾样式结束 */
+
+@media (max-width: 520px) {  /* 宽度不超过 520px 时 */
+  body {  /* 账号页面 */
+    padding: 24px 14px;  /* 内边距，上下各 24px、左右各 14px */
+  }  /* 账号页面的样式结束 */
+
+  .card {  /* 账号卡片 */
+    padding: 26px 20px;  /* 内边距，上下各 26px、左右各 20px */
+  }  /* 账号卡片的样式结束 */
+}  /* 宽度不超过 520px 的样式结束 */
+
+/* Shared account pages: a quiet header, readable forms, restrained states. */
+.auth-topbar {  /* 账号页顶栏 */
+  width: calc(100% + 48px);  /* 把页面左右的留白也算进顶栏宽度 */
+  padding: 0 max(24px, calc((100vw - 1152px)/2));  /* 左右至少留 24px，宽屏时跟正文对齐 */
+  border-bottom: 1px solid var(--line);  /* 在下方加一条分隔线 */
+  display: flex;  /* 把里面的内容并排放 */
+  align-items: center;  /* 让同一行的内容上下居中 */
+  gap: 30px;  /* 相邻项之间留 30px */
+  min-height: 84px;  /* 高度至少 84px */
+  margin-bottom: 48px;  /* 下方留 48px 外边距 */
+  flex-shrink: 0  /* 空间不足时也不压缩这一项 */
+}  /* 账号页顶栏的样式结束 */
+
+.auth-brand {  /* 顶栏里的产品标志和名称 */
+  display: flex;  /* 把里面的内容并排放 */
+  align-items: center;  /* 让同一行的内容上下居中 */
+  gap: 10px;  /* 相邻项之间留 10px */
+  font-size: 19px;  /* 字号为 19px */
+  font-weight: 600;  /* 用半粗体突出文字 */
+  color: var(--ink);  /* 文字用正文色 */
+  text-decoration: none;  /* 去掉下划线 */
+  min-height: 44px;  /* 至少留 44px 高，方便点击 */
+  white-space: nowrap  /* 整段文字留在同一行 */
+}  /* 顶栏里的产品标志和名称样式结束 */
+
+.auth-brand img {  /* 顶栏产品图标 */
+  width: 30px;  /* 宽 30px */
+  height: 30px;  /* 高 30px */
+  border-radius: 7px  /* 圆角半径为 7px */
+}  /* 顶栏产品图标的样式结束 */
+
+.auth-topbar nav {  /* 顶栏导航 */
+  display: flex;  /* 把里面的内容并排放 */
+  gap: 24px;  /* 相邻项之间留 24px */
+  margin-left: auto  /* 把这一项推到右边 */
+}  /* 顶栏导航的样式结束 */
+
+.auth-topbar nav a {  /* 导航链接 */
+  display: flex;  /* 把里面的内容并排放 */
+  align-items: center;  /* 让同一行的内容上下居中 */
+  min-height: 44px;  /* 至少留 44px 高，方便点击 */
+  color: var(--muted);  /* 文字用灰绿色 */
+  font-size: 14px;  /* 字号为 14px */
+  text-decoration: none  /* 去掉下划线 */
+}  /* 导航链接的样式结束 */
+
+body>.brand,  /* 页面上单独的标志 */
+.success-wrap>.brand {  /* 成功页上单独的标志 */
+  display: none  /* 隐藏这一项，不占位置 */
+}  /* 这组共用样式结束 */
+
+.card {  /* 账号卡片 */
+  padding: 36px;  /* 四周留 36px 内边距 */
+  max-width: 480px;  /* 最宽 480px */
+  border-color: var(--line);  /* 边框用分隔线颜色 */
+  flex-shrink: 0  /* 空间不足时也不压缩这一项 */
+}  /* 账号卡片的样式结束 */
+
+.card.wide {  /* 较宽的账号卡片 */
+  max-width: 740px  /* 最宽 740px */
+}  /* 较宽的账号卡片样式结束 */
+
+h1 {  /* 主标题 */
+  font-size: 28px;  /* 字号为 28px */
+  font-weight: 500;  /* 使用中等字重 */
+  margin-bottom: 12px  /* 下方留 12px 外边距 */
+}  /* 主标题的样式结束 */
+
+h2 {  /* 二级标题 */
+  font-size: 18px;  /* 字号为 18px */
+  font-weight: 550;  /* 字重介于中等和半粗之间 */
+  margin: 0 0 12px  /* 外边距，下方 12px */
+}  /* 二级标题的样式结束 */
+
+.sub {  /* 标题下的说明 */
+  font-size: 14px;  /* 字号为 14px */
+  line-height: 1.85  /* 行高取字号的 1.85 倍 */
+}  /* 标题下的说明样式结束 */
+
+label {  /* 字段名称 */
+  font-size: 14px;  /* 字号为 14px */
+  font-weight: 500;  /* 使用中等字重 */
+  margin-top: 22px  /* 上方留 22px 外边距 */
+}  /* 字段名称的样式结束 */
+
+input[type=text],  /* 文本框 */
+input[type=email],  /* 邮箱框 */
+input[type=password] {  /* 密码框 */
+  height: 48px;  /* 高 48px */
+  background: var(--card);  /* 背景用卡片底色 */
+  font-size: 16px;  /* 字号为 16px */
+  border-radius: 4px  /* 圆角半径为 4px */
+}  /* 输入控件的共用样式结束 */
+
+.btn {  /* 普通按钮 */
+  min-height: 48px;  /* 至少留 48px 高，方便点击 */
+  height: auto;  /* 让内容撑起高度 */
+  padding: 12px 18px;  /* 内边距，上下各 12px、左右各 18px */
+  font-weight: 500  /* 使用中等字重 */
+}  /* 普通按钮的样式结束 */
+
+.btn:active {  /* 按下按钮时 */
+  transform: none;  /* 按下时不再移动 */
+  box-shadow: inset 0 0 0 2px currentColor  /* 按下时在里面多一圈细线 */
+}  /* 按下按钮时的样式结束 */
+
+.btn.ghost:hover {  /* 鼠标指向的描边按钮 */
+  background: #f0f2ee  /* 背景用浅灰绿色 */
+}  /* 鼠标指向的描边按钮样式结束 */
+
+.btn.secondary:hover {  /* 鼠标指向的次要按钮 */
+  background: #dce7df  /* 背景用浅绿色 */
+}  /* 鼠标指向的次要按钮样式结束 */
+
+a:focus-visible,  /* 链接的焦点框 */
+button:focus-visible {  /* 按钮的焦点框 */
+  outline: 3px solid var(--primary);  /* 用主题色标出键盘焦点 */
+  outline-offset: 4px  /* 焦点框向外留出 4px */
+}  /* 这组共用样式结束 */
+
+.meta {  /* 底部说明 */
+  font-size: 13px;  /* 字号为 13px */
+  max-width: 740px;  /* 最宽 740px */
+  overflow-wrap: anywhere  /* 长串文字放不下就从中间换行 */
+}  /* 底部说明的样式结束 */
+
+.kv {  /* 一行账号信息 */
+  gap: 24px;  /* 相邻项之间留 24px */
+  border-bottom-style: solid;  /* 下方的分隔线改用实线 */
+  padding: 15px 0;  /* 内边距，上下各 15px */
+  line-height: 1.6  /* 行高取字号的 1.6 倍 */
+}  /* 一行账号信息的样式结束 */
+
+.kv>span:last-child {  /* 账号信息右边的内容 */
+  text-align: right;  /* 文字靠右排列 */
+  overflow-wrap: anywhere;  /* 长串文字放不下就从中间换行 */
+  min-width: 0  /* 空间不够时允许这一块缩窄 */
+}  /* 账号信息右边的内容样式结束 */
+
+.kv>span:first-child {  /* 账号信息左边的名称 */
+  flex-shrink: 0  /* 空间不足时也不压缩这一项 */
+}  /* 账号信息左边的名称样式结束 */
+
+.badge {  /* 状态标签 */
+  border-radius: 4px;  /* 圆角半径为 4px */
+  font-weight: 500;  /* 使用中等字重 */
+  padding: 3px 8px  /* 内边距，上下各 3px、左右各 8px */
+}  /* 状态标签的样式结束 */
+
+.badge.ok {  /* 正常状态 */
+  color: #226244  /* 文字用深绿色 */
+}  /* 正常状态的样式结束 */
+
+.divider {  /* 分隔线 */
+  margin: 30px 0  /* 外边距，上下各 30px */
+}  /* 分隔线的样式结束 */
+
+.notice,  /* 普通提示 */
+.error,  /* 错误提示 */
+.ban {  /* 封禁提示 */
+  border-radius: 4px;  /* 圆角半径为 4px */
+  font-size: 14px  /* 字号为 14px */
+}  /* 这组共用样式结束 */
+
+.error,  /* 错误提示 */
+.ban {  /* 封禁提示 */
+  border-left: 3px solid currentColor  /* 在左边加一条和文字同色的竖线 */
+}  /* 这组共用样式结束 */
+
+.table-scroll {  /* 表格的滚动区域 */
+  overflow-x: auto;  /* 太宽时可以左右滚动 */
+  width: 100%  /* 铺满可用宽度 */
+}  /* 表格的滚动区域样式结束 */
+
+.table-scroll table {  /* 滚动区域中的表格 */
+  min-width: 420px  /* 最窄 420px */
+}  /* 滚动区域中的表格样式结束 */
+
+.table-scroll:focus-visible {  /* 表格区域获得焦点时 */
+  outline: 3px solid var(--primary);  /* 用主题色标出键盘焦点 */
+  outline-offset: 3px  /* 焦点框向外留出 3px */
+}  /* 表格区域获得焦点时的样式结束 */
+
+body .success-wrap {  /* 登录成功页内容区 */
+  width: 100%;  /* 铺满可用宽度 */
+  min-height: 0;  /* 允许内容区缩短 */
+  padding: 0;  /* 清掉四周的内边距 */
+  flex: 1;  /* 分配剩余空间，空间不足时可缩小 */
+  justify-content: flex-start  /* 从容器开头排起 */
+}  /* 登录成功页内容区的样式结束 */
+
+body .success-card {  /* 登录成功卡片 */
+  border-radius: 6px;  /* 圆角半径为 6px */
+  box-shadow: none;  /* 去掉阴影 */
+  border-color: var(--line);  /* 边框用分隔线颜色 */
+  padding: 36px;  /* 四周留 36px 内边距 */
+  max-width: 480px  /* 最宽 480px */
+}  /* 登录成功卡片的样式结束 */
+
+body .success-card p,  /* 成功提示正文 */
+body .countdown small {  /* 倒计时小字 */
+  color: var(--muted)  /* 文字用灰绿色 */
+}  /* 这组共用样式结束 */
+
+body .brandline {  /* 成功页的署名 */
+  color: var(--muted);  /* 文字用灰绿色 */
+  font-size: 12px  /* 字号为 12px */
+}  /* 成功页的署名样式结束 */
+
+.auth-skip {  /* 跳过导航的链接 */
+  position: absolute;  /* 单独定位，不挤占其他内容的位置 */
+  top: -100px;  /* 平时把跳转链接藏在屏幕上方 */
+  left: 24px;  /* 离左边 24px */
+  background: var(--card);  /* 背景用卡片底色 */
+  padding: 10px 16px;  /* 内边距，上下各 10px、左右各 16px */
+  color: var(--primary);  /* 文字用主题色 */
+  z-index: 2  /* 让跳转链接显示在其他内容上面 */
+}  /* 跳过导航的链接样式结束 */
+
+.auth-skip:focus {  /* 跳过导航的链接获得焦点时 */
+  top: 10px  /* 获得焦点后移到离顶部 10px 的位置 */
+}  /* 跳过导航的链接获得焦点时的样式结束 */
+
+@media(max-width:520px) {  /* 宽度不超过 520px 时 */
+  body {  /* 账号页面 */
+    padding: 0 20px 24px  /* 内边距，左右各 20px、下方 24px */
+  }  /* 账号页面的样式结束 */
+
+  .auth-topbar {  /* 账号页顶栏 */
+    width: calc(100% + 40px);  /* 把页面左右的留白也算进顶栏宽度 */
+    padding: 12px 20px;  /* 内边距，上下各 12px、左右各 20px */
+    min-height: 76px;  /* 高度至少 76px */
+    margin-bottom: 30px;  /* 下方留 30px 外边距 */
+    gap: 16px;  /* 相邻项之间留 16px */
+    flex-wrap: wrap  /* 一行放不下时就换行 */
+  }  /* 账号页顶栏的样式结束 */
+
+  .auth-brand {  /* 顶栏里的产品标志和名称 */
+    font-size: 17px  /* 字号为 17px */
+  }  /* 顶栏里的产品标志和名称样式结束 */
+
+  .auth-topbar nav {  /* 顶栏导航 */
+    gap: 16px  /* 相邻项之间留 16px */
+  }  /* 顶栏导航的样式结束 */
+
+  .auth-topbar nav a {  /* 导航链接 */
+    font-size: 13px  /* 字号为 13px */
+  }  /* 导航链接的样式结束 */
+
+  .card {  /* 账号卡片 */
+    padding: 26px 22px  /* 内边距，上下各 26px、左右各 22px */
+  }  /* 账号卡片的样式结束 */
+
+  h1 {  /* 主标题 */
+    font-size: 25px  /* 字号为 25px */
+  }  /* 主标题的样式结束 */
+
+  .kv {  /* 一行账号信息 */
+    gap: 14px;  /* 相邻项之间留 14px */
+    font-size: 13px  /* 字号为 13px */
+  }  /* 一行账号信息的样式结束 */
+
+  .row {  /* 并排的一组控件 */
+    flex-wrap: wrap  /* 一行放不下时就换行 */
+  }  /* 并排的一组控件样式结束 */
+
+  .row>* {  /* 这一组里的每个控件 */
+    flex: 1 1 160px  /* 以 160px 为起点，随可用宽度伸缩 */
+  }  /* 这一组里的每个控件样式结束 */
+
+  .meta {  /* 底部说明 */
+    line-height: 1.9  /* 行高取字号的 1.9 倍 */
+  }  /* 底部说明的样式结束 */
+}  /* 宽度不超过 520px 的样式结束 */
+
+@media(prefers-reduced-motion:reduce) {  /* 用户选择减少动画时 */
+  * {  /* 所有元素 */
+    transition: none !important  /* 关掉过渡动画 */
+  }  /* 所有元素的样式结束 */
+}  /* 用户选择减少动画的样式结束 */

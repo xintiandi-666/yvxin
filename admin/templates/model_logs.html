@@ -1,0 +1,41 @@
+{% extends "admin_base.html" %}{# 沿用后台的侧栏和顶部布局 #}
+{# 仅显示服务端记录的模型请求，不包含本机直连厂商的请求。 #}
+{% block title %}模型调用日志{% endblock %}{# 标签页标明模型调用日志 #}
+{% block heading %}模型调用日志{% endblock %}{# 页内标题标明模型调用日志 #}
+{% block sub %}最近 200 条服务端调用记录{% endblock %}{# 注明记录来自服务端以及显示上限 #}
+{% block content %}{# 把下面的内容放进公共布局的主体 #}
+  <div class="panel">{# 用面板把相关内容放在一起 #}
+    <table>{# 把查询结果排成表格 #}
+      <thead>{# 先列出各列的含义 #}
+        <tr>{# 把列名排在同一行 #}
+          <th>时间</th>{# 记录时间 #}
+          <th>账号</th>{# 涉及的账号 #}
+          <th>线路</th>{# 请求使用的计费线路 #}
+          <th>模型</th>{# 调用的模型 #}
+          <th>状态</th>{# 当前状态 #}
+          <th>输入 / 输出 Token</th>{# 区分输入和输出用量 #}
+          <th>IP</th>{# 请求来源地址 #}
+        </tr>{# 列名排到这里 #}
+      </thead>{# 列名结束 #}
+      <tbody>{# 下面逐行列出查询结果 #}
+        {% for m in model_logs %}{# 一次模型请求占一行 #}
+          <tr>{# 下面是这条记录的各项数据 #}
+            <td class="muted">{{ m.created_at.strftime('%m-%d %H:%M:%S') }}</td>{# 调用时间精确到秒 #}
+            <td>{{ m.email or m.account_id }}</td>{# 优先显示邮箱，缺失时显示账号编号 #}
+            <td>{# 这一格展示模型线路 #}
+              <span class="badge {{ 'ok' if m.route=='card' else 'gray' }}">{{ '卡密' if m.route=='card' else 'API Key' }}</span>{# 用颜色区分卡密和个人密钥 #}
+            </td>{# 本格结束 #}
+            <td class="mono">{{ m.model }}</td>{# 用等宽字体显示模型名 #}
+            <td>{{ m.status }}</td>{# 显示请求结果 #}
+            <td class="muted">{% if m.status != "ok" and not (m.prompt_tokens or m.completion_tokens) %}未返回{% else %}{{ m.prompt_tokens }}/{{ m.completion_tokens }}{% endif %}</td>{# 失败且没拿到用量时写“未返回”，否则分别列出输入和输出量 #}
+            <td class="muted mono">{{ m.client_ip or '' }}</td>{# 有客户端地址才展示 #}
+          </tr>{# 本行结束 #}
+        {% else %}{# 暂时没有模型请求 #}
+          <tr>{# 用一整行说明没有记录 #}
+            <td colspan="7" class="muted">暂无记录</td>{# 没查到记录时合并七列提示 #}
+          </tr>{# 本行结束 #}
+        {% endfor %}{# 列表结束 #}
+      </tbody>{# 表格数据结束 #}
+    </table>{# 结果表结束 #}
+  </div>{# 面板结束 #}
+{% endblock %}{# 本页内容结束 #}

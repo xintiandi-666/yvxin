@@ -1,0 +1,71 @@
+{% extends "admin_base.html" %}{# 沿用后台的侧栏和顶部布局 #}
+{# 日志查看：管理员操作和账号事件。 #}
+{% block title %}日志查看{% endblock %}{# 标签页标明日志查看 #}
+{% block heading %}日志查看{% endblock %}{# 主标题标明日志查看 #}
+{% block sub %}后台操作 / 账号事件{% endblock %}{# 区分后台操作和账号事件 #}
+{% block content %}{# 把下面的内容放进公共布局的主体 #}
+  <div class="panel">{# 用面板把相关内容放在一起 #}
+    <h2>后台操作日志</h2>{# 先列管理员操作 #}
+    <p class="muted">账号删除后，相关审计仅保留操作者、动作和时间。对象统一显示为“已删除账号”。</p>{# 说明账号删除后还保留哪些信息 #}
+    <table>{# 把查询结果排成表格 #}
+      <thead>{# 先列出各列的含义 #}
+        <tr>{# 把列名排在同一行 #}
+          <th>时间</th>{# 记录时间 #}
+          <th>管理员</th>{# 操作人姓名 #}
+          <th>动作</th>{# 执行的操作 #}
+          <th>对象</th>{# 操作针对谁 #}
+          <th>详情</th>{# 事件的补充信息 #}
+          <th>IP</th>{# 请求来源地址 #}
+        </tr>{# 列名排到这里 #}
+      </thead>{# 列名结束 #}
+      <tbody>{# 下面逐行列出查询结果 #}
+        {% for l in admin_logs %}{# 逐条列出管理员操作 #}
+          <tr>{# 下面是这条记录的各项数据 #}
+            <td class="muted">{{ l.created_at.strftime('%m-%d %H:%M:%S') }}</td>{# 记录时间精确到秒 #}
+            <td>{{ l.admin_name }}</td>{# 显示管理员名称 #}
+            <td>{# 把相关信息放进同一格 #}
+              <span class="badge gray">{{ l.action }}</span>{# 用小标签区分操作类型 #}
+            </td>{# 本格结束 #}
+            <td>{{ l.target }}</td>{# 显示操作对象 #}
+            <td class="wrap mono">{{ l.detail or '' }}</td>{# 长详情可换行，没填则留空 #}
+            <td class="muted mono">{{ l.ip or '' }}</td>{# 列出来源地址，缺失时留空 #}
+          </tr>{# 本行结束 #}
+        {% else %}{# 暂时没有后台操作 #}
+          <tr>{# 用一整行说明没有记录 #}
+            <td colspan="6" class="muted">暂无记录</td>{# 没查到记录时合并六列提示 #}
+          </tr>{# 本行结束 #}
+        {% endfor %}{# 列表结束 #}
+      </tbody>{# 表格数据结束 #}
+    </table>{# 结果表结束 #}
+  </div>{# 面板结束 #}
+
+  <div class="panel">{# 用面板把相关内容放在一起 #}
+    <h2>账号事件</h2>{# 接着列出账号事件 #}
+    <table>{# 把查询结果排成表格 #}
+      <thead>{# 先列出各列的含义 #}
+        <tr>{# 把列名排在同一行 #}
+          <th>时间</th>{# 记录时间 #}
+          <th>账号 ID</th>{# 关联的账号编号 #}
+          <th>事件</th>{# 发生了什么 #}
+          <th>详情</th>{# 事件的补充信息 #}
+        </tr>{# 列名排到这里 #}
+      </thead>{# 列名结束 #}
+      <tbody>{# 下面逐行列出查询结果 #}
+        {% for e in events %}{# 一行对应一次事件 #}
+          <tr>{# 下面是这条记录的各项数据 #}
+            <td class="muted">{{ e.created_at.strftime('%m-%d %H:%M:%S') }}</td>{# 事件时间精确到秒 #}
+            <td>{{ e.account_id or '—' }}</td>{# 找不到关联账号就留横线 #}
+            <td>{# 把相关信息放进同一格 #}
+              <span class="badge gray">{{ e.event }}</span>{# 用小标签标出事件名 #}
+            </td>{# 本格结束 #}
+            <td class="wrap mono">{{ e.detail or '' }}</td>{# 详情可换行，缺失时留空 #}
+          </tr>{# 本行结束 #}
+        {% else %}{# 暂时没有账号事件 #}
+          <tr>{# 用一整行说明没有记录 #}
+            <td colspan="4" class="muted">暂无记录</td>{# 没有数据时合并四列提示 #}
+          </tr>{# 本行结束 #}
+        {% endfor %}{# 列表结束 #}
+      </tbody>{# 表格数据结束 #}
+    </table>{# 结果表结束 #}
+  </div>{# 面板结束 #}
+{% endblock %}{# 本页内容结束 #}

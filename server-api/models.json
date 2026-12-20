@@ -1,0 +1,57 @@
+{
+  "models": [
+    {
+      "id": "deepseek-v4-pro",
+      "provider": "deepseek",
+      "label": "DeepSeek V4 Pro",
+      "default": true
+    },
+    {
+      "id": "deepseek-flash",
+      "aliases": [
+        "deepseek-v4.1-flash"
+      ],
+      "provider": "deepseek",
+      "label": "DeepSeek V4.1 Flash"
+    },
+    {
+      "id": "gpt-5.1",
+      "provider": "openai",
+      "label": "ChatGPT 5.1"
+    },
+    {
+      "id": "gpt-5-mini",
+      "provider": "openai",
+      "label": "GPT-5 mini"
+    },
+    {
+      "id": "gemini-3.1-pro-preview",
+      "aliases": [
+        "gemini-3-pro"
+      ],
+      "provider": "gemini",
+      "label": "Gemini 3.1 Pro Preview"
+    },
+    {
+      "id": "gemini-3.8-flash",
+      "provider": "gemini",
+      "label": "Gemini 3.8 Flash"
+    },
+    {
+      "id": "glm-5",
+      "provider": "glm",
+      "label": "GLM-5"
+    },
+    {
+      "id": "glm-4.7-flash",
+      "provider": "glm",
+      "label": "GLM-4.7 Flash"
+    }
+  ],
+  "provider_urls": {
+    "deepseek": "https://api.deepseek.com/v1",
+    "openai": "https://api.openai.com/v1",
+    "gemini": "https://generativelanguage.googleapis.com/v1beta/openai",
+    "glm": "https://open.bigmodel.cn/api/paas/v4"
+  }
+}

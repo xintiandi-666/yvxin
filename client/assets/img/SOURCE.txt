@@ -1,0 +1,8 @@
+Lobe Icons (MIT, see LICENSE)
+https://github.com/lobehub/lobe-icons/tree/master/packages/static-svg/icons
+DeepSeek: deepseek-color.svg
+OpenAI: openai.svg
+Google Gemini: gemini-color.svg
+GLM: zhipu-color.svg
+Runtime PNGs: https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@latest/light/
+OpenAI dark: https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@latest/dark/openai.png

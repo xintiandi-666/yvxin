@@ -1,0 +1,4 @@
+# 把 Python 程序打包成 Windows 可执行文件
+pyinstaller==6.21.0
+# 绘制安装、升级和卸载窗口
+PyQt5==5.15.11

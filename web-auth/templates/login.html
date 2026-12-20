@@ -1,0 +1,175 @@
+{# 账号登录：密码和邮箱验证码两种方式共用客户端授权参数。 #}
+<!DOCTYPE html>{# 让浏览器按 HTML5 解析 #}
+<html lang="zh-CN">{# 告诉浏览器页面使用简体中文 #}
+  <head>{# 下面放页面信息和要加载的资源 #}
+    <meta charset="UTF-8">{# 按 UTF-8 读取中文 #}
+    <meta name="viewport" content="width=device-width, initial-scale=1">{# 手机上按设备宽度显示，初始不缩放 #}
+    <title>登录 · {{ site_name }}</title>{# 标签页显示登录页和站点名 #}
+    <link rel="icon" href="/favicon.ico">{# 用站点图标标识浏览器标签页 #}
+    <link rel="stylesheet"{# 引入外部样式表 #}
+          href="{{ url_for('web_auth.static', filename='auth.css', v='20261210-login') }}">{# 加载带版本号的账号通用样式 #}
+    <link rel="stylesheet"{# 引入外部样式表 #}
+          href="{{ url_for('web_auth.static', filename='login.css', v='20261210-1') }}">{# 再加载登录页专用样式 #}
+    {% include "_login_presence.html" %}{# 按需跟踪客户端打开的登录页 #}
+  </head>{# 页面信息设置完毕 #}
+  <body class="login-page">{# 使用登录页专属布局 #}
+    {% include "_auth_nav.html" %}{# 复用账号页顶部导航 #}
+    <main id="account-content" class="login-layout">{# 把登录说明和表单都放在正文里 #}
+      <section class="login-intro" aria-labelledby="intro-title">{# 用介绍区的标题给这一节命名 #}
+        <p class="login-eyebrow">{{ site_name }} / 账号</p>{# 标明当前站点和账号入口 #}
+        <h1 id="intro-title">继续你的工作。</h1>{# 用一句话说明登录目的 #}
+        <p class="login-description">连接你的账号，回到熟悉的工作空间。</p>{# 说明登录后可以回到工作空间 #}
+        <div class="login-context">{# 集中说明本次登录的用途 #}
+          <span class="context-mark" aria-hidden="true"></span>{# 提示旁的小标记不用读出 #}
+          <div>{# 把相邻内容归为一组 #}
+            <p class="context-title">{% if device_id %}正在连接桌面客户端{% else %}你的账号，一个入口{% endif %}</p>{# 区分从客户端发起的登录和普通网页登录 #}
+            <p class="context-description">{# 进一步说明登录后的去向 #}
+              {% if device_id %}登录成功后，将自动返回客户端完成授权。{% else %}查看授权状态、兑换卡密，管理登录设备。{% endif %}{# 客户端登录提示自动返回，网页登录介绍账号管理 #}
+            </p>{# 说明文字结束 #}
+          </div>{# 这一组内容结束 #}
+        </div>{# 登录用途说明结束 #}
+      </section>{# 登录介绍结束 #}
+
+      <div class="login-form-column">{# 把登录表单和注册入口放在同一列 #}
+        <section class="card login-card" aria-labelledby="login-title">{# 让读屏软件用登录标题称呼这张卡片 #}
+          <header class="login-heading">{# 把登录标题和帮助文字放在一起 #}
+            <h2 id="login-title">{% if code_mode %}验证码登录{% else %}欢迎回来{% endif %}</h2>{# 按登录方式切换标题 #}
+            <p class="sub" id="login-help">{# 让表单能引用这段登录说明 #}
+              {% if code_mode %}{# 当前是否选择了验证码登录 #}
+                验证码将发送到注册邮箱，{{ code_ttl_min }} 分钟内有效。{# 说明验证码发到哪里以及多久有效 #}
+              {% else %}{# 使用密码登录时走这里 #}
+                密码验证通过后，我们会向你的邮箱发送验证码。{# 说明输对密码后还需收取验证码 #}
+              {% endif %}{# 两种登录方式的选择结束 #}
+            </p>{# 说明文字结束 #}
+          </header>{# 登录标题栏结束 #}
+
+          {% if notice %}<div class="notice">{{ notice }}</div>{% endif %}{# 有提示消息时才展示 #}
+          {% if ban %}{# 优先检查是否有封禁信息 #}
+            <div class="ban">{# 突出需要用户留意的风险 #}
+              <strong>账号已被封禁</strong>{# 加粗封禁提示 #}
+              {{ ban.message }}{# 显示服务端返回的封禁消息 #}
+              {% if ban.note %}<div style="margin-top:6px;font-size:12px;">说明：{{ ban.note }}</div>{% endif %}{# 有补充说明就另起一行用小字展示 #}
+            </div>{# 风险提示结束 #}
+          {% elif error %}{# 没被封禁时再看普通登录错误 #}
+            <div class="error">{{ error }}</div>{# 显示登录失败的原因 #}
+          {% endif %}{# 封禁和登录错误提示结束 #}
+
+          {% if code_mode %}{# 当前是否选择了验证码登录 #}
+
+            {# 表单字段由服务端读取；隐藏的 CSRF 与授权参数需随请求保留。 #}
+            <form method="post"{# 用 POST 提交表单内容 #}
+                  action="{{ url_for('web_auth.login_submit') }}"{# 将凭据交给统一的登录接口 #}
+                  aria-describedby="login-help">{# 让读屏用户知道登录步骤 #}
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">{# 带上防伪令牌，供服务端核对请求 #}
+              <input type="hidden" name="mode" value="code">{# 告诉后台这次用邮箱验证码登录 #}
+              <input type="hidden" name="device_id" value="{{ device_id }}">{# 保留发起授权的设备编号 #}
+              <input type="hidden" name="challenge" value="{{ challenge }}">{# 继续传递客户端提供的验证参数 #}
+              <input type="hidden" name="state" value="{{ state }}">{# 保留本次授权的状态值，便于回传时核对 #}
+              <input type="hidden" name="device_name" value="{{ device_name }}">{# 带上发起登录的设备名 #}
+
+              <label for="email">邮箱</label>{# 点击文字也能选中邮箱框 #}
+              <input id="email"{# 让标签指向邮箱输入框 #}
+                     name="email"{# 通过 email 字段提交邮箱 #}
+                     type="email"{# 由浏览器先检查邮箱格式 #}
+                     value="{{ email or '' }}"{# 重新打开时保留已填邮箱，缺失则留空 #}
+                     autocomplete="username"{# 让密码管理器识别登录账号 #}
+                     placeholder="you@example.com"{# 用示例提示邮箱格式 #}
+                     required>{# 填好这一项才能提交 #}
+
+              <label for="code">邮箱验证码</label>{# 点击标签即可填写邮箱验证码 #}
+              <input id="code"{# 点击标签就能定位到输入框 #}
+                     name="code"{# 以 code 字段提交验证码 #}
+                     type="text"{# 按普通文本接收输入 #}
+                     inputmode="numeric"{# 提示手机优先弹出数字键盘 #}
+                     maxlength="6"{# 最多输入六个字符 #}
+                     autocomplete="one-time-code"{# 允许系统自动填入一次性验证码 #}
+                     placeholder="6 位数字"{# 提示填写六位数字 #}
+                     required>{# 填好这一项才能提交 #}
+
+              <button class="btn" type="submit">验证码登录</button>{# 提交邮箱和验证码完成登录 #}
+              <button class="btn ghost resend-code"{# 把重发操作放在登录按钮旁 #}
+                      type="submit"{# 点击后提交所在表单 #}
+                      formnovalidate{# 发码时跳过浏览器的整表检查，以免被空验证码拦住 #}
+                      formaction="{{ url_for('web_auth.login_send_code') }}">发送 / 重新发送验证码</button>{# 单独请求发码，不提交登录验证 #}
+            </form>{# 表单结束 #}
+
+            <p class="login-alternative">{# 提供切换登录方式的入口 #}
+              <a href="{{ url_for('web_auth.login_page', device_id=device_id, challenge=challenge, state=state, device_name=device_name) }}">{# 回到密码登录时保留客户端的授权参数 #}
+                返回密码登录{# 标明切换目标为密码登录 #}
+              </a>{# 链接在这里结束 #}
+            </p>{# 登录方式切换入口结束 #}
+          {% else %}{# 使用密码登录时走这里 #}
+            {% if captcha_question %}{# 需要额外验证时才展示 #}
+              <div class="notice" style="background:#f1f3f9;color:#4b5563;">{# 用浅色背景突出注意事项 #}
+                最近登录失败次数较多，请输入下方验证码。{# 说明为什么还要回答验证题 #}
+              </div>{# 这一组内容结束 #}
+            {% endif %}{# 额外的安全验证结束 #}
+
+            {# 表单字段由服务端读取；隐藏的 CSRF 与授权参数需随请求保留。 #}
+            <form method="post"{# 用 POST 提交表单内容 #}
+                  action="{{ url_for('web_auth.login_submit') }}"{# 将凭据交给统一的登录接口 #}
+                  aria-describedby="login-help">{# 让读屏用户知道登录步骤 #}
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">{# 带上防伪令牌，供服务端核对请求 #}
+              <input type="hidden" name="mode" value="password">{# 告诉后台本次提交的是密码 #}
+              <input type="hidden" name="device_id" value="{{ device_id }}">{# 保留发起授权的设备编号 #}
+              <input type="hidden" name="challenge" value="{{ challenge }}">{# 继续传递客户端提供的验证参数 #}
+              <input type="hidden" name="state" value="{{ state }}">{# 保留本次授权的状态值，便于回传时核对 #}
+              <input type="hidden" name="device_name" value="{{ device_name }}">{# 带上发起登录的设备名 #}
+
+              <label for="email">邮箱</label>{# 点击文字也能选中邮箱框 #}
+              <input id="email"{# 让标签指向邮箱输入框 #}
+                     name="email"{# 通过 email 字段提交邮箱 #}
+                     type="email"{# 由浏览器先检查邮箱格式 #}
+                     value="{{ email or '' }}"{# 重新打开时保留已填邮箱，缺失则留空 #}
+                     autocomplete="username"{# 让密码管理器识别登录账号 #}
+                     placeholder="you@example.com"{# 用示例提示邮箱格式 #}
+                     required>{# 填好这一项才能提交 #}
+
+              <label for="password">密码</label>{# 点击文字就能开始输入密码 #}
+              <input id="password"{# 给密码标签指定对应的输入框 #}
+                     name="password"{# 按 password 字段提交密码 #}
+                     type="password"{# 隐藏正在输入的密码 #}
+                     autocomplete="current-password"{# 允许密码管理器填入已有密码 #}
+                     placeholder="请输入密码"{# 提示填写账号密码 #}
+                     required>{# 填好这一项才能提交 #}
+
+              {% if captcha_question %}{# 需要额外验证时才展示 #}
+                <label for="captcha">安全验证</label>{# 点击文字即可填写验证题答案 #}
+                <div class="login-captcha">{# 把题目和答题框放在一起 #}
+                  <span>{{ captcha_question }}</span>{# 显示服务端出的验证题 #}
+                  <input id="captcha"{# 关联验证题标签和答题框 #}
+                         name="captcha"{# 单独提交安全验证答案 #}
+                         type="text"{# 按普通文本接收输入 #}
+                         inputmode="numeric"{# 提示手机优先弹出数字键盘 #}
+                         placeholder="请输入答案"{# 提示用户填入答案 #}
+                         autocomplete="off"{# 提示浏览器关闭自动填充 #}
+                         required>{# 填好这一项才能提交 #}
+                </div>{# 安全验证题结束 #}
+              {% endif %}{# 额外的安全验证结束 #}
+
+              <button class="btn" type="submit">下一步，发送验证码</button>{# 先核对密码，再发送邮箱验证码 #}
+            </form>{# 表单结束 #}
+
+            <p class="login-alternative">{# 提供切换登录方式的入口 #}
+              <a href="{{ url_for('web_auth.login_page', mode='code', device_id=device_id, challenge=challenge, state=state, device_name=device_name) }}">{# 带着原来的授权参数切换到验证码登录 #}
+                使用邮箱验证码登录{# 标明另一种登录方式 #}
+              </a>{# 链接在这里结束 #}
+            </p>{# 登录方式切换入口结束 #}
+          {% endif %}{# 两种登录方式的选择结束 #}
+        </section>{# 登录卡片结束 #}
+
+        <p class="login-register">{# 在表单下方提供注册入口 #}
+          还没有账号？{# 提醒新用户可以先注册 #}
+          <a href="{{ url_for('web_auth.register', device_id=device_id, challenge=challenge, state=state, device_name=device_name) }}">立即注册</a>{# 注册时保留客户端授权信息 #}
+        </p>{# 注册入口结束 #}
+      </div>{# 登录表单区结束 #}
+    </main>{# 正文结束 #}
+
+    <footer class="login-footer">{# 页面底部放帮助和版权信息 #}
+      <p>{# 另起一段说明 #}
+        需要帮助？<a href="mailto:{{ contact_email }}">联系客服</a>{# 点击后打开邮件应用联系客服 #}
+      </p>{# 说明文字结束 #}
+      <p>© 2026 广州市 · 南沙区 · huangyvxin个人版权所有</p>{# 页脚标明版权归属 #}
+    </footer>{# 页脚结束 #}
+  </body>{# 页面主体结束 #}
+</html>{# 整页结束 #}

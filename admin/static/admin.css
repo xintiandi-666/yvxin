@@ -1,0 +1,901 @@
+/* 后台导航、表单、表格与状态样式。修改共享选择器时需检查所有引用页面。 */
+:root {  /* 后台共用的颜色和尺寸 */
+  --bg: #fafaf8;  /* 页面底色 */
+  --surface: #ffffff;  /* 内容区底色 */
+  --ink: #202724;  /* 正文颜色 */
+  --muted: #5e6862;  /* 说明文字的颜色 */
+  --line: #d9ded9;  /* 分隔线颜色 */
+  --primary: #2d5746;  /* 主题色 */
+  --primary-soft: #e9efea;  /* 浅色选中背景 */
+  --danger: #dc2626;  /* 警示色 */
+  --danger-soft: #fef2f2;  /* 错误提示的底色 */
+  --ok: #059669;  /* 正常状态的颜色 */
+  --ok-soft: #ecfdf5;  /* 正常状态的底色 */
+  --warn: #b45309;  /* 提醒色 */
+  --warn-soft: #fffbeb;  /* 提醒底色 */
+  --sidebar-w: 236px;  /* 侧栏宽度 */
+}  /* 后台通用配色和尺寸到这里为止 */
+
+* {  /* 所有元素 */
+  box-sizing: border-box;  /* 宽高里已经算上内边距和边框 */
+}  /* 所有元素的样式结束 */
+
+body {  /* 后台页面 */
+  margin: 0;  /* 清掉四周的外边距 */
+  background: var(--bg);  /* 背景用页面底色 */
+  color: var(--ink);  /* 文字用正文色 */
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;  /* 优先用系统字体，中文可用微软雅黑 */
+  font-size: 14px;  /* 字号为 14px */
+}  /* 后台页面的样式结束 */
+
+a {  /* 普通链接 */
+  color: var(--primary);  /* 文字用主题色 */
+  text-decoration: none;  /* 去掉下划线 */
+}  /* 普通链接的样式结束 */
+
+.layout {  /* 侧栏和主内容 */
+  display: flex;  /* 把里面的内容并排放 */
+  min-height: 100vh;  /* 至少占满一屏 */
+}  /* 侧栏和主内容的样式结束 */
+
+.sidebar {  /* 左侧菜单栏 */
+  width: var(--sidebar-w);  /* 宽度跟随侧栏的统一设置 */
+  flex: 0 0 var(--sidebar-w);  /* 固定侧栏宽度，不随内容缩放 */
+  background: var(--surface);  /* 背景用内容区底色 */
+  border-right: 1px solid var(--line);  /* 在右方加一条分隔线 */
+  padding: 20px 14px;  /* 内边距，上下各 20px、左右各 14px */
+  display: flex;  /* 让子项可以按列对齐 */
+  flex-direction: column;  /* 从上往下排 */
+  position: sticky;  /* 滚动时让侧栏留在屏幕内 */
+  top: 0;  /* 滚到顶部后就贴住上沿 */
+  height: 100vh;  /* 侧栏高度占满一屏 */
+}  /* 左侧菜单栏的样式结束 */
+
+.sidebar .logo {  /* 侧栏顶部的标志和名称 */
+  display: flex;  /* 把里面的内容并排放 */
+  align-items: center;  /* 让同一行的内容上下居中 */
+  gap: 10px;  /* 相邻项之间留 10px */
+  padding: 4px 8px 22px;  /* 内边距，上方 4px、左右各 8px、下方 22px */
+  font-weight: 700;  /* 用粗体突出显示 */
+}  /* 侧栏顶部的标志和名称样式结束 */
+
+.sidebar .logo img {  /* 侧栏图标 */
+  width: 30px;  /* 宽 30px */
+  height: 30px;  /* 高 30px */
+  border-radius: 4px;  /* 圆角半径为 4px */
+}  /* 侧栏图标的样式结束 */
+
+.sidebar .logo small {  /* 名称下方的小字 */
+  display: block;  /* 单独占一行 */
+  color: var(--muted);  /* 文字用灰绿色 */
+  font-weight: 500;  /* 使用中等字重 */
+  font-size: 11px;  /* 字号为 11px */
+}  /* 名称下方的小字样式结束 */
+
+.nav {  /* 导航菜单 */
+  display: flex;  /* 让子项可以按列对齐 */
+  flex-direction: column;  /* 从上往下排 */
+  gap: 3px;  /* 相邻项之间留 3px */
+}  /* 导航菜单的样式结束 */
+
+.nav a {  /* 菜单链接 */
+  display: flex;  /* 把里面的内容并排放 */
+  align-items: center;  /* 让同一行的内容上下居中 */
+  gap: 10px;  /* 相邻项之间留 10px */
+  padding: 10px 12px;  /* 内边距，上下各 10px、左右各 12px */
+  border-radius: 4px;  /* 圆角半径为 4px */
+  color: #374151;  /* 文字用深灰色 */
+  font-size: 13.5px;  /* 字号为 13.5px */
+  font-weight: 500;  /* 使用中等字重 */
+}  /* 菜单链接的样式结束 */
+
+.nav a:hover {  /* 鼠标指向的菜单项 */
+  background: #f3f4f6;  /* 背景用浅灰色 */
+}  /* 鼠标指向的菜单项样式结束 */
+
+.nav a.active {  /* 当前页的菜单项 */
+  background: var(--primary-soft);  /* 背景用浅绿色 */
+  color: var(--primary);  /* 文字用主题色 */
+  font-weight: 600;  /* 用半粗体突出文字 */
+}  /* 当前页的菜单项样式结束 */
+
+.nav a .dot {  /* 菜单项旁的小圆点 */
+  width: 6px;  /* 宽 6px */
+  height: 6px;  /* 高 6px */
+  border-radius: 50%;  /* 把正方形变成圆形 */
+  background: #c7c9d1;  /* 背景用灰色 */
+}  /* 菜单项旁的小圆点样式结束 */
+
+.nav a.active .dot {  /* 当前页的小圆点 */
+  background: var(--primary);  /* 背景用主题色 */
+}  /* 当前页的小圆点样式结束 */
+
+.sidebar .bottom {  /* 侧栏底部 */
+  margin-top: auto;  /* 用上方的空白把这块推到底部 */
+  padding-top: 16px;  /* 上方留 16px 内边距 */
+  border-top: 1px solid var(--line);  /* 在上方加一条分隔线 */
+  font-size: 12px;  /* 字号为 12px */
+  color: var(--muted);  /* 文字用灰绿色 */
+}  /* 侧栏底部的样式结束 */
+
+.sidebar .bottom a {  /* 侧栏底部的链接 */
+  display: block;  /* 单独占一行 */
+  margin-top: 8px;  /* 上方留 8px 外边距 */
+  color: var(--danger);  /* 文字用警示红 */
+}  /* 侧栏底部的链接样式结束 */
+
+.main {  /* 后台主内容区 */
+  flex: 1;  /* 分配剩余空间，空间不足时可缩小 */
+  padding: 26px 32px 48px;  /* 内边距，上方 26px、左右各 32px、下方 48px */
+  min-width: 0;  /* 空间不够时允许这一块缩窄 */
+}  /* 后台主内容区的样式结束 */
+
+.topbar {  /* 顶部标题栏 */
+  display: flex;  /* 把里面的内容并排放 */
+  align-items: center;  /* 让同一行的内容上下居中 */
+  justify-content: space-between;  /* 两端对齐，空隙留在中间 */
+  margin-bottom: 20px;  /* 下方留 20px 外边距 */
+}  /* 顶部标题栏的样式结束 */
+
+.topbar h1 {  /* 当前页标题 */
+  margin: 0;  /* 清掉四周的外边距 */
+  font-size: 21px;  /* 字号为 21px */
+  letter-spacing: -.2px;  /* 字距收紧 .2px */
+}  /* 当前页标题的样式结束 */
+
+.topbar .who {  /* 当前登录的管理员 */
+  color: var(--muted);  /* 文字用灰绿色 */
+  font-size: 12.5px;  /* 字号为 12.5px */
+}  /* 管理员信息样式结束 */
+
+.panel {  /* 内容面板 */
+  background: var(--surface);  /* 背景用内容区底色 */
+  border: 1px solid var(--line);  /* 四周加一圈细边框 */
+  border-radius: 6px;  /* 圆角半径为 6px */
+  padding: 20px;  /* 四周留 20px 内边距 */
+  margin-bottom: 20px;  /* 下方留 20px 外边距 */
+  overflow-x: auto;  /* 太宽时可以左右滚动 */
+}  /* 内容面板的样式结束 */
+
+.panel h2 {  /* 面板标题 */
+  font-size: 15px;  /* 字号为 15px */
+  margin: 0 0 14px;  /* 外边距，下方 14px */
+}  /* 面板标题的样式结束 */
+
+.stats {  /* 统计栏 */
+  display: grid;  /* 按网格排布内容 */
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));  /* 每列至少 160px，能放下几列就排几列 */
+  gap: 14px;  /* 相邻项之间留 14px */
+  margin-bottom: 20px;  /* 下方留 20px 外边距 */
+}  /* 统计栏的样式结束 */
+
+.stat {  /* 单项统计 */
+  background: var(--surface);  /* 背景用内容区底色 */
+  border: 1px solid var(--line);  /* 四周加一圈细边框 */
+  border-radius: 6px;  /* 圆角半径为 6px */
+  padding: 18px;  /* 四周留 18px 内边距 */
+}  /* 单项统计的样式结束 */
+
+.stat .label {  /* 统计项名称 */
+  color: var(--muted);  /* 文字用灰绿色 */
+  font-size: 12px;  /* 字号为 12px */
+}  /* 统计项名称的样式结束 */
+
+.stat .value {  /* 统计数字 */
+  font-size: 27px;  /* 字号为 27px */
+  font-weight: 700;  /* 用粗体突出显示 */
+  margin-top: 6px;  /* 上方留 6px 外边距 */
+  letter-spacing: -.5px;  /* 字距收紧 .5px */
+}  /* 统计数字的样式结束 */
+
+.stat .value.danger {  /* 异常数字 */
+  color: var(--danger);  /* 文字用警示红 */
+}  /* 异常数字的样式结束 */
+
+.stat .value.ok {  /* 正常数字 */
+  color: var(--ok);  /* 文字用绿色 */
+}  /* 正常数字的样式结束 */
+
+table {  /* 数据表 */
+  width: 100%;  /* 铺满可用宽度 */
+  border-collapse: collapse;  /* 相邻的单元格共用一条边框 */
+  font-size: 13px;  /* 字号为 13px */
+}  /* 数据表的样式结束 */
+
+th,  /* 表头单元格 */
+td {  /* 数据单元格 */
+  text-align: left;  /* 文字靠左排列 */
+  padding: 10px 10px;  /* 四周留 10px 内边距 */
+  border-bottom: 1px solid var(--line);  /* 在下方加一条分隔线 */
+  vertical-align: middle;  /* 单元格内容上下居中 */
+}  /* 这组共用样式结束 */
+
+th {  /* 表头单元格 */
+  color: var(--muted);  /* 文字用灰绿色 */
+  font-weight: 600;  /* 用半粗体突出文字 */
+  font-size: 11.5px;  /* 字号为 11.5px */
+  text-transform: uppercase;  /* 英文转成大写 */
+  letter-spacing: .4px;  /* 字距放宽 .4px */
+}  /* 表头单元格的样式结束 */
+
+tr:last-child td {  /* 最后一行数据 */
+  border-bottom: 0;  /* 去掉下边线 */
+}  /* 最后一行数据的样式结束 */
+
+td.wrap {  /* 内容较长的单元格 */
+  max-width: 380px;  /* 最宽 380px */
+  word-break: break-word;  /* 长单词放不下时再拆开换行 */
+}  /* 内容较长的单元格样式结束 */
+
+.badge {  /* 状态标签 */
+  display: inline-block;  /* 和文字同行，也能单独设宽高 */
+  padding: 2px 9px;  /* 内边距，上下各 2px、左右各 9px */
+  border-radius: 999px;  /* 两端做成半圆 */
+  font-size: 11.5px;  /* 字号为 11.5px */
+  font-weight: 600;  /* 用半粗体突出文字 */
+}  /* 状态标签的样式结束 */
+
+.badge.ok {  /* 正常状态 */
+  background: var(--ok-soft);  /* 背景用浅绿色 */
+  color: var(--ok);  /* 文字用绿色 */
+}  /* 正常状态的样式结束 */
+
+.badge.warn {  /* 提醒状态 */
+  background: var(--warn-soft);  /* 背景用浅黄色 */
+  color: var(--warn);  /* 文字用棕黄色 */
+}  /* 提醒状态的样式结束 */
+
+.badge.bad {  /* 异常状态 */
+  background: var(--danger-soft);  /* 背景用浅红色 */
+  color: var(--danger);  /* 文字用警示红 */
+}  /* 异常状态的样式结束 */
+
+.badge.gray {  /* 灰色标签 */
+  background: #f3f4f6;  /* 背景用浅灰色 */
+  color: #4b5563;  /* 文字用深灰色 */
+}  /* 灰色标签的样式结束 */
+
+.btn {  /* 普通按钮 */
+  display: inline-flex;  /* 跟文字排在一行，内部元素并排放 */
+  align-items: center;  /* 让同一行的内容上下居中 */
+  justify-content: center;  /* 左右居中 */
+  height: 34px;  /* 高 34px */
+  padding: 0 14px;  /* 内边距，左右各 14px */
+  border: 1px solid transparent;  /* 提前给边框留位置，变色时不会移位 */
+  border-radius: 4px;  /* 圆角半径为 4px */
+  background: var(--primary);  /* 背景用主题色 */
+  color: #fff;  /* 文字用白色 */
+  font-size: 12.5px;  /* 字号为 12.5px */
+  font-weight: 600;  /* 用半粗体突出文字 */
+  cursor: pointer;  /* 指针变成手形，表示可以点击 */
+  text-decoration: none;  /* 去掉下划线 */
+}  /* 普通按钮的样式结束 */
+
+.btn:hover {  /* 鼠标指向的按钮 */
+  filter: brightness(.95);  /* 鼠标移上来时稍微调暗 */
+}  /* 鼠标指向的按钮样式结束 */
+
+.btn.sm {  /* 小按钮 */
+  height: 28px;  /* 高 28px */
+  padding: 0 10px;  /* 内边距，左右各 10px */
+  font-size: 12px;  /* 字号为 12px */
+}  /* 小按钮的样式结束 */
+
+.btn.ghost {  /* 浅色按钮 */
+  background: #fff;  /* 背景用白色 */
+  color: #374151;  /* 文字用深灰色 */
+  border-color: var(--line);  /* 边框用分隔线颜色 */
+}  /* 浅色按钮的样式结束 */
+
+.btn.danger {  /* 危险操作按钮 */
+  background: var(--danger);  /* 背景用警示红 */
+}  /* 危险操作按钮的样式结束 */
+
+.btn.ok {  /* 确认按钮 */
+  background: var(--ok);  /* 背景用绿色 */
+}  /* 确认按钮的样式结束 */
+
+form.inline {  /* 行内表单 */
+  display: inline-flex;  /* 跟文字排在一行，内部元素并排放 */
+  gap: 6px;  /* 相邻项之间留 6px */
+  align-items: center;  /* 让同一行的内容上下居中 */
+}  /* 行内表单的样式结束 */
+
+input[type=email],  /* 邮箱框 */
+input[type=text],  /* 文本框 */
+input[type=password],  /* 密码框 */
+input[type=number],  /* 数字框 */
+input[type=date],  /* 日期框 */
+select {  /* 下拉框 */
+  height: 34px;  /* 高 34px */
+  padding: 0 10px;  /* 内边距，左右各 10px */
+  font-size: 13px;  /* 字号为 13px */
+  border: 1px solid var(--line);  /* 四周加一圈细边框 */
+  border-radius: 4px;  /* 圆角半径为 4px */
+  background: #fff;  /* 背景用白色 */
+  color: var(--ink);  /* 文字用正文色 */
+  outline: none;  /* 去掉浏览器自带的焦点框 */
+}  /* 输入控件的共用样式结束 */
+
+input:focus,  /* 选中的输入框 */
+select:focus {  /* 选中的下拉框 */
+  border-color: var(--primary);  /* 边框用主题色 */
+  box-shadow: 0 0 0 3px rgba(45, 87, 70, .15);  /* 在输入框外加一圈淡绿色的焦点提示 */
+}  /* 这组共用样式结束 */
+
+input[type=number] {  /* 数字框 */
+  width: 74px;  /* 宽 74px */
+}  /* 数字框的样式结束 */
+
+.search {  /* 搜索栏 */
+  display: flex;  /* 把里面的内容并排放 */
+  gap: 8px;  /* 相邻项之间留 8px */
+  margin-bottom: 14px;  /* 下方留 14px 外边距 */
+}  /* 搜索栏的样式结束 */
+
+.search input {  /* 搜索框 */
+  width: 260px;  /* 宽 260px */
+}  /* 搜索框的样式结束 */
+
+.notice {  /* 提示栏 */
+  padding: 11px 14px;  /* 内边距，上下各 11px、左右各 14px */
+  border-radius: 4px;  /* 圆角半径为 4px */
+  margin-bottom: 16px;  /* 下方留 16px 外边距 */
+  font-size: 13px;  /* 字号为 13px */
+}  /* 提示栏的样式结束 */
+
+.notice.ok {  /* 成功提示 */
+  background: var(--ok-soft);  /* 背景用浅绿色 */
+  color: #065f46;  /* 文字用深绿色 */
+}  /* 成功提示的样式结束 */
+
+.notice.err {  /* 报错提示 */
+  background: var(--danger-soft);  /* 背景用浅红色 */
+  color: #991b1b;  /* 文字用暗红色 */
+}  /* 报错提示的样式结束 */
+
+.muted {  /* 次要文字 */
+  color: var(--muted);  /* 文字用灰绿色 */
+}  /* 次要文字的样式结束 */
+
+.mono {  /* 等宽文字 */
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;  /* 用等宽字体，字符更好对齐 */
+  font-size: 12px;  /* 字号为 12px */
+}  /* 等宽文字的样式结束 */
+
+.codes {  /* 新生成的卡密 */
+  background: #0f172a;  /* 背景用藏蓝色 */
+  color: #e2e8f0;  /* 文字用灰白色 */
+  border-radius: 10px;  /* 圆角半径为 10px */
+  padding: 14px 16px;  /* 内边距，上下各 14px、左右各 16px */
+  font-family: ui-monospace, Consolas, monospace;  /* 用等宽字体，字符更好对齐 */
+  font-size: 13px;  /* 字号为 13px */
+  line-height: 1.9;  /* 行高取字号的 1.9 倍 */
+  margin-bottom: 16px;  /* 下方留 16px 外边距 */
+}  /* 新生成的卡密样式结束 */
+
+.codes .hint {  /* 卡密保存提示 */
+  color: #94a3b8;  /* 文字用蓝灰色 */
+  font-family: inherit;  /* 沿用外层字体 */
+  font-size: 12px;  /* 字号为 12px */
+  margin-bottom: 6px;  /* 下方留 6px 外边距 */
+}  /* 卡密保存提示的样式结束 */
+
+.login-wrap {  /* 后台登录页 */
+  min-height: 100vh;  /* 至少占满一屏 */
+  display: flex;  /* 让子项可以按列对齐 */
+  flex-direction: column;  /* 从上往下排 */
+  align-items: center;  /* 让各项水平居中 */
+  justify-content: center;  /* 上下居中 */
+  padding: 24px;  /* 四周留 24px 内边距 */
+}  /* 后台登录页的样式结束 */
+
+.login-card {  /* 管理员登录框 */
+  width: 100%;  /* 铺满可用宽度 */
+  max-width: 380px;  /* 最宽 380px */
+  background: #fff;  /* 背景用白色 */
+  border: 1px solid var(--line);  /* 四周加一圈细边框 */
+  border-radius: 6px;  /* 圆角半径为 6px */
+  padding: 30px 28px;  /* 内边距，上下各 30px、左右各 28px */
+  box-shadow: none;  /* 去掉阴影 */
+}  /* 管理员登录框的样式结束 */
+
+.login-card h1 {  /* 登录标题 */
+  font-size: 20px;  /* 字号为 20px */
+  margin: 0 0 6px;  /* 外边距，下方 6px */
+}  /* 登录标题的样式结束 */
+
+.login-card p {  /* 登录说明 */
+  color: var(--muted);  /* 文字用灰绿色 */
+  font-size: 13px;  /* 字号为 13px */
+  margin: 0 0 18px;  /* 外边距，下方 18px */
+}  /* 登录说明的样式结束 */
+
+.login-card label {  /* 字段名称 */
+  display: block;  /* 单独占一行 */
+  font-size: 12.5px;  /* 字号为 12.5px */
+  font-weight: 600;  /* 用半粗体突出文字 */
+  margin: 14px 0 6px;  /* 外边距，上方 14px、下方 6px */
+}  /* 字段名称的样式结束 */
+
+.login-card input {  /* 登录输入框 */
+  width: 100%;  /* 铺满可用宽度 */
+  height: 40px;  /* 高 40px */
+}  /* 登录输入框的样式结束 */
+
+.login-card .btn {  /* 登录按钮 */
+  width: 100%;  /* 铺满可用宽度 */
+  height: 40px;  /* 高 40px */
+  margin-top: 20px;  /* 上方留 20px 外边距 */
+}  /* 登录按钮的样式结束 */
+
+/* Administration shares the site's typography and colors, with denser data views. */
+body {  /* 后台页面 */
+  line-height: 1.65  /* 行高取字号的 1.65 倍 */
+}  /* 后台页面的样式结束 */
+
+.sidebar {  /* 左侧菜单栏 */
+  background: #f0f2ee;  /* 背景用浅灰绿色 */
+  padding: 28px 18px;  /* 内边距，上下各 28px、左右各 18px */
+  overflow-y: auto  /* 菜单太长时可以上下滚动 */
+}  /* 左侧菜单栏的样式结束 */
+
+.sidebar .logo {  /* 侧栏顶部的标志和名称 */
+  font-weight: 600;  /* 用半粗体突出文字 */
+  font-size: 17px;  /* 字号为 17px */
+  padding-bottom: 30px  /* 下方留 30px 内边距 */
+}  /* 侧栏顶部的标志和名称样式结束 */
+
+.sidebar .logo small {  /* 名称下方的小字 */
+  font-size: 12px;  /* 字号为 12px */
+  margin-top: 2px  /* 上方留 2px 外边距 */
+}  /* 名称下方的小字样式结束 */
+
+.nav {  /* 导航菜单 */
+  gap: 5px  /* 相邻项之间留 5px */
+}  /* 导航菜单的样式结束 */
+
+.nav a {  /* 菜单链接 */
+  min-height: 44px;  /* 至少留 44px 高，方便点击 */
+  border-radius: 4px;  /* 圆角半径为 4px */
+  border-left: 2px solid transparent  /* 提前给左边线留位置，变色时不会移位 */
+}  /* 菜单链接的样式结束 */
+
+.nav a.active {  /* 当前页的菜单项 */
+  background: #e1e9e2;  /* 背景用浅绿色 */
+  border-left-color: var(--primary)  /* 左边线用主题色 */
+}  /* 当前页的菜单项样式结束 */
+
+.nav a .dot {  /* 菜单项旁的小圆点 */
+  display: none  /* 隐藏这一项，不占位置 */
+}  /* 菜单项旁的小圆点样式结束 */
+
+.nav a:hover {  /* 鼠标指向的菜单项 */
+  background: #e7ebe5  /* 背景用浅灰绿色 */
+}  /* 鼠标指向的菜单项样式结束 */
+
+.main {  /* 后台主内容区 */
+  padding: 38px 40px 56px;  /* 内边距，上方 38px、左右各 40px、下方 56px */
+  max-width: 1800px  /* 最宽 1800px */
+}  /* 后台主内容区的样式结束 */
+
+.topbar {  /* 顶部标题栏 */
+  padding-bottom: 22px;  /* 下方留 22px 内边距 */
+  border-bottom: 1px solid var(--line);  /* 在下方加一条分隔线 */
+  gap: 24px;  /* 相邻项之间留 24px */
+  align-items: baseline;  /* 按文字的基线对齐 */
+  margin-bottom: 28px  /* 下方留 28px 外边距 */
+}  /* 顶部标题栏的样式结束 */
+
+.topbar h1 {  /* 当前页标题 */
+  font-size: 28px;  /* 字号为 28px */
+  font-weight: 500  /* 使用中等字重 */
+}  /* 当前页标题的样式结束 */
+
+.topbar .who {  /* 当前登录的管理员 */
+  font-size: 13px;  /* 字号为 13px */
+  max-width: 55%;  /* 最宽 55% */
+  text-align: right  /* 文字靠右排列 */
+}  /* 管理员信息样式结束 */
+
+.panel {  /* 内容面板 */
+  padding: 24px;  /* 四周留 24px 内边距 */
+  border-radius: 6px  /* 圆角半径为 6px */
+}  /* 内容面板的样式结束 */
+
+.panel h2 {  /* 面板标题 */
+  font-size: 17px;  /* 字号为 17px */
+  font-weight: 550;  /* 字重介于中等和半粗之间 */
+  margin-bottom: 20px  /* 下方留 20px 外边距 */
+}  /* 面板标题的样式结束 */
+
+.stats {  /* 统计栏 */
+  gap: 0;  /* 让相邻的项目紧贴在一起 */
+  border: 1px solid var(--line);  /* 四周加一圈细边框 */
+  border-radius: 6px;  /* 圆角半径为 6px */
+  overflow: hidden;  /* 裁掉超出边框的部分 */
+  background: var(--surface)  /* 背景用内容区底色 */
+}  /* 统计栏的样式结束 */
+
+.stat {  /* 单项统计 */
+  border: 0;  /* 去掉边框 */
+  border-right: 1px solid var(--line);  /* 在右方加一条分隔线 */
+  border-radius: 0;  /* 改成直角 */
+  padding: 24px  /* 四周留 24px 内边距 */
+}  /* 单项统计的样式结束 */
+
+.stat:last-child {  /* 最后一项统计 */
+  border: 0  /* 去掉边框 */
+}  /* 最后一项统计的样式结束 */
+
+.stat .label {  /* 统计项名称 */
+  font-size: 13px  /* 字号为 13px */
+}  /* 统计项名称的样式结束 */
+
+.stat .value {  /* 统计数字 */
+  font-size: 32px;  /* 字号为 32px */
+  font-weight: 500;  /* 使用中等字重 */
+  font-variant-numeric: tabular-nums  /* 每个数字等宽，便于上下对照 */
+}  /* 统计数字的样式结束 */
+
+.stat .value.ok {  /* 正常数字 */
+  color: var(--primary)  /* 文字用主题色 */
+}  /* 正常数字的样式结束 */
+
+th {  /* 表头单元格 */
+  font-size: 12px;  /* 字号为 12px */
+  letter-spacing: 0;  /* 恢复正常字距 */
+  text-transform: none;  /* 保留原来的大小写 */
+  white-space: nowrap;  /* 整段文字留在同一行 */
+  background: #f7f8f5  /* 背景用淡灰色 */
+}  /* 表头单元格的样式结束 */
+
+td,  /* 数据单元格 */
+th {  /* 表头单元格 */
+  padding: 14px 12px  /* 内边距，上下各 14px、左右各 12px */
+}  /* 这组共用样式结束 */
+
+td {  /* 数据单元格 */
+  line-height: 1.7  /* 行高取字号的 1.7 倍 */
+}  /* 数据单元格的样式结束 */
+
+tbody tr:hover {  /* 鼠标所在的表格行 */
+  background: #fafbf8  /* 背景用米白色 */
+}  /* 鼠标所在的表格行样式结束 */
+
+.badge {  /* 状态标签 */
+  border-radius: 4px;  /* 圆角半径为 4px */
+  font-weight: 500  /* 使用中等字重 */
+}  /* 状态标签的样式结束 */
+
+.badge.ok {  /* 正常状态 */
+  color: #226244  /* 文字用深绿色 */
+}  /* 正常状态的样式结束 */
+
+.btn,  /* 普通按钮 */
+.btn.sm {  /* 小按钮 */
+  min-height: 40px;  /* 至少留 40px 高，方便点击 */
+  height: auto;  /* 让内容撑起高度 */
+  padding: 8px 14px;  /* 内边距，上下各 8px、左右各 14px */
+  border-radius: 4px;  /* 圆角半径为 4px */
+  transition: background 180ms  /* 用 180 毫秒完成背景变色 */
+}  /* 这组共用样式结束 */
+
+.btn.sm {  /* 小按钮 */
+  font-size: 12px;  /* 字号为 12px */
+  padding: 8px 10px  /* 内边距，上下各 8px、左右各 10px */
+}  /* 小按钮的样式结束 */
+
+.btn:hover {  /* 鼠标指向的按钮 */
+  filter: none;  /* 取消变暗效果 */
+  background: #203f33  /* 背景用深绿色 */
+}  /* 鼠标指向的按钮样式结束 */
+
+.btn.ghost:hover {  /* 鼠标指向的浅色按钮 */
+  background: #f0f2ee  /* 背景用浅灰绿色 */
+}  /* 鼠标指向的浅色按钮样式结束 */
+
+.btn.danger:hover {  /* 鼠标指向的危险操作按钮 */
+  background: #a9241f  /* 背景用暗红色 */
+}  /* 鼠标指向的危险操作按钮样式结束 */
+
+.btn.ok:hover {  /* 鼠标指向的确认按钮 */
+  background: #226244  /* 背景用深绿色 */
+}  /* 鼠标指向的确认按钮样式结束 */
+
+input[type=email],  /* 邮箱框 */
+input[type=text],  /* 文本框 */
+input[type=password],  /* 密码框 */
+input[type=number],  /* 数字框 */
+input[type=date],  /* 日期框 */
+select {  /* 下拉框 */
+  min-height: 42px;  /* 至少留 42px 高，方便点击 */
+  height: auto;  /* 让内容撑起高度 */
+  padding: 9px 12px;  /* 内边距，上下各 9px、左右各 12px */
+  border-radius: 4px;  /* 圆角半径为 4px */
+  max-width: 100%  /* 别超出外层的宽度 */
+}  /* 输入控件的共用样式结束 */
+
+input[type=number] {  /* 数字框 */
+  width: 90px  /* 宽 90px */
+}  /* 数字框的样式结束 */
+
+form.inline {  /* 行内表单 */
+  gap: 8px;  /* 相邻项之间留 8px */
+  flex-wrap: wrap  /* 一行放不下时就换行 */
+}  /* 行内表单的样式结束 */
+
+.search {  /* 搜索栏 */
+  gap: 10px;  /* 相邻项之间留 10px */
+  flex-wrap: wrap  /* 一行放不下时就换行 */
+}  /* 搜索栏的样式结束 */
+
+.search input {  /* 搜索框 */
+  max-width: 100%;  /* 别超出外层的宽度 */
+  flex: 1;  /* 分配剩余空间，空间不足时可缩小 */
+  min-width: 120px  /* 最窄 120px */
+}  /* 搜索框的样式结束 */
+
+.notice {  /* 提示栏 */
+  border-radius: 4px;  /* 圆角半径为 4px */
+  border-left: 3px solid currentColor  /* 在左边加一条和文字同色的竖线 */
+}  /* 提示栏的样式结束 */
+
+.codes {  /* 新生成的卡密 */
+  border-radius: 4px;  /* 圆角半径为 4px */
+  background: #233c30  /* 背景用墨绿色 */
+}  /* 新生成的卡密样式结束 */
+
+.login-wrap {  /* 后台登录页 */
+  background: var(--bg)  /* 背景用页面底色 */
+}  /* 后台登录页的样式结束 */
+
+.login-card {  /* 管理员登录框 */
+  max-width: 440px;  /* 最宽 440px */
+  padding: 36px  /* 四周留 36px 内边距 */
+}  /* 管理员登录框的样式结束 */
+
+.login-card h1 {  /* 登录标题 */
+  font-size: 27px;  /* 字号为 27px */
+  font-weight: 500  /* 使用中等字重 */
+}  /* 登录标题的样式结束 */
+
+.login-card input {  /* 登录输入框 */
+  height: 48px;  /* 高 48px */
+  font-size: 16px  /* 字号为 16px */
+}  /* 登录输入框的样式结束 */
+
+.login-card .btn {  /* 登录按钮 */
+  height: 48px  /* 高 48px */
+}  /* 登录按钮的样式结束 */
+
+.login-brand {  /* 登录页的产品名称 */
+  display: flex;  /* 把里面的内容并排放 */
+  align-items: center;  /* 让同一行的内容上下居中 */
+  gap: 10px;  /* 相邻项之间留 10px */
+  font-size: 18px;  /* 字号为 18px */
+  font-weight: 600;  /* 用半粗体突出文字 */
+  color: var(--ink);  /* 文字用正文色 */
+  margin-bottom: 28px;  /* 下方留 28px 外边距 */
+  min-height: 44px  /* 至少留 44px 高，方便点击 */
+}  /* 登录页的产品名称样式结束 */
+
+.login-brand img {  /* 登录页图标 */
+  width: 30px;  /* 宽 30px */
+  height: 30px;  /* 高 30px */
+  border-radius: 7px  /* 圆角半径为 7px */
+}  /* 登录页图标的样式结束 */
+
+a:focus-visible,  /* 链接的焦点框 */
+button:focus-visible,  /* 按钮的焦点框 */
+[tabindex]:focus-visible {  /* 带 tabindex 的元素获得焦点时 */
+  outline: 3px solid var(--primary);  /* 用主题色标出键盘焦点 */
+  outline-offset: 3px  /* 焦点框向外留出 3px */
+}  /* 这组共用样式结束 */
+
+.admin-skip {  /* 跳过导航的链接 */
+  position: absolute;  /* 单独定位，不挤占其他内容的位置 */
+  top: -100px;  /* 平时把跳转链接藏在屏幕上方 */
+  left: 24px;  /* 离左边 24px */
+  padding: 12px 18px;  /* 内边距，上下各 12px、左右各 18px */
+  background: var(--surface);  /* 背景用内容区底色 */
+  z-index: 50  /* 让跳转链接显示在其他内容上面 */
+}  /* 跳过导航的链接样式结束 */
+
+.admin-skip:focus {  /* 跳过导航的链接获得焦点时 */
+  top: 10px  /* 获得焦点后移到离顶部 10px 的位置 */
+}  /* 跳过导航的链接获得焦点时的样式结束 */
+
+.site-return {  /* 返回官网的链接 */
+  display: flex !important;  /* 把里面的内容并排放 */
+  align-items: center;  /* 让同一行的内容上下居中 */
+  min-height: 44px;  /* 至少留 44px 高，方便点击 */
+  color: var(--primary) !important  /* 文字用主题色 */
+}  /* 返回官网的链接样式结束 */
+
+.version-form {  /* 版本发布表单 */
+  display: grid;  /* 按网格排布内容 */
+  grid-template-columns: 1fr 1fr;  /* 左右各占一半 */
+  gap: 16px;  /* 相邻项之间留 16px */
+  max-width: 760px  /* 最宽 760px */
+}  /* 版本发布表单的样式结束 */
+
+.version-form .full-row {  /* 独占一行的字段 */
+  grid-column: 1/-1  /* 从第一列一直铺到最后一列 */
+}  /* 独占一行的字段样式结束 */
+
+@media(max-width:1000px) {  /* 宽度不超过 1000px 时 */
+  :root {  /* 后台共用的颜色和尺寸 */
+    --sidebar-w: 204px  /* 侧栏宽度 */
+  }  /* 后台通用配色和尺寸到这里为止 */
+
+  .main {  /* 后台主内容区 */
+    padding: 28px 24px  /* 内边距，上下各 28px、左右各 24px */
+  }  /* 后台主内容区的样式结束 */
+
+  .stats {  /* 统计栏 */
+    grid-template-columns: repeat(3, 1fr)  /* 平均分成三列 */
+  }  /* 统计栏的样式结束 */
+
+  .stat {  /* 单项统计 */
+    border-bottom: 1px solid var(--line)  /* 在下方加一条分隔线 */
+  }  /* 单项统计的样式结束 */
+}  /* 宽度不超过 1000px 的样式结束 */
+
+@media(max-width:720px) {  /* 宽度不超过 720px 时 */
+  .layout {  /* 侧栏和主内容 */
+    display: block  /* 单独占一行 */
+  }  /* 侧栏和主内容的样式结束 */
+
+  .sidebar {  /* 左侧菜单栏 */
+    width: 100%;  /* 铺满可用宽度 */
+    height: auto;  /* 让内容撑起高度 */
+    position: static;  /* 侧栏跟着页面一起滚动 */
+    padding: 18px 20px  /* 内边距，上下各 18px、左右各 20px */
+  }  /* 左侧菜单栏的样式结束 */
+
+  .sidebar .logo {  /* 侧栏顶部的标志和名称 */
+    padding: 0 0 16px  /* 内边距，下方 16px */
+  }  /* 侧栏顶部的标志和名称样式结束 */
+
+  .sidebar .nav {  /* 侧栏导航 */
+    flex-direction: row;  /* 沿水平方向排列 */
+    overflow-x: auto;  /* 太宽时可以左右滚动 */
+    padding-bottom: 8px;  /* 下方留 8px 内边距 */
+    gap: 8px  /* 相邻项之间留 8px */
+  }  /* 侧栏导航的样式结束 */
+
+  .sidebar .nav a {  /* 侧栏菜单链接 */
+    white-space: nowrap;  /* 整段文字留在同一行 */
+    flex-shrink: 0;  /* 空间不足时也不压缩这一项 */
+    border-left: 0;  /* 去掉左边线 */
+    border-bottom: 2px solid transparent  /* 提前给下边线留位置，变色时不会移位 */
+  }  /* 侧栏菜单链接的样式结束 */
+
+  .sidebar .nav a.active {  /* 当前菜单链接 */
+    border-bottom-color: var(--primary)  /* 底边线用主题色 */
+  }  /* 当前菜单链接的样式结束 */
+
+  .sidebar .bottom {  /* 侧栏底部 */
+    display: flex;  /* 把里面的内容并排放 */
+    align-items: center;  /* 让同一行的内容上下居中 */
+    gap: 16px;  /* 相邻项之间留 16px */
+    flex-wrap: wrap;  /* 一行放不下时就换行 */
+    margin-top: 10px;  /* 上方留 10px 外边距 */
+    padding-top: 12px  /* 上方留 12px 内边距 */
+  }  /* 侧栏底部的样式结束 */
+
+  .sidebar .bottom form {  /* 侧栏底部的表单 */
+    margin-left: auto  /* 把这一项推到右边 */
+  }  /* 侧栏底部的表单样式结束 */
+
+  .sidebar .bottom .btn {  /* 侧栏底部的按钮 */
+    margin-top: 0 !important  /* 去掉上侧外边距 */
+  }  /* 侧栏底部的按钮样式结束 */
+
+  .main {  /* 后台主内容区 */
+    padding: 26px 20px  /* 内边距，上下各 26px、左右各 20px */
+  }  /* 后台主内容区的样式结束 */
+
+  .topbar {  /* 顶部标题栏 */
+    align-items: flex-start;  /* 让各项靠左对齐 */
+    flex-direction: column;  /* 从上往下排 */
+    gap: 8px  /* 相邻项之间留 8px */
+  }  /* 顶部标题栏的样式结束 */
+
+  .topbar h1 {  /* 当前页标题 */
+    font-size: 25px  /* 字号为 25px */
+  }  /* 当前页标题的样式结束 */
+
+  .topbar .who {  /* 当前登录的管理员 */
+    max-width: 100%;  /* 别超出外层的宽度 */
+    text-align: left  /* 文字靠左排列 */
+  }  /* 管理员信息样式结束 */
+
+  .stats {  /* 统计栏 */
+    grid-template-columns: repeat(2, 1fr)  /* 平均分成两列 */
+  }  /* 统计栏的样式结束 */
+
+  .stat {  /* 单项统计 */
+    padding: 18px  /* 四周留 18px 内边距 */
+  }  /* 单项统计的样式结束 */
+
+  .stat .value {  /* 统计数字 */
+    font-size: 28px  /* 字号为 28px */
+  }  /* 统计数字的样式结束 */
+
+  .panel {  /* 内容面板 */
+    padding: 18px  /* 四周留 18px 内边距 */
+  }  /* 内容面板的样式结束 */
+
+  .panel table {  /* 面板里的表格 */
+    min-width: 640px  /* 最窄 640px */
+  }  /* 面板里的表格样式结束 */
+
+  .btn,  /* 普通按钮 */
+  .btn.sm {  /* 小按钮 */
+    min-height: 44px  /* 至少留 44px 高，方便点击 */
+  }  /* 这组共用样式结束 */
+
+  input[type=email],  /* 邮箱框 */
+  input[type=text],  /* 文本框 */
+  input[type=password],  /* 密码框 */
+  input[type=number],  /* 数字框 */
+  input[type=date],  /* 日期框 */
+  select {  /* 下拉框 */
+    font-size: 16px;  /* 字号为 16px */
+    min-height: 44px  /* 至少留 44px 高，方便点击 */
+  }  /* 输入控件的共用样式结束 */
+
+  .version-form {  /* 版本发布表单 */
+    grid-template-columns: 1fr  /* 改成一列，上下排列 */
+  }  /* 版本发布表单的样式结束 */
+
+  .login-wrap {  /* 后台登录页 */
+    padding: 24px 20px  /* 内边距，上下各 24px、左右各 20px */
+  }  /* 后台登录页的样式结束 */
+
+  .login-card {  /* 管理员登录框 */
+    padding: 28px 24px  /* 内边距，上下各 28px、左右各 24px */
+  }  /* 管理员登录框的样式结束 */
+
+  .site-return {  /* 返回官网的链接 */
+    margin: 0 !important  /* 清掉四周的外边距 */
+  }  /* 返回官网的链接样式结束 */
+}  /* 宽度不超过 720px 的样式结束 */
+
+@media(prefers-reduced-motion:reduce) {  /* 用户选择减少动画时 */
+  * {  /* 所有元素 */
+    transition: none !important  /* 关掉过渡动画 */
+  }  /* 所有元素的样式结束 */
+}  /* 用户选择减少动画的样式结束 */
+
+/* 账号设置的凭据表单仅在首次配置或主动修改时展示。 */
+.settings-panel {  /* 账号设置面板 */
+  max-width: 620px;  /* 最宽 620px */
+}  /* 账号设置面板的样式结束 */
+
+.setting-title,  /* 设置项标题栏 */
+.setting-line {  /* 设置项内容 */
+  display: flex;  /* 把里面的内容并排放 */
+  flex-wrap: wrap;  /* 一行放不下时就换行 */
+  gap: 12px;  /* 相邻项之间留 12px */
+  align-items: center;  /* 让同一行的内容上下居中 */
+  justify-content: space-between;  /* 两端对齐，空隙留在中间 */
+}  /* 这组共用样式结束 */
+
+.setting-title h2 {  /* 设置项标题 */
+  margin: 0;  /* 清掉四周的外边距 */
+}  /* 设置项标题的样式结束 */
+
+.setting-line,  /* 设置项内容 */
+.settings-panel form {  /* 设置表单 */
+  margin-top: 18px;  /* 上方留 18px 外边距 */
+  overflow-wrap: anywhere;  /* 长串文字放不下就从中间换行 */
+}  /* 这组共用样式结束 */
+
+.settings-panel input:not([type=hidden]) {  /* 设置里显示的输入框 */
+  display: block;  /* 单独占一行 */
+  width: 100%;  /* 铺满可用宽度 */
+  margin: 6px 0 16px;  /* 外边距，上方 6px、下方 16px */
+}  /* 设置里显示的输入框样式结束 */

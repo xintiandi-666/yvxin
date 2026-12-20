@@ -1,0 +1,71 @@
+{% extends "base.html" %}{# 复用官网的导航和页脚 #}
+{# 界面展示：集中查看工作台截图。 #}
+{% block title %}客户端界面 · Yvxin Agent{% endblock %}{# 标签页标明客户端界面展示 #}
+{% block content %}{# 把下面的内容放进公共布局的主体 #}
+  <div class="download-wrap">{# 让内容宽度与页面其他区域对齐 #}
+    <section class="page-heading">{# 页面开头放栏目名、标题和简介 #}
+      <p class="eyeline">{# 在主标题上方标出栏目 #}
+        <span class="small-rule" aria-hidden="true"></span> 客户端界面{# 标明下面展示客户端截图 #}
+      </p>{# 说明文字结束 #}
+      <h1>{# 页面的主标题 #}
+        工作过程，{# 标题点出展示的是工作过程 #}
+        <br>{# 后面的内容换行显示 #}
+        清楚地摆在眼前。{# 后半句强调操作过程可见 #}
+      </h1>{# 主标题结束 #}
+      <p>以下截图来自 Yvxin Agent 0.3.28，使用示例账号和演示对话。</p>{# 标注截图版本及演示数据来源 #}
+    </section>{# 页面简介结束 #}
+    <section class="gallery-entry">{# 每组截图和说明单独成节 #}
+      <div class="gallery-heading">{# 在截图前放标题和介绍 #}
+        <div>{# 把相邻内容归为一组 #}
+          <span class="eyeline">01 / 工作台</span>{# 第一组展示工作台 #}
+          <h2>围绕一项任务展开对话。</h2>{# 介绍围绕任务展开的会话 #}
+        </div>{# 这一组内容结束 #}
+        <p>左侧管理会话与工作目录，右侧阅读回复、检查工具调用，继续提出修改要求。</p>{# 说明工作台左右两栏各有什么 #}
+      </div>{# 截图介绍结束 #}
+      <figure class="wide-product">{# 给完整界面截图和图注留出宽度 #}
+        <a href="{{ url_for('landing.static', filename='workspace-028.png') }}"{# 点击可打开工作台原图 #}
+           target="_blank"{# 在新标签页或窗口中打开 #}
+           rel="noopener"{# 阻止新页面操作原页面 #}
+           aria-label="查看工作台完整截图（新窗口）">{# 让读屏用户知道会在新窗口看工作台原图 #}
+          <img src="{{ url_for('landing.static', filename='workspace-028.png') }}"{# 加载工作台截图 #}
+               alt="浅色工作台中修复订单金额精度、修改文件与运行测试的示例"{# 用具体任务描述浅色模式截图 #}
+               width="2304"{# 预留原图宽度，避免加载时跳动 #}
+               height="1440"{# 配合宽度保留原始比例 #}
+               fetchpriority="high">{# 让浏览器优先加载这张图 #}
+        </a>{# 链接在这里结束 #}
+        <figcaption>浅色模式 · 点击图片查看原图</figcaption>{# 图下注明主题和原图入口 #}
+      </figure>{# 截图和说明结束 #}
+    </section>{# 这组截图结束 #}
+    <section class="gallery-entry">{# 每组截图和说明单独成节 #}
+      <div class="gallery-heading">{# 在截图前放标题和介绍 #}
+        <div>{# 把相邻内容归为一组 #}
+          <span class="eyeline">02 / 模型选择</span>{# 第二组展示模型选择 #}
+          <h2>为当前任务切换模型。</h2>{# 说明可以为当前任务换模型 #}
+        </div>{# 这一组内容结束 #}
+        <p>点击输入框右下角的模型名称，查看卡密已开通的模型，或配置个人 API Key。</p>{# 指出模型入口位置和可选操作 #}
+      </div>{# 截图介绍结束 #}
+      <figure class="wide-product">{# 给完整界面截图和图注留出宽度 #}
+        <a href="{{ url_for('landing.static', filename='models-028.png') }}"{# 点击可打开模型选择面板的原图 #}
+           target="_blank"{# 在新标签页或窗口中打开 #}
+           rel="noopener"{# 阻止新页面操作原页面 #}
+           aria-label="查看模型选择完整截图（新窗口）">{# 提示原图会在新窗口打开 #}
+          <img src="{{ url_for('landing.static', filename='models-028.png') }}"{# 加载模型选择面板截图 #}
+               alt="深色工作台中的模型选择面板，列出四家厂商的八个模型"{# 说明深色截图中的厂商和模型数量 #}
+               width="2304"{# 预留原图宽度，避免加载时跳动 #}
+               height="1440"{# 配合宽度保留原始比例 #}
+               loading="lazy">{# 接近可视区域时再请求图片 #}
+        </a>{# 链接在这里结束 #}
+        <figcaption>深色模式 · 实际可用模型取决于密钥与授权状态</figcaption>{# 说明实际模型列表受密钥和授权影响 #}
+      </figure>{# 截图和说明结束 #}
+    </section>{# 这组截图结束 #}
+    <section class="site-cta">{# 在页尾放下一步操作入口 #}
+      <div>{# 把相邻内容归为一组 #}
+        <p class="eyeline">准备好了</p>{# 从界面介绍转到下载入口 #}
+        <h2>打开属于你的工作台。</h2>{# 邀请用户打开自己的工作台 #}
+      </div>{# 这一组内容结束 #}
+      <a class="download-button"{# 把下载入口做成醒目的按钮 #}
+         href="{{ url_for('landing.download_page') }}">下载 Windows 版 <span aria-hidden="true">↗</span>{# 前往 Windows 版下载页 #}
+      </a>{# 链接在这里结束 #}
+    </section>{# 下载提示结束 #}
+  </div>{# 这一组内容结束 #}
+{% endblock %}{# 本页内容结束 #}

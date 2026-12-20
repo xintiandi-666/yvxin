@@ -1,0 +1,96 @@
+{% extends "admin_base.html" %}{# 沿用后台的侧栏和顶部布局 #}
+{# 管理员设置：修改管理账号配置。 #}
+{% block title %}账号设置{% endblock %}{# 标签页标明账号设置 #}
+{% block heading %}账号设置{% endblock %}{# 主标题标明账号设置 #}
+{% block sub %}管理验证码发件邮箱和管理员登录信息{% endblock %}{# 说明这里能改发件邮箱和管理员凭据 #}
+{% block content %}{# 把下面的内容放进公共布局的主体 #}
+  {% if ok %}<div class="notice ok">账号信息已更新</div>{% endif %}{# 保存成功后提示账号已更新 #}
+  {% if error %}<div class="notice err">{{ error }}</div>{% endif %}{# 操作失败时展示服务端给出的原因 #}
+  {% if smtp_ok %}<div class="notice ok">QQ 邮箱已验证，验证码将从 {{ smtp_user }} 自动发出。</div>{% endif %}{# 验证成功后标明今后从哪个邮箱发信 #}
+
+  <section class="panel settings-panel" id="sender">{# 让修改链接能直接跳到邮箱设置 #}
+    <div class="setting-title">{# 把设置名称和当前状态放在一起 #}
+      <h2>验证码发送邮箱</h2>{# 标明这里配置的是发件邮箱 #}
+      <span class="badge {{ 'ok' if smtp_user else 'gray' }}">{{ '已绑定' if smtp_user else '未绑定' }}</span>{# 按有没有发件账号显示绑定状态 #}
+    </div>{# 设置标题栏结束 #}
+    {% if smtp_user and editing != 'smtp' %}{# 已经绑定且没在编辑时只展示当前配置 #}
+      <div class="setting-line">{# 把相关入口并排放置 #}
+        <span>{{ smtp_user }}</span>{# 列出当前发件地址 #}
+        <a class="btn ghost sm" href="{{ url_for('admin.settings_page', edit='smtp') }}#sender">修改绑定邮箱</a>{# 打开编辑模式并定位到发件邮箱 #}
+      </div>{# 操作入口结束 #}
+    {% else %}{# 首次绑定或要修改邮箱时展示表单 #}
+      <p class="muted">{# 用较浅的文字显示说明 #}
+        {% if smtp_user %}当前邮箱为 {{ smtp_user }}。新邮箱验证成功后才会替换。{% else %}请在 QQ 邮箱开启 SMTP 服务并生成授权码。{% endif %}{# 换绑时提醒验证生效时机，首次绑定时说明准备工作 #}
+      </p>{# 说明文字结束 #}
+      <form method="post" action="{{ url_for('admin.settings_page') }}" autocomplete="off">{# 提交发件设置，提示浏览器不要自动填充 #}
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">{# 带上防伪令牌，供服务端核对请求 #}
+        <input type="hidden" name="action" value="smtp">{# 告诉后台这次修改的是发件配置 #}
+        <label for="smtp-user">QQ 邮箱地址</label>{# 点击标签即可填写发件地址 #}
+        <input id="smtp-user" type="email" name="smtp_user" required{# 要求填入符合邮箱格式的地址 #}
+               value="{{ smtp_user }}" placeholder="123456@qq.com">{# 回填已有地址，空白时展示格式示例 #}
+        <label for="smtp-password">QQ 邮箱 SMTP 授权码</label>{# 提醒这里要填的是邮箱授权码 #}
+        <input id="smtp-password" type="password" name="smtp_password" required autocomplete="new-password">{# 遮住授权码，防止旁人看到 #}
+        <label for="smtp-admin">当前管理员密码</label>{# 提示换绑前还需验证管理员身份 #}
+        <input id="smtp-admin" type="password" name="current_password" required autocomplete="current-password">{# 要求填写管理员当前密码 #}
+        <button class="btn" type="submit">{{ '验证并保存修改' if smtp_user else '验证并绑定邮箱' }}</button>{# 按首次绑定或修改切换按钮提示 #}
+        {% if smtp_user %}<a class="btn ghost" href="{{ url_for('admin.settings_page') }}">取消</a>{% endif %}{# 修改已绑定的邮箱时可以取消 #}
+      </form>{# 邮箱绑定表单结束 #}
+    {% endif %}{# 发件邮箱的查看和编辑结束 #}
+  </section>{# 发件设置结束 #}
+
+  <div class="panel" style="max-width:620px;">{# 限制设置区宽度，避免输入框过长 #}
+    <h2>管理员账号</h2>{# 下面修改管理员的登录信息 #}
+    {# 表单字段由服务端读取；隐藏的 CSRF 与授权参数需随请求保留。 #}
+    <form method="post" action="{{ url_for('admin.settings_page') }}">{# 把修改交给账号设置接口 #}
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">{# 带上防伪令牌，供服务端核对请求 #}
+
+      <label class="muted" style="font-size:12px;">当前用户名</label>{# 标出当前用户名 #}
+      <input type="text"{# 用普通输入框填写文字 #}
+             name="username"{# 用 username 字段提交用户名 #}
+             value="{{ admin.username }}"{# 预先填入管理员用户名 #}
+             required{# 这一项必须填写 #}
+             style="width:100%;{# 铺满所在区域的宽度 #}
+                    margin:6px 0 14px">{# 上方留 6 像素，下方留 14 像素 #}
+
+      <label class="muted" style="font-size:12px;">当前密码（验证身份）</label>{# 说明旧密码用于核实身份 #}
+      <input type="password"{# 输入密码时遮住字符 #}
+             name="current_password"{# 把旧密码单独交给后台核对 #}
+             required{# 这一项必须填写 #}
+             style="width:100%;{# 铺满所在区域的宽度 #}
+                    margin:6px 0 14px"{# 调整输入框和上下内容的距离 #}
+             autocomplete="current-password">{# 让浏览器识别这是当前密码 #}
+
+      <div class="divider"{# 用细线隔开两组内容 #}
+           style="height:1px;{# 分隔线高一像素 #}
+                  background:var(--line);{# 使用统一的分隔线颜色 #}
+                  margin:18px 0"></div>{# 分隔线上下各空 18 像素 #}
+
+      <label class="muted" style="font-size:12px;">新密码（不修改请留空）</label>{# 提示只改用户名时可以不填 #}
+      <input type="password"{# 输入密码时遮住字符 #}
+             name="new_password"{# 把新密码与原密码分开提交 #}
+             placeholder="至少 8 位"{# 空白时提示密码最低长度 #}
+             style="width:100%;{# 铺满所在区域的宽度 #}
+                    margin:6px 0 14px"{# 调整输入框和上下内容的距离 #}
+             autocomplete="new-password">{# 让密码管理器识别新密码 #}
+
+      <label class="muted" style="font-size:12px;">确认新密码</label>{# 提示再输一遍新密码 #}
+      <input type="password"{# 输入密码时遮住字符 #}
+             name="confirm_password"{# 单独提交第二次输入以便核对 #}
+             style="width:100%;{# 铺满所在区域的宽度 #}
+                    margin:6px 0 18px"{# 在输入框下方给按钮多留一点距离 #}
+             autocomplete="new-password">{# 让密码管理器识别新密码 #}
+
+      <button class="btn" type="submit">保存修改</button>{# 提交账号修改 #}
+    </form>{# 管理员账号表单结束 #}
+  </div>{# 账号设置面板结束 #}
+
+  <div class="panel" style="max-width:620px;">{# 限制设置区宽度，避免输入框过长 #}
+    <h2>忘记密码怎么办</h2>{# 提供找回管理员访问权限的办法 #}
+    <p class="muted" style="font-size:13px;line-height:1.8;">{# 增大行距，让命令和说明容易分辨 #}
+      在服务器本机执行：{# 提醒在服务器上运行下面的命令 #}
+      <code class="mono">cd server-api &amp;&amp; python setup_secrets.py --set-admin</code>{# 给出切换目录并重设管理员的命令 #}
+      <br>{# 后面的内容换行显示 #}
+      该命令同时更新加密机密与数据库中的管理员密码。{# 说明这条命令同步更新的两处数据 #}
+    </p>{# 说明文字结束 #}
+  </div>{# 账号设置面板结束 #}
+{% endblock %}{# 本页内容结束 #}

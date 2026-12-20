@@ -1,0 +1,31 @@
+# 编辑器与格式化工具使用相同的缩进和编码，避免保存后又挤成一行。
+# 编辑器读到这里就不用再查上层目录
+root = true
+
+# 下面的设置默认对所有文件生效
+[*]
+# 中文和代码统一用 UTF-8 保存
+charset = utf-8
+# 每行末尾用 LF 换行
+end_of_line = lf
+# 保存时给最后一行补上换行符
+insert_final_newline = true
+# 缩进用空格
+indent_style = space
+# 通常会去掉行尾多余的空格
+trim_trailing_whitespace = true
+
+# 下面只管 Python 文件
+[*.py]
+# 每级缩进用四个空格
+indent_size = 4
+
+# 网页、样式、脚本和 JSON 共用一套缩进
+[*.{html,css,js,json}]
+# 每级缩进用两个空格
+indent_size = 2
+
+# 给 Markdown 文档单独设一条例外
+[*.md]
+# 保留行末空格，避免原有的手动换行失效
+trim_trailing_whitespace = false

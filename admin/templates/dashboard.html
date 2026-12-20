@@ -1,0 +1,95 @@
+{% extends "admin_base.html" %}{# 沿用后台的侧栏和顶部布局 #}
+{# 后台总览：展示账号、卡密和服务统计。 #}
+{% block title %}总览{% endblock %}{# 标签页标明总览 #}
+{% block heading %}总览{% endblock %}{# 页内标题标明总览 #}
+{% block sub %}数据实时来自 MySQL{% endblock %}{# 注明统计数据来源 #}
+{% block content %}{# 把下面的内容放进公共布局的主体 #}
+  <div class="stats">{# 把各项统计集中展示 #}
+    <div class="stat">{# 一张卡片显示一个统计数字 #}
+      <div class="label">注册账号</div>{# 统计全部注册账号 #}
+      <div class="value">{{ stats.total or 0 }}</div>{# 总账号数为空时按零显示 #}
+    </div>{# 这项统计结束 #}
+    <div class="stat">{# 一张卡片显示一个统计数字 #}
+      <div class="label">正常账号</div>{# 统计仍可正常使用的账号 #}
+      <div class="value ok">{{ stats.active or 0 }}</div>{# 正常账号数为空时按零显示 #}
+    </div>{# 这项统计结束 #}
+    <div class="stat">{# 一张卡片显示一个统计数字 #}
+      <div class="label">封禁中</div>{# 统计正被封禁的账号 #}
+      <div class="value danger">{{ stats.banned or 0 }}</div>{# 突出显示封禁数，缺失时按零显示 #}
+    </div>{# 这项统计结束 #}
+    <div class="stat">{# 一张卡片显示一个统计数字 #}
+      <div class="label">未使用卡密</div>{# 统计尚未兑换的卡 #}
+      <div class="value">{{ cards.unused or 0 }}</div>{# 未兑换数为空时按零显示 #}
+    </div>{# 这项统计结束 #}
+    <div class="stat">{# 一张卡片显示一个统计数字 #}
+      <div class="label">已使用卡密</div>{# 统计已兑换的卡 #}
+      <div class="value">{{ cards.used or 0 }}</div>{# 已兑换数为空时按零显示 #}
+    </div>{# 这项统计结束 #}
+  </div>{# 统计区结束 #}
+
+  <div class="panel">{# 用面板把相关内容放在一起 #}
+    <h2>最近封禁记录</h2>{# 下面列出近期封禁 #}
+    <table>{# 把查询结果排成表格 #}
+      <thead>{# 先列出各列的含义 #}
+        <tr>{# 把列名排在同一行 #}
+          <th>账号</th>{# 涉及的账号 #}
+          <th>类型</th>{# 记录所属类别 #}
+          <th>原因</th>{# 封禁理由 #}
+          <th>开始</th>{# 记录起始时间 #}
+          <th>结束</th>{# 记录截止时间 #}
+          <th>操作人</th>{# 发起操作的人 #}
+        </tr>{# 列名排到这里 #}
+      </thead>{# 列名结束 #}
+      <tbody>{# 下面逐行列出查询结果 #}
+        {% for b in bans %}{# 逐行列出最近的封禁 #}
+          <tr>{# 下面是这条记录的各项数据 #}
+            <td>{{ b.email }}</td>{# 用邮箱标识被封禁的账号 #}
+            <td>{# 把相关信息放进同一格 #}
+              <span class="badge {{ 'bad' if b.ban_type=='multi_device' else 'warn' }}">{{ {'multi_device':'多设备','manual':'手动','other':'其他'}[b.ban_type] }}</span>{# 把封禁类型转成中文，多设备违规单独标色 #}
+            </td>{# 本格结束 #}
+            <td class="wrap">{{ b.reason }}</td>{# 长理由允许换行 #}
+            <td class="muted">{{ b.start_at.strftime('%m-%d %H:%M') }}</td>{# 按月日和时分显示封禁起点 #}
+            <td class="muted">{{ b.end_at.strftime('%Y-%m-%d %H:%M') }}</td>{# 封禁截止时间精确到分钟 #}
+            <td class="muted">{{ b.operator }}</td>{# 显示执行封禁的人 #}
+          </tr>{# 本行结束 #}
+        {% else %}{# 暂时没有封禁记录 #}
+          <tr>{# 用一整行说明没有记录 #}
+            <td colspan="6" class="muted">暂无记录</td>{# 没查到记录时合并六列提示 #}
+          </tr>{# 本行结束 #}
+        {% endfor %}{# 列表结束 #}
+      </tbody>{# 表格数据结束 #}
+    </table>{# 结果表结束 #}
+  </div>{# 面板结束 #}
+
+  <div class="panel">{# 用面板把相关内容放在一起 #}
+    <h2>最近事件</h2>{# 下面列出近期事件 #}
+    <table>{# 把查询结果排成表格 #}
+      <thead>{# 先列出各列的含义 #}
+        <tr>{# 把列名排在同一行 #}
+          <th>时间</th>{# 记录时间 #}
+          <th>账号 ID</th>{# 关联的账号编号 #}
+          <th>事件</th>{# 发生了什么 #}
+          <th>详情</th>{# 事件的补充信息 #}
+          <th>IP</th>{# 请求来源地址 #}
+        </tr>{# 列名排到这里 #}
+      </thead>{# 列名结束 #}
+      <tbody>{# 下面逐行列出查询结果 #}
+        {% for e in events %}{# 一行对应一次事件 #}
+          <tr>{# 下面是这条记录的各项数据 #}
+            <td class="muted">{{ e.created_at.strftime('%m-%d %H:%M:%S') }}</td>{# 事件时间精确到秒 #}
+            <td>{{ e.account_id or '—' }}</td>{# 找不到关联账号就留横线 #}
+            <td>{# 把相关信息放进同一格 #}
+              <span class="badge gray">{{ e.event }}</span>{# 用小标签标出事件名 #}
+            </td>{# 本格结束 #}
+            <td class="wrap mono">{{ e.detail or '' }}</td>{# 详情可换行，缺失时留空 #}
+            <td class="muted mono">{{ e.ip or '' }}</td>{# 显示来源地址，缺失时留空 #}
+          </tr>{# 本行结束 #}
+        {% else %}{# 暂时没有账号事件 #}
+          <tr>{# 用一整行说明没有记录 #}
+            <td colspan="5" class="muted">暂无事件</td>{# 没有事件时合并五列提示 #}
+          </tr>{# 本行结束 #}
+        {% endfor %}{# 列表结束 #}
+      </tbody>{# 表格数据结束 #}
+    </table>{# 结果表结束 #}
+  </div>{# 面板结束 #}
+{% endblock %}{# 本页内容结束 #}

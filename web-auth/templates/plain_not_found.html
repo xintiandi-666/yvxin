@@ -1,0 +1,15 @@
+<!DOCTYPE html>{# 让浏览器按 HTML5 解析 #}
+<html lang="en">{# 告诉浏览器错误页使用英语 #}
+  <head>{# 下面放页面信息和要加载的资源 #}
+    <meta charset="utf-8">{# 按 UTF-8 解读页面 #}
+    <meta name="viewport" content="width=device-width, initial-scale=1">{# 手机上按设备宽度显示，初始不缩放 #}
+    <title>404 Not Found</title>{# 标签页标明找不到页面 #}
+    <style>{# 下面的样式只在本页使用 #}
+      body { font-family: Arial, sans-serif; color: #000; background: #fff; }{# 用黑字白底显示简洁的错误页 #}
+    </style>{# 本页样式结束 #}
+  </head>{# 页面信息设置完毕 #}
+  <body>{# 下面是用户能看到的页面内容 #}
+    <h1>Not Found</h1>{# 用标题说明页面不存在 #}
+    <p>The requested URL {{ path }} was not found on this server.</p>{# 给出找不到的具体网址路径 #}
+  </body>{# 页面主体结束 #}
+</html>{# 整页结束 #}

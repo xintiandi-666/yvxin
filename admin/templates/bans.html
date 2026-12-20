@@ -1,0 +1,48 @@
+{% extends "admin_base.html" %}{# 沿用后台的侧栏和顶部布局 #}
+{# 封禁记录：查看账号违规与处理记录。 #}
+{% block title %}封禁记录{% endblock %}{# 标签页标明是封禁记录 #}
+{% block heading %}封禁记录{% endblock %}{# 主标题标明是封禁记录 #}
+{% block sub %}最新的 {{ records|length }} 条{% endblock %}{# 显示这次列出的最新记录数 #}
+{% block content %}{# 把下面的内容放进公共布局的主体 #}
+  <div class="panel">{# 用面板把相关内容放在一起 #}
+    <table>{# 把查询结果排成表格 #}
+      <thead>{# 先列出各列的含义 #}
+        <tr>{# 把列名排在同一行 #}
+          <th>ID</th>{# 记录编号 #}
+          <th>账号</th>{# 涉及的账号 #}
+          <th>违规次数</th>{# 第几次违规 #}
+          <th>类型</th>{# 记录所属类别 #}
+          <th>原因 / 说明</th>{# 封禁理由和补充说明 #}
+          <th>开始</th>{# 封禁开始时间 #}
+          <th>结束</th>{# 预计解封时间 #}
+          <th>操作人</th>{# 发起操作的人 #}
+        </tr>{# 列名排到这里 #}
+      </thead>{# 列名结束 #}
+      <tbody>{# 下面逐行列出查询结果 #}
+        {% for b in records %}{# 每条封禁记录占一行 #}
+          <tr>{# 下面是这条记录的各项数据 #}
+            <td class="muted">{{ b.id }}</td>{# 列出封禁记录编号 #}
+            <td>{{ b.email }}</td>{# 用邮箱标识被封禁的账号 #}
+            <td>{{ b.violation_no }}</td>{# 显示这是该账号第几次违规 #}
+            <td>{# 把相关信息放进同一格 #}
+              <span class="badge {{ 'bad' if b.ban_type=='multi_device' else 'warn' }}">{{ {'multi_device':'多设备','manual':'手动','other':'其他'}[b.ban_type] }}</span>{# 把封禁类型转成中文，多设备违规单独标色 #}
+            </td>{# 本格结束 #}
+            <td class="wrap">{# 长文本在单元格内自动换行 #}
+              {{ b.reason }}{# 给出封禁理由 #}
+              {% if b.note %}<div class="muted"{# 有补充说明才往下显示 #}
+                                  style="font-size:11.5px;{# 把补充文字缩小一些 #}
+                                         margin-top:3px">{{ b.note }}</div>{% endif %}{# 在理由下方留一点空隙再写备注 #}
+            </td>{# 本格结束 #}
+            <td class="muted">{{ b.start_at.strftime('%Y-%m-%d %H:%M') }}</td>{# 封禁开始时间精确到分钟 #}
+            <td class="muted">{{ b.end_at.strftime('%Y-%m-%d %H:%M') }}</td>{# 封禁截止时间精确到分钟 #}
+            <td class="muted">{{ b.operator }}</td>{# 显示执行封禁的人 #}
+          </tr>{# 本行结束 #}
+        {% else %}{# 还没有封禁记录 #}
+          <tr>{# 用一整行说明没有记录 #}
+            <td colspan="8" class="muted">暂无记录</td>{# 八列合成一行提示暂无数据 #}
+          </tr>{# 本行结束 #}
+        {% endfor %}{# 列表结束 #}
+      </tbody>{# 表格数据结束 #}
+    </table>{# 结果表结束 #}
+  </div>{# 面板结束 #}
+{% endblock %}{# 本页内容结束 #}

@@ -1,0 +1,14 @@
+# 提供网站页面和客户端接口
+flask==3.1.2
+# 限制登录、注册等接口的访问次数
+flask-limiter==3.10.1
+# 单独统计每个账号的兑换和聊天次数
+limits==5.8.0
+# 让 Python 连接 MySQL 数据库
+mysql-connector-python==9.4.0
+# 由服务端代为请求模型厂商的接口
+requests==2.32.4
+# 保存密码哈希并核对登录密码
+bcrypt==4.3.0
+# 给响应和登录令牌签名
+cryptography==48.0.0

@@ -1,0 +1,132 @@
+{% extends "admin_base.html" %}{# 沿用后台的侧栏和顶部布局 #}
+{# 账号管理：查询账号及封禁、解绑、重置等操作。 #}
+{% block title %}账号管理{% endblock %}{# 浏览器标签页写“账号管理” #}
+{% block heading %}账号管理{% endblock %}{# 页面顶部也标明当前是账号管理 #}
+{% block sub %}显示 {{ accounts|length }} 条结果，最多显示最近 200 条{% endblock %}{# 列出本次命中数和显示上限 #}
+{% block content %}{# 把下面的内容放进公共布局的主体 #}
+  <div class="panel">{# 用面板把相关内容放在一起 #}
+    {# 表单字段由服务端读取；隐藏的 CSRF 与授权参数需随请求保留。 #}
+    <form class="search" method="get" action="{{ url_for('admin.accounts') }}">{# 把查询条件放在网址里，方便刷新后继续查看 #}
+      <input type="text" name="q" value="{{ keyword }}" placeholder="按邮箱或昵称搜索">{# 按邮箱或昵称查找，保留上次输入 #}
+      <button class="btn ghost" type="submit">搜索</button>{# 按当前条件查询 #}
+      {% if keyword %}<a class="btn ghost" href="{{ url_for('admin.accounts') }}">清除</a>{% endif %}{# 有搜索词才显示清除入口 #}
+    </form>{# 账号查询结束 #}
+
+    <table>{# 把查询结果排成表格 #}
+      <thead>{# 先列出各列的含义 #}
+        <tr>{# 把列名排在同一行 #}
+          <th>ID</th>{# 记录编号 #}
+          <th>邮箱</th>{# 账号邮箱 #}
+          <th>状态</th>{# 当前状态 #}
+          <th>违规</th>{# 累计违规次数 #}
+          <th>绑定设备</th>{# 当前绑定的设备 #}
+          <th>最近登录</th>{# 上次登录时间 #}
+          <th style="min-width:330px;">操作</th>{# 给多个操作按钮留出足够宽度 #}
+        </tr>{# 列名排到这里 #}
+      </thead>{# 列名结束 #}
+      <tbody>{# 下面逐行列出查询结果 #}
+        {% for a in accounts %}{# 每个账号占一行 #}
+          <tr>{# 下面是这条记录的各项数据 #}
+            <td class="muted">{{ a.id }}</td>{# 用较浅的颜色显示账号编号 #}
+            <td>{# 把邮箱和昵称放在同一格 #}
+              {{ a.email }}{# 列出登录邮箱 #}
+              {% if a.username %}<div class="muted"{# 填过昵称才在邮箱下方另起一行 #}
+                                      style="font-size:11.5px">{{ a.username }}</div>{% endif %}{# 昵称用小字显示 #}
+            </td>{# 本格结束 #}
+            <td>{# 这一格展示账号状态 #}
+              {% if a.status == "banned" %}{# 先看账号是否处于封禁期 #}
+                <span class="badge bad">封禁</span>{# 用醒目的颜色标明封禁 #}
+                <div class="muted"{# 用浅色补充说明 #}
+                     style="font-size:11px;{# 说明文字缩小到 11 像素 #}
+                            margin-top:3px">至 {{ a.ban_until.strftime('%m-%d %H:%M') if a.ban_until else '—' }}</div>{# 封禁截止时间只写月日和时分，缺失时留横线 #}
+                {% if a.ban_reason %}<div class="muted"{# 有封禁理由才另起一行 #}
+                                          style="font-size:11px">{{ a.ban_reason }}</div>{% endif %}{# 在截止时间下方写明原因 #}
+              {% elif a.status == "active" %}{# 再看账号能否正常使用 #}
+                <span class="badge ok">正常</span>{# 标明账号可用 #}
+              {% else %}{# 处理其他账号状态 #}
+                <span class="badge gray">停用</span>{# 其他状态按停用显示 #}
+              {% endif %}{# 封禁判断结束 #}
+            </td>{# 本格结束 #}
+            <td>{{ a.violation_count }}</td>{# 列出该账号累计违规多少次 #}
+            <td class="mono muted">{# 用等宽字显示，方便核对编号 #}
+              {% if a.active_device_id %}{# 有绑定设备才继续 #}
+                {{ a.active_device_name or '设备' }}{# 设备名为空时用“设备”代替 #}
+                <br>{# 后面的内容换行显示 #}
+                {{ a.active_device_id[:10] }}…{# 设备编号只露出前十位 #}
+        {% else %}—{% endif %}{# 未绑定设备时用横线占位 #}
+          </td>{# 本格结束 #}
+          <td class="muted"{# 淡化时间信息 #}
+              style="font-size:12px">{{ a.last_login_at.strftime('%m-%d %H:%M') if a.last_login_at else '—' }}</td>{# 上次登录只写月日和时分，从未登录则显示横线 #}
+          <td>{# 集中放置这个账号的操作按钮 #}
+            <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">{# 按钮并排放，空间不够就换行 #}
+              {% if a.status == "banned" %}{# 先看账号是否处于封禁期 #}
+                {# 表单字段由服务端读取；隐藏的 CSRF 与授权参数需随请求保留。 #}
+                <form class="inline"{# 让操作表单能和其他按钮并排 #}
+                      method="post"{# 通过 POST 提交表单 #}
+                      action="{{ url_for('admin.unban', account_id=a.id) }}">{# 把解封请求发给当前账号对应的接口 #}
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">{# 带上防伪令牌，供服务端核对请求 #}
+                  <input type="hidden" name="q" value="{{ keyword }}">{# 操作后保留原来的搜索词 #}
+                  <button class="btn sm ok" type="submit">解封</button>{# 提交解封请求 #}
+                </form>{# 表单结束 #}
+              {% else %}{# 未封禁时提供封禁操作 #}
+                {# 表单字段由服务端读取；隐藏的 CSRF 与授权参数需随请求保留。 #}
+                <form class="inline"{# 让操作表单能和其他按钮并排 #}
+                      method="post"{# 通过 POST 提交表单 #}
+                      action="{{ url_for('admin.ban_account', account_id=a.id) }}">{# 按账号编号提交封禁请求 #}
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">{# 带上防伪令牌，供服务端核对请求 #}
+                  <input type="hidden" name="q" value="{{ keyword }}">{# 操作后保留原来的搜索词 #}
+                  <input type="number" name="days" value="1" min="1" max="365" title="封禁天数">{# 默认封禁一天，最多可填 365 天 #}
+                  <input type="text" name="reason" placeholder="封禁原因" style="width:110px;">{# 留出填写封禁理由的位置 #}
+                  <button class="btn sm danger"{# 用警示色标出有风险的操作 #}
+                          type="submit"{# 点击后提交所在表单 #}
+                          data-confirm="确认封禁该账号？">封禁</button>{# 封禁前先弹窗确认 #}
+                </form>{# 表单结束 #}
+              {% endif %}{# 封禁判断结束 #}
+              {% if a.active_device_id %}{# 有绑定设备才继续 #}
+                {# 表单字段由服务端读取；隐藏的 CSRF 与授权参数需随请求保留。 #}
+                <form class="inline"{# 让操作表单能和其他按钮并排 #}
+                      method="post"{# 通过 POST 提交表单 #}
+                      action="{{ url_for('admin.unbind', account_id=a.id) }}">{# 指定要解绑设备的账号 #}
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">{# 带上防伪令牌，供服务端核对请求 #}
+                  <input type="hidden" name="q" value="{{ keyword }}">{# 操作后保留原来的搜索词 #}
+                  <button class="btn sm ghost"{# 用小号按钮放置次要操作 #}
+                          type="submit"{# 点击后提交所在表单 #}
+                          data-confirm="解绑设备会同时吊销该账号所有登录，确认？">解绑设备</button>{# 提醒管理员解绑也会让所有登录失效 #}
+                </form>{# 表单结束 #}
+              {% endif %}{# 设备信息判断结束 #}
+              {# 表单字段由服务端读取；隐藏的 CSRF 与授权参数需随请求保留。 #}
+              <form class="inline"{# 让操作表单能和其他按钮并排 #}
+                    method="post"{# 通过 POST 提交表单 #}
+                    action="{{ url_for('admin.reset_password', account_id=a.id) }}">{# 按账号编号提交新密码 #}
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">{# 带上防伪令牌，供服务端核对请求 #}
+                <input type="hidden" name="q" value="{{ keyword }}">{# 操作后保留原来的搜索词 #}
+                <input type="password"{# 输入密码时遮住字符 #}
+                       name="password"{# 按 password 字段提交密码 #}
+                       placeholder="新密码（≥8位）"{# 提示新密码的最低长度 #}
+                       style="width:130px"{# 给密码框留出 130 像素 #}
+                       minlength="8"{# 密码至少要填 8 个字符 #}
+                       required>{# 填好这一项才能提交 #}
+                <button class="btn sm ghost" type="submit">改密</button>{# 提交新密码 #}
+              </form>{# 表单结束 #}
+              {# 表单字段由服务端读取；隐藏的 CSRF 与授权参数需随请求保留。 #}
+              <form class="inline"{# 让操作表单能和其他按钮并排 #}
+                    method="post"{# 通过 POST 提交表单 #}
+                    action="{{ url_for('admin.delete_account', account_id=a.id) }}">{# 指定要永久删除的账号 #}
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">{# 带上防伪令牌，供服务端核对请求 #}
+                <button class="btn sm danger"{# 用警示色标出有风险的操作 #}
+                        type="submit"{# 点击后提交所在表单 #}
+                        data-email="{{ a.email }}"{# 把账号邮箱交给确认弹窗 #}
+                        data-confirm="彻底删除 {email}？账号、授权、设备、会话、验证码和使用记录将永久删除，管理员审计将匿名化。已用卡密不可再次兑换。此操作无法撤销。">彻底删除</button>{# 列清删除范围，提醒管理员无法恢复 #}
+              </form>{# 表单结束 #}
+            </div>{# 账号操作区结束 #}
+          </td>{# 本格结束 #}
+          </tr>{# 本行结束 #}
+        {% else %}{# 没找到账号时显示空表提示 #}
+          <tr>{# 用一整行说明没有记录 #}
+            <td colspan="7" class="muted">没有匹配的账号</td>{# 没有命中时用整行提示 #}
+          </tr>{# 本行结束 #}
+        {% endfor %}{# 列表结束 #}
+      </tbody>{# 表格数据结束 #}
+    </table>{# 结果表结束 #}
+  </div>{# 面板结束 #}
+{% endblock %}{# 本页内容结束 #}

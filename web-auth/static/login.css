@@ -1,0 +1,330 @@
+/* 登录页专属布局与移动端适配。修改共享选择器时需检查所有引用页面。 */
+/* Login has three distinct regions: navigation, account access, and support. */
+body.login-page {  /* 登录页 */
+  min-height: 100vh;  /* 至少占满一屏 */
+  min-height: 100svh;  /* 按浏览器工具栏展开时的可见高度铺满一屏 */
+  height: auto;  /* 让内容撑起高度 */
+  padding: 0 40px;  /* 内边距，左右各 40px */
+  background: #f5f6f2;  /* 背景用浅灰色 */
+}  /* 登录页的样式结束 */
+
+.login-page .auth-topbar {  /* 登录页顶栏 */
+  width: 100%;  /* 铺满可用宽度 */
+  max-width: 1160px;  /* 最宽 1160px */
+  min-height: 88px;  /* 高度至少 88px */
+  padding: 16px 0;  /* 内边距，上下各 16px */
+  margin: 0;  /* 清掉四周的外边距 */
+  border: 0;  /* 去掉边框 */
+}  /* 登录页顶栏的样式结束 */
+
+.login-page .auth-topbar nav {  /* 顶栏导航 */
+  gap: 28px;  /* 相邻项之间留 28px */
+}  /* 顶栏导航的样式结束 */
+
+.login-page .auth-topbar nav a:hover {  /* 鼠标指向导航链接时 */
+  color: var(--primary);  /* 文字用主题色 */
+}  /* 鼠标指向导航链接时的样式结束 */
+
+.login-layout {  /* 登录介绍和表单 */
+  display: grid;  /* 按网格排布内容 */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 440px);  /* 右边表单最多 440px，剩下的空间给左边介绍 */
+  align-items: center;  /* 让同一行的内容上下居中 */
+  gap: clamp(48px, 8vw, 120px);  /* 两列间距随窗口变化，最少 48px，最多 120px */
+  width: 100%;  /* 铺满可用宽度 */
+  max-width: 1040px;  /* 最宽 1040px */
+  flex: 1 0 auto;  /* 填满剩余空间，内容多时保留原有高度 */
+  padding: 64px 0 72px;  /* 内边距，上方 64px、下方 72px */
+}  /* 登录介绍和表单的样式结束 */
+
+.login-intro {  /* 登录介绍 */
+  padding-bottom: 52px;  /* 下方留 52px 内边距 */
+}  /* 登录介绍的样式结束 */
+
+.login-eyebrow {  /* 主标题上方的账号标记 */
+  margin: 0 0 24px;  /* 外边距，下方 24px */
+  font-size: 13px;  /* 字号为 13px */
+  font-weight: 500;  /* 使用中等字重 */
+  letter-spacing: .06em;  /* 字距放宽 .06em */
+  color: var(--primary);  /* 文字用主题色 */
+}  /* 主标题上方的账号标记样式结束 */
+
+.login-intro h1 {  /* 登录页主标题 */
+  margin: 0;  /* 清掉四周的外边距 */
+  font-size: clamp(32px, 3.4vw, 44px);  /* 字号跟着窗口宽度在 32px 到 44px 之间变化 */
+  line-height: 1.35;  /* 行高取字号的 1.35 倍 */
+  font-weight: 600;  /* 用半粗体突出文字 */
+  letter-spacing: -.04em;  /* 字距收紧 .04em */
+}  /* 登录页主标题的样式结束 */
+
+.login-description {  /* 标题下的说明 */
+  margin: 20px 0 0;  /* 外边距，上方 20px */
+  font-size: 16px;  /* 字号为 16px */
+  line-height: 1.9;  /* 行高取字号的 1.9 倍 */
+  color: var(--muted);  /* 文字用灰绿色 */
+}  /* 标题下的说明样式结束 */
+
+.login-context {  /* 登录用途提示 */
+  display: flex;  /* 把里面的内容并排放 */
+  align-items: flex-start;  /* 让各项顶部对齐 */
+  gap: 14px;  /* 相邻项之间留 14px */
+  max-width: 330px;  /* 最宽 330px */
+  margin-top: 56px;  /* 上方留 56px 外边距 */
+}  /* 登录用途提示的样式结束 */
+
+.context-mark {  /* 提示旁的小圆点 */
+  width: 8px;  /* 宽 8px */
+  height: 8px;  /* 高 8px */
+  margin-top: 8px;  /* 上方留 8px 外边距 */
+  flex-shrink: 0;  /* 空间不足时也不压缩这一项 */
+  border-radius: 50%;  /* 把正方形变成圆形 */
+  background: var(--primary);  /* 背景用主题色 */
+}  /* 提示旁的小圆点样式结束 */
+
+.context-title {  /* 提示标题 */
+  margin: 0;  /* 清掉四周的外边距 */
+  font-size: 14px;  /* 字号为 14px */
+  line-height: 1.7;  /* 行高取字号的 1.7 倍 */
+  font-weight: 500;  /* 使用中等字重 */
+}  /* 提示标题的样式结束 */
+
+.context-description {  /* 提示正文 */
+  margin: 8px 0 0;  /* 外边距，上方 8px */
+  font-size: 13px;  /* 字号为 13px */
+  line-height: 1.9;  /* 行高取字号的 1.9 倍 */
+  color: var(--muted);  /* 文字用灰绿色 */
+}  /* 提示正文的样式结束 */
+
+.login-form-column {  /* 放登录表单的这一列 */
+  min-width: 0;  /* 空间不够时允许这一块缩窄 */
+}  /* 放登录表单的这一列样式结束 */
+
+.login-page .login-card {  /* 登录卡片 */
+  max-width: none;  /* 取消最大宽度限制 */
+  padding: 36px 36px 24px;  /* 内边距，上方 36px、左右各 36px、下方 24px */
+  border: 1px solid #e1e5de;  /* 四周加一圈细边框 */
+  border-radius: 12px;  /* 圆角半径为 12px */
+  box-shadow: 0 8px 32px rgba(32, 39, 36, .035);  /* 在下方加一层淡淡的阴影 */
+}  /* 登录卡片的样式结束 */
+
+.login-heading {  /* 登录表单标题区 */
+  margin-bottom: 32px;  /* 下方留 32px 外边距 */
+}  /* 登录表单标题区的样式结束 */
+
+.login-heading h2 {  /* 当前登录方式的标题 */
+  font-size: 24px;  /* 字号为 24px */
+  line-height: 1.4;  /* 行高取字号的 1.4 倍 */
+  font-weight: 600;  /* 用半粗体突出文字 */
+  margin: 0 0 10px;  /* 外边距，下方 10px */
+}  /* 当前登录方式的标题样式结束 */
+
+.login-heading .sub {  /* 验证码说明 */
+  margin: 0;  /* 清掉四周的外边距 */
+  font-size: 14px;  /* 字号为 14px */
+  line-height: 1.8;  /* 行高取字号的 1.8 倍 */
+}  /* 验证码说明的样式结束 */
+
+.login-card label {  /* 输入框标签 */
+  margin: 24px 0 10px;  /* 外边距，上方 24px、下方 10px */
+  font-size: 14px;  /* 字号为 14px */
+}  /* 输入框标签的样式结束 */
+
+.login-card form>label:first-of-type {  /* 表单中第一个标签 */
+  margin-top: 0;  /* 去掉上侧外边距 */
+}  /* 表单中第一个标签的样式结束 */
+
+.login-card input[type=email],  /* 登录邮箱框 */
+.login-card input[type=password],  /* 登录密码框 */
+.login-card input[type=text] {  /* 验证码和答案输入框 */
+  min-width: 0;  /* 空间不够时允许这一块缩窄 */
+  height: 48px;  /* 高 48px */
+  border-radius: 6px;  /* 圆角半径为 6px */
+  background: #fdfefc;  /* 背景用米白色 */
+  border-color: #a4afa7;  /* 边框用灰绿色 */
+}  /* 输入控件的共用样式结束 */
+
+.login-card input::placeholder {  /* 输入框内的占位提示 */
+  color: #737c76;  /* 文字用灰绿色 */
+}  /* 输入框内的占位提示样式结束 */
+
+.login-card input:focus {  /* 输入框获得焦点时 */
+  border-color: var(--primary);  /* 边框用主题色 */
+  background: #fff;  /* 背景用白色 */
+}  /* 输入框获得焦点时的样式结束 */
+
+.login-card .btn {  /* 登录表单按钮 */
+  margin-top: 32px;  /* 上方留 32px 外边距 */
+  border-radius: 6px;  /* 圆角半径为 6px */
+  font-size: 15px;  /* 字号为 15px */
+  font-weight: 600;  /* 用半粗体突出文字 */
+}  /* 登录表单按钮的样式结束 */
+
+.login-card .resend-code {  /* 重发验证码按钮 */
+  margin-top: 12px;  /* 上方留 12px 外边距 */
+  font-weight: 400;  /* 用常规字重 */
+}  /* 重发验证码按钮的样式结束 */
+
+.login-alternative {  /* 切换登录方式的区域 */
+  display: flex;  /* 把里面的内容并排放 */
+  justify-content: center;  /* 左右居中 */
+  margin: 24px 0 0;  /* 外边距，上方 24px */
+  padding-top: 16px;  /* 上方留 16px 内边距 */
+  border-top: 1px solid #e7eae4;  /* 在上方加一条分隔线 */
+}  /* 切换登录方式的区域样式结束 */
+
+.login-alternative a,  /* 切换登录方式的链接 */
+.login-register a,  /* 注册链接 */
+.login-footer a {  /* 页脚链接 */
+  display: inline-flex;  /* 跟文字排在一行，内部元素并排放 */
+  align-items: center;  /* 让同一行的内容上下居中 */
+  justify-content: center;  /* 左右居中 */
+  min-height: 44px;  /* 至少留 44px 高，方便点击 */
+  color: var(--primary);  /* 文字用主题色 */
+  text-decoration: none;  /* 去掉下划线 */
+  font-size: 14px;  /* 字号为 14px */
+}  /* 这组共用样式结束 */
+
+.login-alternative a:hover,  /* 鼠标指向登录方式时 */
+.login-register a:hover,  /* 鼠标指向注册链接时 */
+.login-footer a:hover {  /* 鼠标指向页脚链接时 */
+  text-decoration: underline;  /* 给链接加下划线 */
+  text-underline-offset: 4px;  /* 下划线离文字 4px */
+}  /* 这组共用样式结束 */
+
+.login-register {  /* 注册提示 */
+  display: flex;  /* 把里面的内容并排放 */
+  align-items: center;  /* 让同一行的内容上下居中 */
+  justify-content: center;  /* 左右居中 */
+  flex-wrap: wrap;  /* 一行放不下时就换行 */
+  gap: 4px 12px;  /* 行间隔 4px，列间隔 12px */
+  margin: 20px 0 0;  /* 外边距，上方 20px */
+  color: var(--muted);  /* 文字用灰绿色 */
+  font-size: 14px;  /* 字号为 14px */
+}  /* 注册提示的样式结束 */
+
+.login-register a {  /* 注册链接 */
+  font-weight: 600;  /* 用半粗体突出文字 */
+}  /* 注册链接的样式结束 */
+
+.login-footer {  /* 登录页页脚 */
+  width: 100%;  /* 铺满可用宽度 */
+  max-width: 1160px;  /* 最宽 1160px */
+  display: flex;  /* 把里面的内容并排放 */
+  justify-content: space-between;  /* 两端对齐，空隙留在中间 */
+  align-items: center;  /* 让同一行的内容上下居中 */
+  flex-wrap: wrap;  /* 一行放不下时就换行 */
+  gap: 8px 24px;  /* 行间隔 8px，列间隔 24px */
+  padding: 20px 0 24px;  /* 内边距，上方 20px、下方 24px */
+  border-top: 1px solid #e1e5de;  /* 在上方加一条分隔线 */
+  color: var(--muted);  /* 文字用灰绿色 */
+  font-size: 12px;  /* 字号为 12px */
+}  /* 登录页页脚的样式结束 */
+
+.login-footer p {  /* 页脚里的说明 */
+  margin: 0;  /* 清掉四周的外边距 */
+  line-height: 1.8;  /* 行高取字号的 1.8 倍 */
+}  /* 页脚里的说明样式结束 */
+
+.login-footer a {  /* 页脚链接 */
+  margin-left: 8px;  /* 左侧留 8px 外边距 */
+  font-size: 12px;  /* 字号为 12px */
+}  /* 页脚链接的样式结束 */
+
+.login-captcha {  /* 安全验证一栏 */
+  display: flex;  /* 把里面的内容并排放 */
+  align-items: center;  /* 让同一行的内容上下居中 */
+  gap: 12px;  /* 相邻项之间留 12px */
+}  /* 安全验证一栏的样式结束 */
+
+.login-captcha span {  /* 安全验证题目 */
+  flex-shrink: 0;  /* 空间不足时也不压缩这一项 */
+  padding: 12px;  /* 四周留 12px 内边距 */
+  border-radius: 6px;  /* 圆角半径为 6px */
+  background: var(--primary-soft);  /* 背景用浅绿色 */
+  color: var(--primary);  /* 文字用主题色 */
+  font-size: 15px;  /* 字号为 15px */
+}  /* 安全验证题目的样式结束 */
+
+@media (max-width: 760px) {  /* 宽度不超过 760px 时 */
+  body.login-page {  /* 登录页 */
+    padding: 0 24px;  /* 内边距，左右各 24px */
+  }  /* 登录页的样式结束 */
+
+  .login-page .auth-topbar {  /* 登录页顶栏 */
+    min-height: 76px;  /* 高度至少 76px */
+    gap: 16px;  /* 相邻项之间留 16px */
+  }  /* 登录页顶栏的样式结束 */
+
+  .login-page .auth-topbar nav {  /* 顶栏导航 */
+    gap: 20px;  /* 相邻项之间留 20px */
+  }  /* 顶栏导航的样式结束 */
+
+  .login-layout {  /* 登录介绍和表单 */
+    grid-template-columns: minmax(0, 440px);  /* 只排一列，最多 440px 宽 */
+    justify-content: center;  /* 左右居中 */
+    gap: 32px;  /* 相邻项之间留 32px */
+    padding: 36px 0 48px;  /* 内边距，上方 36px、下方 48px */
+    flex-grow: 0;  /* 不再拉长这一块来填满余下空间 */
+  }  /* 登录介绍和表单的样式结束 */
+
+  .login-intro {  /* 登录介绍 */
+    padding: 0;  /* 清掉四周的内边距 */
+  }  /* 登录介绍的样式结束 */
+
+  .login-eyebrow {  /* 主标题上方的账号标记 */
+    margin-bottom: 12px;  /* 下方留 12px 外边距 */
+  }  /* 主标题上方的账号标记样式结束 */
+
+  .login-intro h1 {  /* 登录页主标题 */
+    font-size: 30px;  /* 字号为 30px */
+  }  /* 登录页主标题的样式结束 */
+
+  .login-description {  /* 标题下的说明 */
+    margin-top: 12px;  /* 上方留 12px 外边距 */
+    font-size: 14px;  /* 字号为 14px */
+  }  /* 标题下的说明样式结束 */
+
+  .login-context {  /* 登录用途提示 */
+    margin-top: 24px;  /* 上方留 24px 外边距 */
+    max-width: none;  /* 取消最大宽度限制 */
+  }  /* 登录用途提示的样式结束 */
+
+  .context-description {  /* 提示正文 */
+    margin-top: 4px;  /* 上方留 4px 外边距 */
+  }  /* 提示正文的样式结束 */
+
+  .login-footer {  /* 登录页页脚 */
+    margin-top: auto;  /* 用上方的空白把这块推到底部 */
+  }  /* 登录页页脚的样式结束 */
+}  /* 宽度不超过 760px 的样式结束 */
+
+@media (max-width: 420px) {  /* 宽度不超过 420px 时 */
+  body.login-page {  /* 登录页 */
+    padding: 0 20px;  /* 内边距，左右各 20px */
+  }  /* 登录页的样式结束 */
+
+  .login-page .auth-brand {  /* 导航里的产品名 */
+    font-size: 16px;  /* 字号为 16px */
+  }  /* 导航里的产品名样式结束 */
+
+  .login-page .auth-brand img {  /* 导航里的产品图标 */
+    width: 26px;  /* 宽 26px */
+    height: 26px;  /* 高 26px */
+  }  /* 导航里的产品图标样式结束 */
+
+  .login-page .auth-topbar nav {  /* 顶栏导航 */
+    gap: 16px;  /* 相邻项之间留 16px */
+  }  /* 顶栏导航的样式结束 */
+
+  .login-page .login-card {  /* 登录卡片 */
+    padding: 28px 24px 20px;  /* 内边距，上方 28px、左右各 24px、下方 20px */
+  }  /* 登录卡片的样式结束 */
+
+  .login-footer {  /* 登录页页脚 */
+    display: block;  /* 单独占一行 */
+    padding-top: 16px;  /* 上方留 16px 内边距 */
+  }  /* 登录页页脚的样式结束 */
+
+  .login-footer p+p {  /* 页脚里后一段说明 */
+    margin-top: 4px;  /* 上方留 4px 外边距 */
+  }  /* 页脚里后一段说明的样式结束 */
+}  /* 宽度不超过 420px 的样式结束 */

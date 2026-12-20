@@ -1,0 +1,170 @@
+{% extends "base.html" %}{# 复用官网的导航和页脚 #}
+{# 客户端下载：平台说明、安装包链接与安装步骤。 #}
+{% block title %}下载 Windows 客户端 · Yvxin Agent{% endblock %}{# 标签页标明下载平台和产品名 #}
+{% block extra_head %}{# 补充本页的页面信息 #}
+  <meta name="description"{# 为搜索结果提供页面摘要 #}
+        content="下载 Yvxin Agent Windows 客户端，查看系统要求、安装步骤与版本说明。">{# 概括下载、安装和版本信息 #}
+{% endblock %}{# 本页摘要结束 #}
+
+{% block content %}{# 把下面的内容放进公共布局的主体 #}
+  <div class="download-wrap" id="download-main">{# 让链接能直接定位到下载区 #}
+    <section class="download-intro" aria-labelledby="download-title">{# 用下载标题给介绍区命名 #}
+      <div class="download-copy">{# 把产品简介和下载入口放在一起 #}
+        <p class="eyeline">{# 在主标题上方标出栏目 #}
+          <span class="small-rule" aria-hidden="true"></span> 桌面客户端 / WINDOWS{# 标明适用平台，读屏时略过装饰短线 #}
+        </p>{# 说明文字结束 #}
+        <h1 id="download-title">{# 供介绍区引用的主标题 #}
+          Yvxin Agent<span>在本地，开始工作。</span>{# 把产品名和标语分开排版 #}
+        </h1>{# 主标题结束 #}
+        <p class="intro-text">{# 简述客户端能做什么 #}
+          读懂项目，修改代码，整理文件。{# 概括代码和文件操作 #}
+          <br>{# 后面的内容换行显示 #}
+          在你自己的工作目录里，把任务一步步完成。{# 说明任务在用户选定的目录中完成 #}
+        </p>{# 说明文字结束 #}
+        {% if download_available %}{# 有可用的安装包才放下载链接 #}
+          <a class="download-button"{# 把下载入口做成醒目的按钮 #}
+             href="{{ release.download_url }}"{# 使用当前发行版的安装包地址 #}
+             download>{# 提示浏览器将目标保存为文件 #}
+            <svg viewBox="0 0 24 24"{# 用 24 格见方的坐标绘制下载图标 #}
+                 width="20"{# 图标宽度设为 20 像素 #}
+                 height="20"{# 高度与宽度相同 #}
+                 fill="none"{# 只画轮廓，内部留空 #}
+                 stroke="currentColor"{# 描边跟随文字颜色 #}
+                 stroke-width="1.7"{# 线宽设为 1.7 个图形单位 #}
+                 aria-hidden="true">{# 图标只作装饰，读屏时跳过 #}
+              <path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5" />{# 画出向下的箭头和托盘 #}
+            </svg>{# 下载图标结束 #}
+            下载 Windows 版 <span aria-hidden="true">↗</span>{# 说明下载的是 Windows 版，箭头只作装饰 #}
+          </a>{# 链接在这里结束 #}
+          <p class="download-meta">v{{ release.version }}<span>·</span>{% if size_mb %}{{ size_mb }} MB<span>·</span>{% endif %}64 位安装包</p>{# 列出版本和架构，能取到大小时再显示兆字节数 #}
+        {% else %}{# 还没有安装包时显示提示 #}
+          <button class="download-button" disabled>安装包准备中</button>{# 安装包未就绪就禁用下载按钮 #}
+          <p class="download-meta">请稍后再试，或通过页面底部联系我们。</p>{# 给出稍后重试和联系帮助两种办法 #}
+        {% endif %}{# 下载是否可用的判断结束 #}
+        <p class="platform-note">适用于 Windows 10 / 11。安装需要管理员权限。</p>{# 下载前说明系统和权限要求 #}
+      </div>{# 下载说明结束 #}
+      <figure class="product-preview">{# 把客户端预览图和图注放在一起 #}
+        <div class="preview-label">{# 预览图上方放说明和编号 #}
+          <span>一个工作目录，一段完整对话。</span>{# 介绍会话和工作目录的关系 #}
+          <span aria-hidden="true">01 / DESKTOP</span>{# 截图编号只作装饰 #}
+        </div>{# 预览标签结束 #}
+        <a href="{{ url_for('landing.static', filename='workspace-028.png') }}"{# 点击可打开工作台原图 #}
+           target="_blank"{# 在新标签页或窗口中打开 #}
+           rel="noopener"{# 阻止新页面操作原页面 #}
+           aria-label="查看客户端完整截图（新窗口）">{# 让读屏用户提前知道会打开新窗口 #}
+          <img src="{{ url_for('landing.static', filename='workspace-028.png') }}"{# 加载工作台截图 #}
+               alt="Yvxin Agent 桌面界面：左侧选择会话与工作目录，右侧查看代码修改和工具调用。"{# 用文字描述截图中的左右两栏 #}
+               width="2304"{# 预留原图宽度，避免加载时跳动 #}
+               height="1440"{# 配合宽度保留原始比例 #}
+               fetchpriority="high">{# 让浏览器优先加载这张图 #}
+        </a>{# 链接在这里结束 #}
+        <figcaption>{# 给上面的截图配说明 #}
+          <span>浅色模式 · 示例对话</span>{# 标明展示的是浅色模式示例 #}
+          <a href="{{ url_for('landing.screenshots') }}">查看界面 <span aria-hidden="true">↗</span>{# 链接到更多客户端截图 #}
+          </a>{# 链接在这里结束 #}
+        </figcaption>{# 图注结束 #}
+      </figure>{# 截图和说明结束 #}
+    </section>{# 下载介绍结束 #}
+
+    <div class="download-facts" aria-label="使用前了解">{# 汇总使用前应了解的事项 #}
+      <div>{# 把相邻内容归为一组 #}
+        <span class="fact-label">运行环境</span>{# 提示查看系统要求 #}
+        <strong>Windows 10 / 11 · x64</strong>{# 列出系统版本和处理器架构 #}
+      </div>{# 这一组内容结束 #}
+      <div>{# 把相邻内容归为一组 #}
+        <span class="fact-label">模型接入</span>{# 说明如何连接模型 #}
+        <strong>自带 API Key 或使用卡密</strong>{# 列出个人密钥和卡密两种选项 #}
+      </div>{# 这一组内容结束 #}
+      <div>{# 把相邻内容归为一组 #}
+        <span class="fact-label">文件修改</span>{# 提示关注文件修改权限 #}
+        <strong>默认逐次确认，可设置自动批准</strong>{# 说明默认要确认，也能开启自动批准 #}
+      </div>{# 这一组内容结束 #}
+    </div>{# 使用提示结束 #}
+
+    <section class="setup-guide" aria-labelledby="setup-title">{# 用安装标题标识新手指南 #}
+      <div class="section-label">{# 把栏目名称和小标题放在一起 #}
+        <span>开始使用</span>{# 标明下面是入门步骤 #}
+        <h2 id="setup-title">{# 给安装指南设置可引用的标题 #}
+          安装，然后开始{# 标题前半句引出安装步骤 #}
+          <br class="desktop-break">{# 宽屏上在这里换行 #}
+          第一段对话。{# 标题后半句点出首次对话 #}
+        </h2>{# 小标题结束 #}
+        <p>首次使用需要联网并登录账号。</p>{# 提醒首次使用的联网和账号要求 #}
+      </div>{# 本节标题区结束 #}
+      <ol class="setup-steps">{# 按先后顺序列出上手步骤 #}
+        <li>{# 单独列出一步 #}
+          <span class="step-no" aria-hidden="true">01</span>{# 显示第一步编号，读屏时避免重复 #}
+          <div>{# 把相邻内容归为一组 #}
+            <h3>安装客户端</h3>{# 第一步先安装程序 #}
+            <p>打开下载的安装包，确认系统权限提示。默认安装到 <code>C:\Program Files\YvxinAgent</code>。</p>{# 说明权限提示和默认安装位置 #}
+          </div>{# 这一组内容结束 #}
+        </li>{# 这一步结束 #}
+        <li>{# 单独列出一步 #}
+          <span class="step-no" aria-hidden="true">02</span>{# 显示第二步编号，读屏时避免重复 #}
+          <div>{# 把相邻内容归为一组 #}
+            <h3>登录并连接模型</h3>{# 第二步登录并设置模型 #}
+            <p>在浏览器中完成登录，返回客户端。填写模型 API Key，或在账号中心兑换卡密。</p>{# 说明网页登录和模型接入方式 #}
+          </div>{# 这一组内容结束 #}
+        </li>{# 这一步结束 #}
+        <li>{# 单独列出一步 #}
+          <span class="step-no" aria-hidden="true">03</span>{# 显示第三步编号，读屏时避免重复 #}
+          <div>{# 把相邻内容归为一组 #}
+            <h3>选择你的工作目录</h3>{# 第三步确定工作范围 #}
+            <p>选择需要处理的项目，再告诉 Agent 要完成什么。修改文件前，先查看并确认操作。</p>{# 提醒选对项目并确认文件操作 #}
+          </div>{# 这一组内容结束 #}
+        </li>{# 这一步结束 #}
+      </ol>{# 入门步骤结束 #}
+    </section>{# 入门指南结束 #}
+
+    <section class="download-help" aria-labelledby="help-title">{# 让读屏用户用问题标题定位帮助区 #}
+      <div class="section-label">{# 把栏目名称和小标题放在一起 #}
+        <span>下载与安装</span>{# 标明是安装相关的问题 #}
+        <h2 id="help-title">还需要了解什么？</h2>{# 为常见问题区提供标题 #}
+        <p>几个常见问题，放在这里。</p>{# 提示下方为常见问答 #}
+      </div>{# 本节标题区结束 #}
+      <div class="help-list">{# 把可展开的问题集中排列 #}
+        <details>{# 每个问题可以单独展开 #}
+          <summary>{# 点击问题可以查看或收起答案 #}
+            浏览器或安全软件提示风险，怎么办？<span aria-hidden="true">+</span>{# 询问安装包风险提示，跳过装饰加号 #}
+          </summary>{# 问题标题结束 #}
+          <div class="answer">{# 下方放对应的解答 #}
+            <p>先确认安装包来自本站。当前构建尚未使用代码签名证书，浏览器可能因文件缺少下载信誉而提示确认。若安全软件报毒，请先暂停安装，保留检测名称与文件信息，联系我们核查。</p>{# 说明下载警告的原因和收到报毒后的处理方法 #}
+            <p>不建议关闭安全防护或直接忽略检测结果。{% if checksums_available %}<a href="/download/SHA256SUMS.txt">下载 SHA-256 校验信息</a>。{% endif %}</p>{# 提醒保留防护，提供校验清单时才给链接 #}
+          </div>{# 这道问题的解答结束 #}
+        </details>{# 折叠区结束 #}
+        <details>{# 每个问题可以单独展开 #}
+          <summary>{# 点击问题可以查看或收起答案 #}
+            已有旧版本，需要先卸载吗？<span aria-hidden="true">+</span>{# 询问旧版本能否直接更新 #}
+          </summary>{# 问题标题结束 #}
+          <div class="answer">{# 下方放对应的解答 #}
+            <p>通常不需要。从 v0.3.22 起，点击“立即更新”并确认 Windows 安装授权，更新完成后会自动打开应用。更早版本可下载本页安装包覆盖安装，保留对话和设置。</p>{# 按旧版版本号分别介绍自动更新和覆盖安装 #}
+          </div>{# 这道问题的解答结束 #}
+        </details>{# 折叠区结束 #}
+        <details>{# 每个问题可以单独展开 #}
+          <summary>{# 点击问题可以查看或收起答案 #}
+            如何卸载？为什么目录暂时删不掉？<span aria-hidden="true">+</span>{# 询问卸载和目录占用问题 #}
+          </summary>{# 问题标题结束 #}
+          <div class="answer">{# 下方放对应的解答 #}
+            <p>打开 Windows「设置 → 应用」，找到 Yvxin Agent 并卸载。完成后关闭卸载窗口，清理程序会在进程退出后自动删除程序文件；被占用时会重试。</p>{# 说明卸载入口以及为什么要等窗口关闭 #}
+            <p>如果选择保留本地数据，或安装目录里有你自己的文件，相应文件会保留。{% if uninstaller_available %}系统卸载入口不可用时，可<a href="/download/YvxinAgent-Uninstall.exe" download>下载独立卸载工具</a>。{% endif %}</p>{# 说明哪些文件会保留，有独立卸载工具时给出入口 #}
+          </div>{# 这道问题的解答结束 #}
+        </details>{# 折叠区结束 #}
+        <details>{# 每个问题可以单独展开 #}
+          <summary>{# 点击问题可以查看或收起答案 #}
+            下载客户端后，还需要付费吗？<span aria-hidden="true">+</span>{# 询问客户端和模型的费用 #}
+          </summary>{# 问题标题结束 #}
+          <div class="answer">{# 下方放对应的解答 #}
+            <p>客户端可直接下载。模型使用可选择自己的 API Key，费用由对应厂商收取；也可使用卡密线路。具体方案请查看<a href="{{ url_for('landing.pricing') }}">定价说明</a>。</p>{# 区分下载和模型调用费用，并链接到定价页 #}
+          </div>{# 这道问题的解答结束 #}
+        </details>{# 折叠区结束 #}
+      </div>{# 常见问题结束 #}
+    </section>{# 安装帮助结束 #}
+    <aside class="download-contact">{# 常见问题下方放联系入口 #}
+      <p>{# 另起一段说明 #}
+        没找到答案？<span>把遇到的问题告诉我们。</span>{# 邀请用户反馈其他问题 #}
+      </p>{# 说明文字结束 #}
+      <a href="mailto:huangyvxinhuang@gmail.com">huangyvxinhuang@gmail.com <span aria-hidden="true">↗</span>{# 点击地址即可写邮件，读屏时略过箭头 #}
+      </a>{# 链接在这里结束 #}
+    </aside>{# 补充说明结束 #}
+  </div>{# 下载页正文结束 #}
+{% endblock %}{# 本页内容结束 #}

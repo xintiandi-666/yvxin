@@ -1,0 +1,68 @@
+{% extends "admin_base.html" %}{# 沿用后台的侧栏和顶部布局 #}
+{% block title %}配置本地 API Key{% endblock %}{# 浏览器标签页标明是本地密钥设置 #}
+{% block heading %}配置本地 API Key{% endblock %}{# 页内标题注明要配置的密钥 #}
+{% block sub %}配置本地 API Key 与卡密机制绑定{% endblock %}{# 说明密钥和卡密的关系 #}
+{% block content %}{# 把下面的内容放进公共布局的主体 #}
+  <div class="panel settings-panel">{# 把同一组设置放在一起 #}
+    <h2>卡密可用模型</h2>{# 列出卡密能调用的模型 #}
+    <p>每家厂商只需配置一把密钥，可使用的模型取决于该密钥的权限和额度。</p>{# 说明同一厂商可共用密钥，权限和额度仍受限制 #}
+    <p>保存后，持有效卡密的用户将优先使用该厂商的模型，费用由你的 API 账户承担。</p>{# 提醒管理员谁来承担模型费用 #}
+    <p class="muted">未激活、卡密失效或厂商未配置时，用户需使用个人 API Key。后台密钥在服务器本机加密保存，不会下发给客户端。</p>{# 说明何时需要个人密钥，以及后台密钥保存在哪 #}
+  </div>{# 设置面板结束 #}
+  {% if error %}<div class="notice err">{{ error }}</div>{% endif %}{# 操作失败时展示服务端给出的原因 #}
+  {% for row in rows %}{# 每家厂商单独显示设置和密钥状态 #}
+    <section class="panel settings-panel" id="{{ row.id }}">{# 用厂商编号定位到对应的设置区 #}
+      <div class="setting-title">{# 把设置名称和当前状态放在一起 #}
+        <h2>{{ row.label }}</h2>{# 显示厂商名称 #}
+        <span class="badge {{ 'ok' if row.bound else 'gray' }}">{# 按是否已绑定选择状态的颜色 #}
+          {{ '环境变量管理' if row.managed else '已配置' if row.bound else '未配置' }}{# 先说明是否由环境变量管理，再看是否配过密钥 #}
+        </span>{# 状态文字结束 #}
+      </div>{# 设置标题栏结束 #}
+      <p class="muted">{{ row.models | join(' · ') }}</p>{# 用间隔号分隔该厂商的模型名 #}
+      {% if key_notice == [row.id, 'saved'] and row.bound %}{# 只在刚保存且已绑定的厂商下方提示 #}
+        <div class="notice ok">已加密保存，卡密线路已启用。尚未向厂商验证密钥或余额。</div>{# 提醒保存成功还不能证明密钥有效或余额充足 #}
+      {% elif key_notice == [row.id, 'deleted'] and not row.bound %}{# 只在刚删除且确实解绑后提示 #}
+        <div class="notice ok">已删除本地密钥，该厂商的卡密线路已关闭。</div>{# 说明本地密钥已删，卡密线路已关闭 #}
+      {% endif %}{# 保存和删除提示结束 #}
+      <div class="setting-line">{# 把相关入口并排放置 #}
+        <a href="{{ row.portal }}" target="_blank" rel="noopener noreferrer">前往官网获取密钥 ↗</a>{# 在新标签页打开厂商官网，不传来源地址 #}
+        {% if not row.managed and selected != row.id %}{# 由环境变量管理或正在编辑时隐藏操作入口 #}
+          <div>{# 把相邻内容归为一组 #}
+            <a class="btn ghost sm" href="{{ url_for('admin.api_keys', provider=row.id, _anchor=row.id) }}">{# 选中当前厂商并跳回它的设置区 #}
+              {{ '修改 API Key' if row.bound else '配置 API Key' }}{# 根据是否已有密钥切换按钮文字 #}
+            </a>{# 链接在这里结束 #}
+            {% if row.bound %}{# 已经绑定密钥才显示删除入口 #}
+              <a class="btn danger sm"{# 用警示色标出删除操作 #}
+                 href="{{ url_for('admin.api_keys', provider=row.id, operation='delete', _anchor=row.id) }}">删除 API Key</a>{# 先打开这家厂商的删除确认区 #}
+            {% endif %}{# 删除入口结束 #}
+          </div>{# 这一组内容结束 #}
+        {% endif %}{# 可编辑密钥的操作入口结束 #}
+      </div>{# 操作入口结束 #}
+      {% if selected == row.id and not row.managed and (not deleting or row.bound) %}{# 只展开当前可编辑的厂商，删除时还得有密钥 #}
+        <form method="post" action="{{ url_for('admin.api_keys') }}" autocomplete="off">{# 提交密钥设置，提示浏览器关闭自动填充 #}
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">{# 带上防伪令牌，供服务端核对请求 #}
+          <input type="hidden" name="provider" value="{{ row.id }}">{# 随请求带上厂商编号 #}
+          {% if deleting %}{# 区分删除密钥和保存密钥 #}
+            <input type="hidden" name="operation" value="delete">{# 告诉后台本次要删除密钥 #}
+            <div class="notice err">{# 把删除后果放在醒目的提示框里 #}
+              删除 {{ row.label }} 本地密钥后，以上模型将停止接受新的卡密请求。{# 提醒哪些模型会停接新的卡密请求 #}
+              此操作不会撤销厂商平台上的密钥，也不会删除用户的个人密钥。{# 说明本地删除不会影响厂商端或用户自己的密钥 #}
+            </div>{# 删除提示结束 #}
+          {% else %}{# 保存或更换密钥时走这里 #}
+            <label for="api-key-value">{{ row.label }} {{ '新 ' if row.bound }}API Key</label>{# 标明厂商，换密钥时加上“新”字 #}
+            <input id="api-key-value" name="api_key" type="password" required minlength="12"{# 遮住密钥内容，至少填写 12 个字符 #}
+                   maxlength="512" autocomplete="new-password">{# 最多 512 个字符，提示浏览器按新密码处理 #}
+          {% endif %}{# 删除和保存的选择结束 #}
+          <label for="key-admin">当前管理员密码</label>{# 提示需要当前管理员的密码 #}
+          <input id="key-admin" name="current_password" type="password" required autocomplete="current-password">{# 要求重新填写管理员密码 #}
+          {% if deleting %}{# 区分删除密钥和保存密钥 #}
+            <button class="btn danger" type="submit" name="confirm_delete" value="{{ row.id }}">确认删除</button>{# 确认时再带上要删除的厂商编号 #}
+          {% else %}{# 保存或更换密钥时走这里 #}
+            <button class="btn" type="submit">{{ '保存修改' if row.bound else '保存 API Key' }}</button>{# 根据是否已有密钥提示新增或修改 #}
+          {% endif %}{# 删除和保存的选择结束 #}
+          <a class="btn ghost" href="{{ url_for('admin.api_keys', _anchor=row.id) }}">取消</a>{# 取消编辑并回到这家厂商的位置 #}
+        </form>{# 密钥设置表单结束 #}
+      {% endif %}{# 当前厂商的编辑区结束 #}
+    </section>{# 这家厂商的设置结束 #}
+  {% endfor %}{# 列表结束 #}
+{% endblock %}{# 本页内容结束 #}
