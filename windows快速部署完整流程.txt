@@ -93,7 +93,9 @@ cmd中进入在ai-agent目录下的\installer文件夹
 
 python build.py
 
-等待打包完成，程序比较大里面有我做的一些图片
+等待打包完成，程序打包比较久里面有我做的一些图片等都得打包进去
+如果打包出现错误查看是否安装打包所需依赖
+pip install PyInstaller 
 
 构建流程：
   1. 用 PyInstaller 打包客户端 YvxinAgent.exe
