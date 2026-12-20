@@ -90,6 +90,11 @@ p {  /* 普通段落 */
   text-underline-offset: 6px  /* 下划线离文字 6px */
 }  /* 文字链接的样式结束 */
 
+.site-actions .repo-link {  /* 首页的 GitHub 仓库链接 */
+  gap: 9px;  /* 图标靠近仓库地址 */
+  overflow-wrap: anywhere  /* 屏幕太窄时允许长地址换行 */
+}  /* 仓库链接的样式结束 */
+
 .task-note {  /* 示例任务 */
   border-top: 2px solid var(--accent);  /* 用主题色画出上边线 */
   border-bottom: 1px solid var(--border);  /* 在下方加一条分隔线 */
@@ -574,6 +579,10 @@ p {  /* 普通段落 */
   .page-heading>p:last-child {  /* 内页的引言 */
     font-size: 16px  /* 字号为 16px */
   }  /* 这组共用样式结束 */
+
+  .site-hero h1 {  /* 首页主标题 */
+    font-size: min(10.5vw, 42px)  /* 小屏上缩小字号，避免最后一两个字单独换行 */
+  }  /* 首页主标题的样式结束 */
 
   .site-actions {  /* 首页操作区 */
     gap: 14px  /* 相邻项之间留 14px */
