@@ -37,8 +37,6 @@ class AdminAccessTests(unittest.TestCase):  # 检查后台访问范围和管理�
     def test_model_log_navigation(self):  # 检查模型日志和操作日志是否分开展示
         with self.client.session_transaction() as cookie:  # 直接访问测试浏览器的会话
             admin._begin_admin(cookie, 1, "tester")  # 先登录后台
-        # 模拟空的模型日志列表
-        # 单独记录操作日志查询
         with patch.object(admin.db, "list_model_logs", return_value=[]) as models, \
                 patch.object(admin.db, "list_admin_logs", return_value=[]) as operations, \
                 patch.object(admin.db, "recent_events", return_value=[]) as events:  # 也记录账号事件查询
@@ -56,14 +54,47 @@ class AdminAccessTests(unittest.TestCase):  # 检查后台访问范围和管理�
             operations.assert_called_once_with(200)  # 操作日志同样只查询一次
             events.assert_called_once_with(200)  # 核对账号事件查询次数和上限
 
+    def test_card_extension_requires_admin_token_and_preset(self):
+        path = '/admin/cards/12/extend'
+        with patch.object(admin.db, 'extend_card', return_value=(True, '加时成功')) as extend:
+            self.assertEqual(self.client.post(path).status_code, 404)
+            with self.client.session_transaction() as state:
+                admin._begin_admin(state, 1, 'tester')
+                token = state['csrf_token']
+            self.assertEqual(self.client.post(path).status_code, 403)
+            form = dict(csrf_token=token, revision='used:30', days='30')
+            self.assertEqual(self.client.post(path, data=form, **self.lan).status_code, 404)
+            for days in ('', '-1', '0', '2', '31', '366', '30.0'):
+                self.assertEqual(self.client.post(path, data=dict(form, days=days)).status_code, 400)
+            self.assertEqual(self.client.post(path, data=dict(form, revision='')).status_code, 400)
+            extend.assert_not_called()
+            for days in (1, 30, 365):
+                self.assertEqual(self.client.post(path, data=dict(form, days=days)).status_code, 302)
+                extend.assert_called_with(12, days, 'used:30', 'tester', '127.0.0.1')
+
+    def test_card_delete_requires_local_admin_csrf_and_confirmation(self):
+        url = '/admin/cards/12/delete'
+        with patch.object(admin.db, 'delete_card', return_value=(True, '已删除')) as delete:
+            self.assertEqual(self.client.post(url).status_code, 404)
+            with self.client.session_transaction() as state:
+                admin._begin_admin(state, 1, 'tester')
+                token = state['csrf_token']
+            form = dict(csrf_token=token, confirm_tail='a7k9', revision='unused:30:0:0:0', q='A7K9')
+            self.assertEqual(self.client.get(url).status_code, 405)
+            self.assertEqual(self.client.post(url, data=form, **self.lan).status_code, 404)
+            self.assertEqual(self.client.post(url, data=dict(form, csrf_token='')).status_code, 403)
+            for tail in ('', 'A7K', 'A7K99', '----'):
+                self.assertEqual(self.client.post(url, data=dict(form, confirm_tail=tail)).status_code, 400)
+            self.assertEqual(self.client.post(url, data=dict(form, revision='')).status_code, 400)
+            delete.assert_not_called()
+            self.assertEqual(self.client.post(url, data=form).location, '/admin/cards?q=A7K9')
+            delete.assert_called_once_with(12, 'A7K9', form['revision'], 'tester', '127.0.0.1')
+
     def test_admin_login_rotation(self):  # 检查登录后换令牌、撤销旧会话的行为
         self.client.get("/admin/login")  # 先访问登录页建立匿名会话
         with self.client.session_transaction() as state:  # 检查或设置测试浏览器的会话
             token = state["csrf_token"]  # 保存登录前的防伪令牌
         mock_admin = dict(id=42, username="tester", password_hash="test")  # 准备一个已有管理员
-        # 按用户名查找时返回测试管理员
-        # 假定密码校验通过
-        # 跳过真实的日志写入
         with patch.object(admin.db, "get_admin", return_value=mock_admin), \
                 patch.object(admin.security, "verify_password", return_value=True), \
                 patch.object(admin.db, "add_admin_log"), \
@@ -86,8 +117,6 @@ class AdminAccessTests(unittest.TestCase):  # 检查后台访问范围和管理�
             return self.client.post("/admin/login", base_url=base, data=data,  # 向同一登录地址提交指定表单
                                     headers={"Origin": origin, "Sec-Fetch-Site": site})  # 模拟浏览器实际发送的两个来源头
         with patch.object(admin.db, "get_admin", return_value=dict(  # 模拟查询管理员记录
-                # 保存查询对象，稍后核对是否查过库
-                # 让正确请求能通过密码验证
                 id=11, username="tester", password_hash="mock")) as lookup, \
                 patch.object(admin.security, "verify_password", return_value=True), \
                 patch.object(admin.db, "add_admin_log"):  # 阻止真实的管理日志写入

@@ -1,10 +1,3 @@
-# 这里处理用户在浏览器里注册、登录和管理账号的请求
-# 下面说明网页和桌面端怎样配合登录
-# 设备编号标识客户端，验证参数区分每次请求
-# 浏览器打开登录页时一并带上这两个参数
-# 用户可选择密码或邮箱验证码登录
-# 网页验证成功后签发一次性票据
-# 客户端再用这次登录的验证参数兑换令牌
 """网页登录 / 注册（邮箱验证码）/ 账号页。
 
 客户端登录流程：
@@ -122,6 +115,8 @@ def _verify_email_code(email: str, purpose: str, supplied: str) -> tuple[bool, s
 
 
 def _send_code(email: str, purpose: str, ip: str) -> tuple[bool, str]:  # 生成验证码并把发信结果整理成页面提示
+    if purpose == "delete" and not mailer.configured():
+        return False, "邮件服务尚未配置，暂时无法发送注销验证码。"
     issued = db.issue_email_code(email, purpose, ip, config.EMAIL_CODE_TTL_MIN)  # 按当前用途、来源地址和有效期申请验证码
     if not issued:  # 数据库这次没有签发验证码时
         return False, "验证码发送次数已达每小时上限，请稍后再试。"  # 页面提示稍后再尝试
@@ -327,7 +322,7 @@ def _finish_login(account: dict, params: dict, ctx: dict, ip: str):  # 验证成
     ticket = db.create_ticket(account["id"], params["device_id"],  # 请求数据库为当前账号和设备签发票据
                               params["challenge"], ip)  # 还要带上这次登录的验证参数和来源地址
     if not ticket:  # 客户端等待已失效等情况可能无法签发
-        return "登录请求已过期，请返回桌面应用重新登录。", 403  # 提示返回桌面应用重新开始登录
+        return render_template("error.html", message="登录请求已过期，请返回桌面应用重新登录。"), 403
     # 只更新用户态，保留后台管理员的登录标记
     _start_web_session(account["id"])  # 同步建立浏览器端的账号会话
     security.new_csrf_token(session)  # 为后续网页操作准备防伪令牌
@@ -613,7 +608,7 @@ def account_delete_submit():  # 确认注销意愿并验证邮箱
         return render_template("account_delete.html", **ctx), 403  # 防伪校验不通过时停止注销
     code = request.form.get("code", "").strip()  # 读取邮箱验证码
     confirm_text = request.form.get("confirm_text", "").strip()  # 取出用户手动填写的确认文字
-    if confirm_text != "注销":  # 必须完整输入指定的两个汉字
+    if confirm_text not in ("注销", "DELETE"):
         ctx["error"] = "请输入「注销」两个字确认操作"  # 提示填写正确的确认词
         return render_template("account_delete.html", **ctx), 400  # 缺少确认时回到表单，保留验证码可用次数
     ok, message = _verify_email_code(account["email"], "delete", code)  # 只核对发给当前账号的注销验证码

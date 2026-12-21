@@ -1,37 +1,350 @@
-"""分标签设置面板：外观、工作区与模型密钥；保存后统一应用。"""  # 用户可以在这里调整外观、工作目录和密钥
-from pathlib import Path  # 用路径对象定位文件
-from PyQt5.QtCore import Qt, pyqtSignal  # 使用 Qt 的方向、对齐常量和信号
-from PyQt5.QtWidgets import (QCheckBox, QComboBox, QFileDialog, QFormLayout,  # 准备勾选框、下拉框、目录选择和表单布局
-                             QHBoxLayout, QLabel, QLineEdit, QPushButton,  # 准备输入框、文字、按钮和横向布局
-                             QScrollArea, QSlider, QSpinBox, QTabWidget, QVBoxLayout, QWidget)  # 引入滚动区域、缩放控件和分页容器
-from .. import keystore, settings  # 分别读写本机的模型密钥与偏好设置
-from ..providers import PROVIDER_LABELS  # 取出各家模型服务商的显示名称
+"""主窗口内的账户、授权和应用设置。"""
+import threading
+from pathlib import Path
+
+from ..i18n import english, tr
+from PyQt5.QtCore import Qt, QTimer, pyqtSignal
+from PyQt5.QtWidgets import (QCheckBox, QFileDialog, QFormLayout, QFrame,
+                             QHBoxLayout, QLabel, QLineEdit, QPushButton,
+                             QScrollArea, QSlider, QSpinBox, QStackedWidget, QVBoxLayout, QWidget)
+from .. import keystore, settings
+from ..api import ApiError
+from ..providers import PROVIDER_LABELS
+from .workspace import icon
+from .language import language_buttons
+
+
+def masked_card_tail(info):
+    tail = info.get('code_tail')
+    if (info.get('status') in ('active', 'expired', 'banned') and isinstance(tail, str)
+            and len(tail) == 4 and tail.isascii() and tail.isalnum()):
+        return '••••-' + tail
+    return ''
+
+
+def label(text, style=''):
+    field = QLabel()
+    field.setTextFormat(Qt.PlainText)
+    field.setText(text)
+    field.setObjectName(style)
+    field.setWordWrap(True)
+    return field
+
+
+def button(text, handler, style=''):
+    btn = QPushButton(text)
+    btn.setObjectName(style)
+    btn.setCursor(Qt.PointingHandCursor)
+    btn.clicked.connect(handler)
+    return btn
 
 
 class SettingsPanel(QWidget):  # 用一个面板管理全部设置
     saved = pyqtSignal()  # 保存成功后通知主窗口应用新配置
     cancelled = pyqtSignal()  # 用户取消时通知外层关闭面板
+    license_changed = pyqtSignal(dict)
+    deleted = pyqtSignal()
+    completed = pyqtSignal(str, object, str)
 
-    def __init__(self, parent=None):  # 接收承载设置面板的父控件
+    def __init__(self, parent=None, *, api=None, account=None, license_info=None,
+                 section='account', theme=None):
         super().__init__(parent)  # 让 Qt 管理面板的归属
         self.settings = settings.load()  # 读出用户上次保存的设置
-        self.keys = keystore.load_keys()  # 加载本机保存的服务商密钥
-        self._build_ui()  # 把已有值填到界面中
+        self.theme = theme or self.settings.get('theme', 'dark')
+        self.keys = keystore.load_keys()
+        self.api = api
+        self.account = account or {}
+        self.busy = False
+        self.pages = {}
+        self.nav = {}
+        self.completed.connect(self._finish)
+        self._build_ui()
+        self.update_license(license_info or {})
+        self.select(section)
 
-    def _page(self):  # 创建可以滚动的一页表单
-        """内容可以滚动，底部保存按钮始终留在面板内。"""  # 只有表单部分滚动，保存键留在外面
+    def _page(self, key, title, subtitle):
         content = QWidget()  # 把这一页的内容放进独立控件
         content.setObjectName('SettingsContent')  # 让主题样式识别表单内容区
         form = QFormLayout(content)  # 用两列排放字段名和输入控件
-        form.setContentsMargins(4, 20, 12, 12)  # 给页边和顶部留出空白
-        form.setSpacing(14)  # 让相邻设置项之间留出间距
+        form.setContentsMargins(24, 18, 24, 20)
+        form.setVerticalSpacing(14)
+        form.setHorizontalSpacing(20)
         form.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)  # 允许输入区随窗口宽度伸展
         form.setRowWrapPolicy(QFormLayout.WrapLongRows)  # 空间不够时把长行分开显示
         scroll = QScrollArea()  # 给长表单套上滚动区
         scroll.setObjectName('SettingsScroll')  # 应用设置页专用的滚动区样式
         scroll.setWidgetResizable(True)  # 让表单宽度跟随可见区域
         scroll.setWidget(content)  # 装入刚创建的内容容器
-        return scroll, form  # 外层负责切页，表单用来继续添加设置项
+        self.pages[key] = scroll
+        self.stack.addWidget(scroll)
+        header = QVBoxLayout()
+        header.setSpacing(6)
+        header.addWidget(label(title, 'SettingsTitle'))
+        header.addWidget(label(subtitle, 'SettingsMuted'))
+        header.addSpacing(15)
+        form.addRow(header)
+        return form
+
+    def _build_ui(self):
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(0, 0, 10, 0)
+        layout.setSpacing(10)
+        sidebar = QFrame()
+        sidebar.setObjectName('SettingsNav')
+        sidebar.setFixedWidth(round(225 * max(1, settings.font_scale(self.settings) ** .5)))
+        left = QVBoxLayout(sidebar)
+        left.setContentsMargins(10, 12, 10, 12)
+        left.setSpacing(4)
+        layout.addWidget(sidebar)
+        self.back = button('  ' + tr('返回应用'), self.cancelled.emit, 'SettingsLink')
+        self.back.setIcon(icon('back', self.theme))
+        left.addWidget(self.back)
+        left.addSpacing(12)
+        self.search = QLineEdit()
+        self.search.setObjectName('SettingsSearch')
+        self.search.setPlaceholderText(tr('搜索设置'))
+        self.search.setClearButtonEnabled(True)
+        self.search.addAction(icon('search', self.theme, 'muted'), QLineEdit.LeadingPosition)
+        left.addWidget(self.search)
+        self.groups = {}
+        for heading, rows in [
+                ('账户', [('account', 'user', '账户', '姓名 用户名 电子邮箱 注册 删除 注销 name username email delete'),
+                        ('license', 'card', '卡密与授权', '套餐 兑换 到期 卡密尾号 后四位 redeem expiry code')]),
+                ('应用', [('general', 'settings', '常规', '字号 大小 工作目录 自动批准 间距 语言 中文 英文 language font size folder workspace'),
+                        ('keys', 'models', '模型与密钥', 'API Key ' + ' '.join(PROVIDER_LABELS.values()))])]:
+            group = label(tr(heading), 'SettingsGroup')
+            self.groups[group] = []
+            left.addWidget(group)
+            for key, symbol, title, keywords in rows:
+                btn = button('  ' + tr(title), lambda _, k=key: self.select(k), 'SettingsLink')
+                btn.setIcon(icon(symbol, self.theme))
+                btn.setCheckable(True)
+                left.addWidget(btn)
+                self.nav[key] = btn
+                self.groups[group].append((btn, (title + ' ' + tr(title) + ' ' + keywords).lower()))
+        self.no_matches = label(tr('没有匹配的设置'), 'SettingsMuted')
+        self.no_matches.hide()
+        left.addWidget(self.no_matches)
+        self.search.textChanged.connect(self._filter)
+        left.addStretch()
+        body = QFrame()
+        body.setObjectName('SettingsBody')
+        layout.addWidget(body, 1)
+        right = QVBoxLayout(body)
+        right.setContentsMargins(2, 12, 2, 12)
+        self.stack = QStackedWidget()
+        right.addWidget(self.stack)
+        self._build_account()
+        self.footer = QWidget()
+        right.addWidget(self.footer)
+        self._build_preferences()
+
+    def _filter(self, text):
+        query = text.strip().lower()
+        for group, items in self.groups.items():
+            for btn, keywords in items:
+                btn.setVisible(query in keywords)
+            group.setVisible(any(not btn.isHidden() for btn, _ in items))
+        self.no_matches.setVisible(all(btn.isHidden() for btn in self.nav.values()))
+
+    def select(self, section):
+        if self.busy:
+            return
+        if section == 'verify' and getattr(self, 'section', None) != 'warning':
+            return
+        self.section = section
+        self.stack.setCurrentWidget(self.pages[section])
+        self.pages[section].verticalScrollBar().setValue(0)
+        self.footer.setVisible(section in ('general', 'keys'))
+        for key, btn in self.nav.items():
+            btn.setChecked(key == (section if section in self.nav else 'account'))
+        self.code.clear()
+        self.confirmation.clear()
+        self.delete_status.clear()
+        self.card.clear()
+        self.redeem_status.clear()
+
+    def _row(self, form, title, subtitle, value, action=None):
+        line = QFrame()
+        line.setObjectName('MenuDivider')
+        line.setFixedHeight(1)
+        form.addRow(line)
+        row = QHBoxLayout()
+        row.setSpacing(18)
+        detail = QVBoxLayout()
+        detail.setSpacing(5)
+        detail.addWidget(label(title, 'SettingsHeading'))
+        detail.addWidget(label(subtitle, 'SettingsMuted'))
+        row.addLayout(detail, 1)
+        if isinstance(value, str):
+            value = label(value, 'SettingsValue')
+            value.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+            value.setTextInteractionFlags(Qt.TextSelectableByMouse)
+            row.addWidget(value, 1)
+        else:
+            row.addWidget(value)
+        if action:
+            row.addWidget(action)
+        form.addRow(row)
+        return value
+
+    def _build_account(self):
+        email = self.account.get('email') or tr('未登录')
+        form = self._page('account', tr('账户'), tr('查看你的账户详情'))
+        form.addRow(label(tr('详细信息'), 'SettingsHeading'))
+        self._row(form, tr('姓名'), tr('注册时填写的名字'), self.account.get('username') or tr('未设置'))
+        self._row(form, tr('电子邮箱'), tr('用于登录和接收验证码'), email)
+        manage = button(tr('管理卡密'), lambda: self.select('license'))
+        self.plan = self._row(form, tr('卡密套餐'), tr('当前账户的授权状态'), '', manage)
+        self.card_tail = self._row(form, tr('卡密尾号'), tr('最近兑换的卡密后四位'), '')
+        self.expiry = self._row(form, tr('到期时间'), tr('卡密有效期'), '')
+        heading = label(tr('账户管理'), 'SettingsHeading')
+        heading.setContentsMargins(0, 24, 0, 0)
+        form.addRow(heading)
+        self.remove = button(tr('删除'), lambda: self.select('warning'), 'RemoveAccount')
+        self._row(form, tr('删除账户'), tr('永久删除账户及其服务端数据'), self.remove)
+
+        form = self._page('license', tr('卡密与授权'), tr('兑换后，卡密将绑定到当前账户。'))
+        self._row(form, tr('绑定账户'), tr('请核对电子邮箱'), email)
+        self.license_plan = self._row(form, tr('卡密套餐'), tr('当前授权状态'), '')
+        self.license_tail = self._row(form, tr('卡密尾号'), tr('最近兑换的卡密后四位'), '')
+        self.license_expiry = self._row(form, tr('到期时间'), tr('卡密有效期'), '')
+        self.card = QLineEdit()
+        self.card.setPlaceholderText(tr('输入卡密'))
+        self.redeem = button(tr('兑换卡密'), self._redeem, 'Primary')
+        self.redeem.setEnabled(False)
+        self.card.textChanged.connect(lambda text: self.redeem.setEnabled(bool(text.strip())))
+        self.card.returnPressed.connect(self.redeem.click)
+        row = QHBoxLayout()
+        row.setSpacing(10)
+        row.addWidget(self.card, 1)
+        row.addWidget(self.redeem)
+        form.addRow(row)
+        self.redeem_status = label('', 'SettingsMuted')
+        form.addRow(self.redeem_status)
+
+        form = self._page('warning', tr('确认删除账户'), tr('删除后无法恢复，请先核对账户和剩余权益。'))
+        self._row(form, tr('即将注销的账户'), tr('电子邮箱'), email)
+        form.addRow(label(tr('注销后，所有设备都会退出登录。账户资料、服务端使用记录和卡密授权将被删除，剩余天数作废，已兑换的卡密不能再次使用。')))
+        form.addRow(label(tr('本机的项目文件、聊天记录、个人密钥和设置会保留。'), 'SettingsMuted'))
+        self.proceed = button(tr('我已了解，继续'), lambda: self.select('verify'), 'RemoveAccount')
+        self._delete_buttons(form, self.proceed)
+
+        form = self._page('verify', tr('验证并永久删除'), tr('请使用注册邮箱接收验证码。'))
+        self._row(form, tr('验证码收件人'), tr('当前账户的电子邮箱'), email)
+        row = QHBoxLayout()
+        row.setSpacing(10)
+        self.code = QLineEdit()
+        self.code.setMaxLength(6)
+        self.code.setPlaceholderText(tr('6 位邮箱验证码'))
+        self.send_code = button(tr('发送验证码'), self._send_code)
+        self.cooldown = QTimer(self)
+        self.cooldown.setInterval(1000)
+        self.cooldown.timeout.connect(self._tick)
+        row.addWidget(self.code, 1)
+        row.addWidget(self.send_code)
+        form.addRow(row)
+        form.addRow(label(tr('请手动输入「注销」，确认放弃剩余卡密权益并永久删除此账户。')))
+        self.confirmation = QLineEdit()
+        self.confirmation.setPlaceholderText(tr('注销'))
+        form.addRow(self.confirmation)
+        self.delete_status = label('', 'SettingsMuted')
+        form.addRow(self.delete_status)
+        self.final_delete = button(tr('确认永久删除'), self._delete, 'RemoveAccount')
+        self.final_delete.setEnabled(False)
+        self._delete_buttons(form, self.final_delete)
+        for edit in (self.code, self.confirmation):
+            edit.textChanged.connect(self._validate)
+
+    def _delete_buttons(self, form, action):
+        buttons = QHBoxLayout()
+        buttons.setSpacing(12)
+        buttons.addStretch()
+        buttons.addWidget(button(tr('取消'), lambda: self.select('account')))
+        buttons.addWidget(action)
+        form.addRow(buttons)
+
+    def update_license(self, info):
+        plan = {'day': tr('日卡'), 'month': tr('月卡'), 'year': tr('年卡')}.get(info.get('plan'), tr('卡密'))
+        status = info.get('status')
+        state = {'expired': tr('已过期'), 'banned': tr('已停用'),
+                 'active': tr(f"剩余 {info.get('days_left', 0)} 天")}.get(status)
+        for field in (self.plan, self.license_plan):
+            field.setText(f'{plan} · {state}' if state else tr('未绑定卡密'))
+        tail = masked_card_tail(info)
+        for field in (self.card_tail, self.license_tail):
+            field.setText(tail or '—')
+        for field in (self.expiry, self.license_expiry):
+            field.setText(str(info.get('expires_at') or '—'))
+
+    def _validate(self):
+        code = self.code.text()
+        self.final_delete.setEnabled(len(code) == 6 and code.isascii() and code.isdigit()
+                                     and self.confirmation.text() == tr('注销'))
+
+    def _redeem(self):
+        if self.card.text().strip():
+            self._request('redeem', self.api.redeem_card, self.card.text().strip())
+
+    def _send_code(self):
+        self._request('send', self.api.send_delete_code)
+
+    def _tick(self):
+        self.seconds -= 1
+        if self.seconds <= 0:
+            self.cooldown.stop()
+            self.send_code.setEnabled(True)
+            self.send_code.setText(tr('重新发送'))
+        else:
+            self.send_code.setText(f'Resend in {self.seconds}s' if english() else f'{self.seconds} 秒后重发')
+
+    def _delete(self):
+        if self.section == 'verify' and self.final_delete.isEnabled():
+            self._request('delete', self.api.delete_account, self.code.text(), self.confirmation.text())
+
+    def _request(self, action, call, *args):
+        if self.busy:
+            return
+        self.busy = True
+        self.setEnabled(False)
+        status = self.redeem_status if action == 'redeem' else self.delete_status
+        status.setText(tr('正在处理，请稍候…'))
+
+        def run():
+            try:
+                data = call(*args)
+            except ApiError as exc:
+                self.completed.emit(action, None, exc.message)
+            except Exception:
+                self.completed.emit(action, None, '未能确认操作结果，请检查网络和账户状态。')
+            else:
+                self.completed.emit(action, data, '')
+
+        threading.Thread(target=run, daemon=True).start()
+
+    def _finish(self, action, data, error):
+        self.busy = False
+        self.setEnabled(True)
+        status = self.redeem_status if action == 'redeem' else self.delete_status
+        if error or not isinstance(data, dict):
+            status.setText(tr(error or '服务器返回异常，请稍后重试。'))
+            return
+        if action == 'send':
+            self.seconds = 61
+            self.send_code.setEnabled(False)
+            self._tick()
+            self.cooldown.start()
+            self.code.setFocus()
+            status.setText(tr(data.get('message') or '验证码已发送'))
+        elif action == 'redeem' and isinstance(data.get('license'), dict):
+            self.card.clear()
+            self.update_license(data['license'])
+            self.license_changed.emit(data['license'])
+            status.setText(tr(data.get('message') or '兑换成功'))
+        elif action == 'delete' and data.get('deleted') is True:
+            self.deleted.emit()
+        else:
+            status.setText(tr('未能确认操作结果，请核对账户状态。'))
 
     def _percent(self, minimum, maximum, value):  # 创建显示百分数的缩放输入框
         spin = QSpinBox()  # 使用只接受整数的数值框
@@ -43,27 +356,19 @@ class SettingsPanel(QWidget):  # 用一个面板管理全部设置
         spin.setValue(round(value * 100))  # 把保存的倍率转换成百分数
         return spin  # 交给对应的滑动条配合使用
 
-    def _build_ui(self):  # 依次创建设置页和底部操作区
-        layout = QVBoxLayout(self)  # 从上到下排列各部分
-        layout.setContentsMargins(0, 0, 0, 0)  # 外围弹层已经留白，这里贴边排版
-        layout.setSpacing(14)  # 分隔标题、标签页和操作按钮
-        title = QLabel('设置')  # 设置面板的标题
-        title.setObjectName('OverlayTitle')  # 复用其他弹层的标题样式
-        layout.addWidget(title)  # 把标题放到面板最上方
-        self.tabs = QTabWidget()  # 用标签页分开常规设置和密钥
-        layout.addWidget(self.tabs, 1)  # 多出来的高度留给表单
-        general, form = self._page()  # 创建第一张可以滚动的表单
-        self.tabs.addTab(general, '外观与工作区')  # 把外观和目录设置放在一起
-        self.theme_combo = QComboBox()  # 提供主题选择框
-        self.theme_combo.addItem('浅色模式', 'light')  # 界面显示浅色，保存时写入 light
-        self.theme_combo.addItem('深色模式', 'dark')  # 界面显示深色，保存时写入 dark
-        self.theme_combo.setCurrentIndex(1 if self.settings.get('theme') == 'dark' else 0)  # 默认选中用户当前的主题
-        form.addRow('主题', self.theme_combo)  # 把主题选择放在首行
+    def _build_preferences(self):
+        layout = QVBoxLayout(self.footer)
+        layout.setContentsMargins(24, 0, 24, 6)
+        form = self._page('general', tr('常规'), tr('调整文字大小、控件间距和工作目录。'))
+        choice = QHBoxLayout()
+        self.language = language_buttons(self, choice, None)
+        choice.addStretch()
+        form.addRow(tr('语言'), choice)
         self.font_spin = self._percent(80, 150, settings.font_scale(self.settings))  # 界面字号可调整到 80% 至 150%
         self.chat_spin = self._percent(80, 160, settings.chat_scale(self.settings))  # 聊天文字允许单独放大到 160%
         self.ui_spin = self._percent(85, 125, settings.ui_scale(self.settings))  # 控件与间距的范围更窄
-        for label, spin in [('界面字号', self.font_spin), ('聊天字号', self.chat_spin),  # 依次给两种字号配滑动条
-                            ('控件与间距', self.ui_spin)]:  # 控件尺寸也使用相同的操作方式
+        for label, spin in [(tr('界面字号'), self.font_spin), (tr('聊天字号'), self.chat_spin),
+                            (tr('控件与间距'), self.ui_spin)]:
             # 滑块用于快速比较，数字框保留精确输入和键盘操作。
             slider = QSlider(Qt.Horizontal)  # 创建可以左右拖动的滑块
             slider.setAccessibleName(label)  # 让读屏软件知道拖动会调整什么
@@ -83,7 +388,7 @@ class SettingsPanel(QWidget):  # 用一个面板管理全部设置
         form.addRow(self.preview)  # 让预览区跨过表单两列
         for spin in (self.font_spin, self.chat_spin, self.ui_spin):  # 监听三种尺寸设置
             spin.valueChanged.connect(self._preview)  # 任意一项变化都立即更新预览
-        reset = QPushButton('恢复默认大小')  # 增加一键恢复大小的入口
+        reset = QPushButton(tr('恢复默认大小'))
         reset.clicked.connect(self._reset_sizes)  # 点击后让三项回到原始倍率
         reset_row = QHBoxLayout()  # 单独用一行放重置按钮
         reset_row.addStretch()  # 把前面的空白撑开
@@ -91,28 +396,29 @@ class SettingsPanel(QWidget):  # 用一个面板管理全部设置
         form.addRow(reset_row)  # 放到预览区下方
         row = QHBoxLayout()  # 给目录输入框和浏览按钮准备一行
         self.dir_input = QLineEdit(self.settings.get('working_dir', str(Path.home())))  # 默认显示现有目录，没设时用用户主目录
-        browse = QPushButton('选择…')  # 提供文件夹选择入口
+        row.setSpacing(10)
+        browse = QPushButton(tr('选择…'))
         browse.clicked.connect(self._pick_dir)  # 打开系统目录选择器
         row.addWidget(self.dir_input, 1)  # 目录较长，输入框占满剩余空间
         row.addWidget(browse)  # 选择按钮紧挨输入框
-        form.addRow('工作目录', row)  # 标明这条路径是工作的起点
-        self.auto_approve = QCheckBox('自动批准文件写入与修改')  # 允许用户选择是否自动同意文件改动
+        form.addRow(tr('工作目录'), row)
+        self.auto_approve = QCheckBox(tr('自动批准文件写入与修改'))
         self.auto_approve.setChecked(bool(self.settings.get('auto_approve_writes')))  # 按当前设置恢复勾选状态
         form.addRow('', self.auto_approve)  # 复选框自带文字，无需额外行名
-        hint = QLabel('文件工具限于工作目录。执行命令需逐次确认，命令可以访问目录外的文件和网络。')  # 说明文件工具的范围与运行命令的风险
+        hint = QLabel(tr('文件工具限于工作目录。执行命令需逐次确认，命令可以访问目录外的文件和网络。'))
         hint.setWordWrap(True)  # 较长的权限提示自动折行
         hint.setObjectName('OverlayBody')  # 使用较轻的说明文字样式
         form.addRow(hint)  # 把提示放在权限设置下方
-        keys_page, key_form = self._page()  # 单独准备密钥表单
-        self.tabs.addTab(keys_page, '模型密钥')  # 让用户从第二个标签页管理密钥
+        key_form = self._page('keys', tr('模型与密钥'), tr('设置在这台设备上使用的个人 API Key。'))
         self.key_inputs = {}  # 保存服务商和对应输入框的关系
         for provider, label in PROVIDER_LABELS.items():  # 为每家服务商创建一个输入项
             edit = QLineEdit(self.keys.get(provider, ''))  # 已有密钥时回填，没有就留空
             edit.setEchoMode(QLineEdit.Password)  # 用掩码遮住密钥内容
-            edit.setPlaceholderText('输入 API Key')  # 空白时提示应填入什么
-            key_form.addRow(label, edit)  # 用服务商名称标记输入项
-            self.key_inputs[provider] = edit  # 保存时可以按服务商取出新值
-        note = QLabel('密钥经 Windows DPAPI 加密保存在本机。有效卡密优先使用已开通的厂商线路，其他模型需个人密钥。')  # 说明本机加密存储和卡密适用范围
+            edit.setPlaceholderText(tr('输入 API Key'))
+            key_form.addRow(tr(label), edit)
+            self.key_inputs[provider] = edit
+        note = QLabel('Windows DPAPI protects keys on this device. Your pass covers enabled providers. Other models need a personal key.'
+                      if english() else '密钥经 Windows DPAPI 加密保存在本机。有效卡密优先使用已开通的厂商线路，其他模型需个人密钥。')
         note.setWordWrap(True)  # 允许说明随页面宽度折行
         note.setObjectName('OverlayBody')  # 让说明文字和前一页一致
         key_form.addRow(note)  # 放在全部密钥输入框之后
@@ -123,9 +429,9 @@ class SettingsPanel(QWidget):  # 用一个面板管理全部设置
         layout.addWidget(self.error_label)  # 把错误提示放在底部按钮上方
         buttons = QHBoxLayout()  # 横排取消和保存两个按钮
         buttons.addStretch(1)  # 将按钮推到右侧
-        cancel = QPushButton('取消')  # 提供放弃更改的入口
-        cancel.clicked.connect(self.cancelled.emit)  # 直接通知外层取消，不写入设置
-        save = QPushButton('保存设置')  # 创建保存按钮
+        cancel = QPushButton(tr('取消'))
+        cancel.clicked.connect(self.cancelled.emit)
+        save = QPushButton(tr('保存设置'))
         save.setObjectName('Primary')  # 用主题重点色突出保存操作
         save.clicked.connect(self._save)  # 保存前先检查表单
         buttons.addWidget(cancel)  # 左侧放取消按钮
@@ -136,8 +442,8 @@ class SettingsPanel(QWidget):  # 用一个面板管理全部设置
     def _preview(self):  # 即时显示本轮调整的大小
         """只预览尺寸，不在取消操作时写入配置或密钥。"""  # 预览只改界面，用户可以随时取消
         self.preview.setText(  # 用两种文字对比缩放效果
-            f'<span style="font-size:{round(13 * self.font_spin.value() / 100)}px">界面文字预览</span><br>'  # 第一行按界面字号换算
-            f'<span style="font-size:{round(16 * self.chat_spin.value() / 100)}px">这是一段聊天内容。</span>')  # 第二行单独演示聊天文字的大小
+            f'<span style="font-size:{round(13 * self.font_spin.value() / 100)}px">{tr("界面文字预览")}</span><br>'
+            f'<span style="font-size:{round(16 * self.chat_spin.value() / 100)}px">{tr("这是一段聊天内容。")}</span>')
         self.preview.setMargin(round(12 * self.ui_spin.value() / 100))  # 用文字四周的留白演示间距缩放
 
     def _reset_sizes(self):  # 将三种大小恢复到默认值
@@ -145,17 +451,18 @@ class SettingsPanel(QWidget):  # 用一个面板管理全部设置
             spin.setValue(100)  # 全部设为原始大小，同时触发预览刷新
 
     def _pick_dir(self):  # 让用户从文件夹对话框选择工作位置
-        path = QFileDialog.getExistingDirectory(self, '选择工作目录', self.dir_input.text())  # 从输入框里现有的路径开始浏览
+        path = QFileDialog.getExistingDirectory(self, tr('选择工作目录'), self.dir_input.text())
         if path:  # 用户确实选了文件夹时
             self.dir_input.setText(path)  # 更新表单中的目录，暂不保存
 
     def _save(self):  # 检查目录并保存全部设置
         work = self.dir_input.text().strip()  # 去掉路径前后多余的空白
-        if work and not Path(work).is_dir():  # 填写了路径却找不到这个目录时
-            self.error_label.setText('工作目录不存在，请重新选择')  # 明确提示用户重新选择
+        if work != self.settings.get('working_dir') and work and not Path(work).is_dir():
+            self.select('general')
+            self.error_label.setText(tr('工作目录不存在，请重新选择'))
             self.error_label.show()  # 显示刚才隐藏的错误提示
             return  # 先留在面板中等用户修正
-        self.settings.update(theme=self.theme_combo.currentData(),  # 取出下拉框背后的主题标识
+        self.settings.update(language="en" if self.language.checkedId() == 1 else "zh-CN",
                              font_scale=self.font_spin.value() / 100,  # 把界面字号百分数还原为倍率
                              chat_scale=self.chat_spin.value() / 100,  # 分开保存聊天文字倍率
                              ui_scale=self.ui_spin.value() / 100,  # 保存控件和间距的倍率
@@ -165,7 +472,7 @@ class SettingsPanel(QWidget):  # 用一个面板管理全部设置
             keystore.save_keys({p: e.text().strip() for p, e in self.key_inputs.items()})  # 按服务商收集密钥并去掉首尾空格
             settings.save(self.settings)  # 再保存主题、路径和权限等设置
         except OSError as exc:  # 文件读写出错时
-            self.error_label.setText(f'保存失败：{exc}')  # 显示具体失败原因
+            self.error_label.setText(f'Save failed: {exc}' if english() else f'保存失败：{exc}')
             self.error_label.show()  # 让用户看见错误消息
             return  # 本次不发送保存成功通知
         self.saved.emit()  # 让主窗口应用刚保存的设置

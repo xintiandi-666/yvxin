@@ -7,4 +7,7 @@
     <a href="/">首页</a>{# 回到官网首页 #}
     <a href="/download">下载</a>{# 进入下载页 #}
   </nav>{# 导航链接结束 #}
-</header>{# 账号导航栏结束 #}
+  {% if not request.path.startswith('/admin') %}
+    <div class="site-preferences"></div>
+  {% endif %}
+</header>

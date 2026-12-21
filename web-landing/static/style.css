@@ -152,27 +152,45 @@ p {
 }
 
 .model-strip {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  flex-wrap: wrap;
-  padding: 34px 0;
+  padding: clamp(30px, 4vw, 48px) 0;
   border-bottom: 1px solid var(--border)
 }
 
-.model-strip>span {
-  font-size: 13px;
-  color: var(--secondary)
+.model-track {
+  display: flex;
+  overflow: hidden;
+  mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent)
+}
+
+/* 两组等宽，第一组移出时第二组恰好回到起点。 */
+.model-group {
+  display: flex;
+  flex: 0 0 auto;
+  min-width: 100%;
+  justify-content: space-around;
+  animation: scroll-models 20s linear infinite
+}
+
+@keyframes scroll-models {
+  to {
+    transform: translateX(-100%)
+  }
 }
 
 .model-strip strong {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  font-size: 19px;
+  gap: .45em;
+  padding-inline: 1.1em;
+  white-space: nowrap;
+  font-size: clamp(22px, 2.4vw, 29px);
   letter-spacing: -.4px;
-  font-weight: 550
+  font-weight: 600
+}
+
+.model-strip img {
+  width: 1.6em;
+  height: 1.6em
 }
 
 .download-page .editorial-section {
@@ -444,33 +462,12 @@ p {
   border-top: 1px solid var(--border)
 }
 
-/* 延续截图顶部的两栏底色，侧栏占原图宽度的 468 / 2304。 */
+/* 窗口圆点已包含在客户端截图中，页面和原图保持相同的宽高比。 */
 .wide-product>a {
-  --sidebar: #f4f4f1;
-  --workspace: #fbfbf9;
   display: flow-root;
-  container-type: inline-size;
-  background: linear-gradient(90deg, var(--sidebar) 20.3125%, var(--workspace) 20.3125%);
   border: 1px solid var(--border);
   border-radius: 6px;
   overflow: hidden
-}
-
-.wide-product>a[href$="models-028.png"] {
-  --sidebar: #1c1c19;
-  --workspace: #151513
-}
-
-.wide-product>a::before {
-  content: "";
-  display: block;
-  font-size: clamp(8px, 1.22cqw, 14px);
-  width: 1em;
-  height: 1em;
-  margin: 1em 0 0 1.3em;
-  border-radius: 50%;
-  background: #ff6059;
-  box-shadow: 1.7em 0 #ffbd35, 3.4em 0 #28c840
 }
 
 .gallery-heading {
@@ -575,27 +572,6 @@ p {
     padding: 20px 0
   }
 
-  .model-strip {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 18px 26px;
-    padding: 25px 0
-  }
-
-  .model-strip>span {
-    grid-column: 1 / -1
-  }
-
-  .model-strip strong {
-    gap: 8px;
-    font-size: 17px
-  }
-
-  .model-strip img {
-    width: 24px;
-    height: 24px
-  }
-
   .download-page .editorial-section {
     grid-template-columns: 1fr;
     gap: 30px;
@@ -695,6 +671,25 @@ p {
 }
 
 @media(prefers-reduced-motion:reduce) {
+  .model-track {
+    mask-image: none
+  }
+
+  .model-group {
+    animation: none;
+    flex-wrap: wrap;
+    width: 100%;
+    gap: 20px
+  }
+
+  .model-group[aria-hidden] {
+    display: none
+  }
+
+  .model-strip strong {
+    padding-inline: 0
+  }
+
   html {
     scroll-behavior: auto
   }

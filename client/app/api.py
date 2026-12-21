@@ -165,6 +165,17 @@ class ServerAPI:  # 把桌面端用到的接口集中在一起
     def license(self):  # 查询卡密是否有效
         return self.request("GET", "/api/v1/license")  # 取授权状态和到期信息
 
+    def redeem_card(self, code):
+        return self.request("POST", "/api/v1/license/redeem", json_body={"code": code})
+
+    def send_delete_code(self):
+        return self.request("POST", "/api/v1/account/delete-code", json_body={})
+
+    def delete_account(self, code, confirm_text):
+        return self.request("POST", "/api/v1/account/delete", json_body={
+            "code": code, "confirm_text": confirm_text, "confirmed": True,
+        })
+
     def models(self):  # 读取可选模型
         return self.request("GET", "/api/v1/models")  # 跟服务端同步模型清单
 

@@ -15,25 +15,31 @@ LIGHT = {  # 浅色模式用这组配色
     "accent_soft": "#e8eee8",  # 用淡绿标出悬停和选中区域
     "user_bubble": "#e0eee6",  # 用户消息气泡用淡绿色
     "control": "#f3f5f2",  # 目录和模型按钮的浅色底
+    "send": "#26251e",
+    "send_hover": "#39382f",
+    "folder_icon": "#315b49",
     "assistant_bubble": "#ffffff",  # 助手回复放在白底上
     "danger": "#c2413b",  # 用红色提醒高风险操作
     "ok": "#3f7d4e",  # 用绿色表示操作成功
 }  # 以上颜色供浅色主题共用
 
 DARK = {  # 深色模式沿用同一套颜色名称
-    "bg": "#151513",  # 主窗口采用接近黑色的背景
-    "panel": "#1c1c19",  # 让侧栏比背景稍亮
-    "panel_alt": "#232320",  # 用更亮的灰色区分面板内的小块内容
-    "card": "#1f1f1c",  # 卡片用深灰底色
-    "text": "#ecece7",  # 正文改用柔和的亮白色
-    "muted": "#9b9b93",  # 普通说明用浅灰降低反差
-    "line": "#2e2e2a",  # 用暗灰勾出控件边界
-    "accent": "#f2f2ec",  # 主要操作改用亮色，和深背景拉开反差
-    "accent_hover": "#ffffff",  # 鼠标移上去时提亮到纯白
-    "accent_soft": "#2a2a25",  # 选中区域使用稍亮的灰色
-    "user_bubble": "#284438",  # 用户消息气泡改用深绿
-    "control": "#30332f",  # 用带绿色调的深灰标出操作控件
-    "assistant_bubble": "#1f1f1c",  # 助手气泡与卡片使用同一底色
+    "bg": "#151517",
+    "panel": "#353b44",
+    "panel_alt": "#25272c",
+    "card": "#2b2b2e",
+    "text": "#efeff1",
+    "muted": "#b2b7c0",
+    "line": "#393a40",
+    "accent": "#e6ecf8",
+    "accent_hover": "#ffffff",
+    "accent_soft": "#444a53",
+    "user_bubble": "#2c2c2f",
+    "control": "#36373b",
+    "send": "#4b6188",
+    "send_hover": "#6079a6",
+    "folder_icon": "#82afff",
+    "assistant_bubble": "#2b2b2e",
     "danger": "#e07a74",  # 在深色背景上提亮警告文字
     "ok": "#7fbf8f",  # 用更亮的绿色表示成功
 }  # 以上颜色供深色主题共用
@@ -54,41 +60,35 @@ def scale_css(css: str, scale: float = 1.0) -> str:  # 只更改样式里的文�
 def stylesheet(theme: str, scale: float = 1.0, ui_scale: float = 1.0) -> str:  # 拼出当前主题下整套窗口样式
     c = palette(theme)  # 先取得对应的颜色表
     factor = max(scale, ui_scale)  # 圆角要兼顾文字和控件两种缩放
-    # 下面这段 QSS 按控件名称套用配色，窗口里的 setObjectName 要和选择器对应
-    # Root 和 Sidebar 分别铺主窗口和侧栏的底色，Brand 与 SectionTitle 区分标题层级
-    # Nav、NavPrimary 和 Badge 分别控制普通导航、重点入口和小标记
-    # Promo 控制授权卡片的边框和圆角，IconBtn 负责图标按钮的外观和悬停反馈
-    # Send、Stop 和 Workdir 先共用圆角尺寸，再分别设置按下、禁用和聚焦时的颜色
-    # Permission 和 ModelButton 使用偏浅的控件底色，和发送操作区分开
-    # InputCard 负责输入区边框，Input 负责文字大小和选中背景
-    # Sessions 管会话行悬停与选中，Chat 控制聊天区边距，TopTitle 突出当前会话名
-    # 滚动条、菜单、对话框和进度条也沿用当前主题，避免切换时颜色不一致
-    # 输入框与普通按钮共用细边框，Primary 突出主操作，Danger 用警示色提醒
-    # Overlay 压暗底下的窗口，OverlayCard 放弹层内容，Toast 用深底白字显示短提示
-    # ModelPopup 是模型列表外框，ModelRowSelected 标明当前选择，ModelFooter 提供底部入口
-    # ModelWrap 管外框，ModelBox 隐藏自带下拉区，Arrow 单独显示下拉按钮
-    # UserMenu 里用 UserPlan 展示授权信息，MenuDanger 单独标出风险操作
-    # 鼠标移到 QSplitter 的分割柄上时才显示分隔线
+    sidebar = ("qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #394251, "
+               "stop:0.55 #343a42, stop:1 #3a404b)" if theme == "dark" else c["panel"])
     css = f"""
     * {{ font-family: "Microsoft YaHei UI", "Segoe UI", sans-serif; font-size: 13px; }}
     QWidget {{ color: {c['text']}; }}
     #Root {{ background: {c['bg']}; }}
-    #Sidebar {{ background: {c['panel']}; border: 0; }}
-    #Sidebar QWidget {{ background: transparent; }}
+    #Sidebar {{ background: {sidebar}; border: 0; }}
+    #Sidebar QLabel {{ background: transparent; }}
+    #MenuDivider {{ background: {c['line']}; }}
+    #PromoTitle {{ font-size: 13px; font-weight: 600; }}
     #Brand {{ font-size: 18px; font-weight: 700; letter-spacing: -.4px; }}
     #BrandVersion {{ color: {c['muted']}; font-size: 12px; }}
     #SectionTitle {{ color: {c['muted']}; font-size: 12.5px; font-weight: 500; }}
-    QPushButton#Nav {{
+    QPushButton#Nav, QPushButton#DirectoryButton {{
         background: transparent; border: 0; border-radius: 9px;
-        padding: 7px 10px; text-align: left; font-size: 13px;
+        padding: {6 if factor > 1.2 else 8}px 9px; text-align: left; font-size: 14px;
     }}
-    QPushButton#Nav:hover {{ background: {c['accent_soft']}; }}
-    QPushButton#Nav:pressed {{ background: {c['line']}; }}
-    QPushButton#NavPrimary {{
-        background: transparent; border: 0; border-radius: 9px;
-        padding: 7px 10px; text-align: left; font-size: 13px; font-weight: 600;
+    QPushButton#SidebarAction {{
+        background: transparent; border: 0; border-radius: 7px; padding: 0;
     }}
-    QPushButton#NavPrimary:hover {{ background: {c['accent_soft']}; }}
+    QPushButton#SidebarAction:hover, QPushButton#Nav:hover,
+    QPushButton#DirectoryButton:hover {{ background: {c['accent_soft']}; }}
+    QPushButton#Nav:pressed, QPushButton#SidebarAction:pressed {{ background: {c['line']}; }}
+    #Sidebar QPushButton#NavPrimary {{
+        background: {c['accent_soft']}; border: 1px solid {'#505763' if theme == 'dark' else c['line']};
+        border-radius: 11px; padding: 9px; text-align: center; font-size: 14px; font-weight: 600;
+    }}
+    #Sidebar QPushButton#NavPrimary:hover {{ background: {'#525a68' if theme == 'dark' else '#dce5dc'}; }}
+    #Sidebar QPushButton:focus, QPushButton#SidebarAction:focus {{ border: 1px solid {c['muted']}; }}
     QLabel#Badge {{
         background: {c['accent_soft']}; color: {c['muted']};
         border-radius: 6px; padding: 1px 5px; font-size: 9.5px;
@@ -102,11 +102,11 @@ def stylesheet(theme: str, scale: float = 1.0, ui_scale: float = 1.0) -> str:  #
         padding: 6px 13px; color: {c['muted']}; font-size: 12px;
     }}
     QPushButton#IconBtn:hover {{ background: {c['accent_soft']}; color: {c['text']}; }}
-    QPushButton#Send, QPushButton#Stop, QPushButton#Workdir {{
+    QPushButton#Send, QPushButton#Stop, QPushButton#Attach {{
         border: 1px solid transparent; border-radius: {round(20 * factor)}px; padding: 0;
-        background: {c['accent']}; color: {c['bg']};
+        background: {c['send']}; color: #ffffff;
     }}
-    QPushButton#Send:hover, QPushButton#Stop:hover {{ background: {c['accent_hover']}; }}
+    QPushButton#Send:hover, QPushButton#Stop:hover {{ background: {c['send_hover']}; }}
     QPushButton#Send:pressed, QPushButton#Stop:pressed {{ background: {c['muted']}; }}
     QPushButton#Stop:disabled {{ background: {c['line']}; color: {c['muted']}; }}
     QPushButton#Send:focus, QPushButton#Stop:focus {{ border-color: {c['muted']}; }}
@@ -116,20 +116,28 @@ def stylesheet(theme: str, scale: float = 1.0, ui_scale: float = 1.0) -> str:  #
     }}
     QPushButton#Chip:hover {{ border-color: {c['muted']}; color: {c['text']}; }}
     QPushButton#Chip:checked {{ background: {c['accent']}; color: {c['bg']}; border-color: {c['accent']}; }}
-    QPushButton#Workdir, QPushButton#Permission, QPushButton#ModelButton {{
+    QPushButton#Attach, QPushButton#Permission, QPushButton#ModelButton {{
         background: {c['control']}; color: {c['text']}; border: 1px solid transparent;
     }}
     QPushButton#Permission, QPushButton#ModelButton {{
         border-radius: {round(17 * factor)}px; padding: 0 13px; font-size: 13px;
     }}
-    QPushButton#Permission:hover, QPushButton#ModelButton:hover, QPushButton#Workdir:hover {{
+    QPushButton#Permission:hover, QPushButton#ModelButton:hover, QPushButton#Attach:hover {{
         background: {c['user_bubble']};
     }}
-    QPushButton#Workdir:pressed, QPushButton#Permission:pressed, QPushButton#ModelButton:pressed,
+    QPushButton#Attach:pressed, QPushButton#Permission:pressed, QPushButton#ModelButton:pressed,
     QPushButton#IconBtn:pressed {{ background: {c['line']}; }}
-    QPushButton#Workdir:focus, QPushButton#Permission:focus, QPushButton#ModelButton:focus,
+    QPushButton#Attach:focus, QPushButton#Permission:focus, QPushButton#ModelButton:focus,
     QPushButton#IconBtn:focus {{ border-color: {c['accent']}; }}
     #InputCard {{ background: {c['card']}; border: 1px solid {c['line']}; border-radius: 23px; }}
+    #Attachments, #Attachments QWidget, #AttachmentList {{ background: transparent; border: 0; }}
+    #Attachments #Attachment {{ background: {c['control']}; border-radius: 10px; }}
+    #Attachments QPushButton {{ border: 0; background: transparent; padding: 0; }}
+    #Attachments #RemoveAttachment {{ font-size: 17px; padding: 0 5px; border-radius: 6px; }}
+    #Attachments #RemoveAttachment:hover {{ background: {c['accent_soft']}; color: {c['danger']}; }}
+    #Attachments QScrollBar:horizontal {{ height: 8px; }}
+    #Attachments QScrollBar::handle:horizontal {{ background: {c['muted']}; border-radius: 4px; min-width: 24px; }}
+    #Attachments QScrollBar::add-line:horizontal, #Attachments QScrollBar::sub-line:horizontal {{ width: 0; }}
     QPlainTextEdit#Input {{
         background: transparent; border: 0; padding: 6px 5px;
         font-size: 15px; selection-background-color: {c['accent_soft']};
@@ -150,15 +158,17 @@ def stylesheet(theme: str, scale: float = 1.0, ui_scale: float = 1.0) -> str:  #
     }}
     QListWidget#Sessions::item:selected {{ background: {c['accent_soft']}; }}
     QListWidget#Sessions::item:hover {{ background: {c['accent_soft']}; }}
-    QTextBrowser#Chat {{ background: {c['bg']}; border: 0; padding: 4px 24px; }}
+    QTextBrowser#Chat {{ background: {c['bg']}; border: 0; padding: 4px {'60px' if theme == 'dark' else '24px'}; }}
     QLabel#FooterHint {{ color: {c['muted']}; font-size: 12px; }}
     QLabel#License {{ color: {c['muted']}; font-size: 12.5px; }}
     QLabel#TopTitle {{ font-size: 18px; font-weight: 700; letter-spacing: -.3px; }}
     QScrollBar:vertical {{ background: transparent; width: 9px; margin: 2px; }}
     QScrollBar::handle:vertical {{ background: {c['line']}; border-radius: 4px; min-height: 26px; }}
     QScrollBar::add-line, QScrollBar::sub-line {{ height: 0; }}
-    QMenu {{ background: {c['card']}; border: 1px solid {c['line']}; padding: 5px; }}
-    QMenu::item {{ padding: 7px 22px 7px 12px; border-radius: 6px; }}
+    QMenu {{ background: {c['card']}; color: {c['text']}; border: 1px solid {c['line']}; padding: 6px; border-radius: 14px; }}
+    QMenu::item {{ padding: 9px 32px 9px 12px; border-radius: 9px; font-size: 14px; }}
+    QMenu::item:disabled {{ color: {c['muted']}; }}
+    QMenu::separator {{ height: 1px; margin: 5px 7px; background: {c['line']}; }}
     QMenu::item:selected {{ background: {c['accent_soft']}; }}
     QDialog {{ background: {c['bg']}; }}
     QGroupBox {{ border: 1px solid {c['line']}; border-radius: 10px;
@@ -248,16 +258,29 @@ def stylesheet(theme: str, scale: float = 1.0, ui_scale: float = 1.0) -> str:  #
     QSplitter::handle {{ background: transparent; }}
     QSplitter::handle:hover {{ background: {c['line']}; }}
     """  # 主窗口和弹层的基础样式到这里配好
-    # 接着补充通用下拉列表、设置页和侧栏的样式
-    # SettingsScroll 负责表单底色，标签页用下划线标出当前页
-    # SessionTitle 和 SessionDate 分别控制会话名和日期的大小
-    # QSlider 分开绘制滑轨、已选区间和拖动手柄，聚焦后手柄会变色
-    # SidebarAccount 和 AccountEmail 加粗显示账号，旁边的箭头用次要颜色
     css += f"""
     QComboBox::drop-down {{ border: 0; width: 24px; }}
     QComboBox QAbstractItemView {{ background: {c['card']}; color: {c['text']};
         selection-background-color: {c['accent_soft']}; selection-color: {c['text']}; }}
     QScrollArea#SettingsScroll, #SettingsContent {{ border: 0; background: {c['card']}; }}
+    QFrame#SettingsNav {{ background: {c['panel']}; }}
+    QFrame#SettingsBody {{ background: {c['card']}; border: 1px solid {c['line']}; border-radius: 16px; }}
+    QPushButton#SettingsLink {{ background: transparent; text-align: left; padding: 10px 12px;
+                               border: 1px solid transparent; border-radius: 10px; }}
+    QPushButton#SettingsLink:hover, QPushButton#SettingsLink:checked {{ background: {c['accent_soft']}; }}
+    QPushButton#SettingsLink:checked {{ font-weight: 600; }}
+    QPushButton#SettingsLink:focus {{ border-color: {c['muted']}; }}
+    QLineEdit#SettingsSearch {{ border-radius: 17px; padding: 7px 10px; background: {c['card']}; }}
+    #SettingsTitle {{ font-size: 23px; font-weight: 600; }}
+    #SettingsGroup {{ color: {c['muted']}; padding: 20px 12px 5px; font-weight: 600; }}
+    #SettingsHeading {{ font-size: 14px; font-weight: 600; }}
+    #SettingsMuted, #SettingsValue {{ color: {c['muted']}; }}
+    QPushButton#RemoveAccount {{ background: {'#492f33' if theme == 'dark' else '#ffe3e2'};
+        color: {'#ffaaa5' if theme == 'dark' else '#b32921'}; padding: 7px 14px;
+        border: 1px solid transparent; border-radius: 12px; }}
+    QPushButton#RemoveAccount:hover, QPushButton#RemoveAccount:focus {{ border-color: {c['danger']}; }}
+    QPushButton#RemoveAccount:disabled, QPushButton#Primary:disabled {{
+        color: {c['muted']}; background: {c['control']}; }}
     QTabWidget::pane {{ border: 0; border-top: 1px solid {c['line']}; }}
     QTabBar::tab {{ padding: 10px 16px; color: {c['muted']}; background: transparent; }}
     QTabBar::tab:selected {{ color: {c['text']}; border-bottom: 2px solid {c['accent']}; }}
@@ -273,7 +296,32 @@ def stylesheet(theme: str, scale: float = 1.0, ui_scale: float = 1.0) -> str:  #
     QSlider:focus::handle:horizontal {{ background: {c['accent_soft']}; }}
     #SidebarAccount, #AccountEmail {{ font-size: 13px; font-weight: 600; }}
     #SidebarChevron {{ color: {c['muted']}; font-size: 14px; }}
-    """  # 下面统一换算样式中的尺寸
+    #ContextBar {{ background: {c['control']}; border-top-left-radius: 17px; border-top-right-radius: 17px; }}
+    #ContextBar QPushButton {{ border: 0; padding: 5px 9px; background: transparent; border-radius: 10px; }}
+    #ContextBar QPushButton:hover {{ background: {c['accent_soft']}; }}
+    #ContextBar QPushButton:checked {{ background: {c['card']}; font-weight: 600; }}
+    #ContextBar #ProjectChoice {{ text-align: left; padding: 5px {round(24 * factor)}px 5px 9px; }}
+    #ContextBar #Route {{ color: {c['muted']}; font-size: 12px; }}
+    #OverlayCard {{ border-radius: 22px; }}
+    #NameForm QLineEdit {{ border-radius: 12px; padding: 10px; font-size: 15px; }}
+    #NameForm #SourceCard {{ background: {c['panel_alt']}; border-radius: 15px; border: 1px solid {c['line']}; }}
+    #NameForm #BrowseFolder {{ background: {c['control']}; border: 0; border-radius: 15px; padding: 6px 14px; }}
+    #NameForm #Primary {{ background: {c['text'] if theme == 'dark' else c['send']}; color: {c['card']};
+                           border-radius: 14px; padding: 9px 19px; }}
+    #NameForm #Ghost, #NameForm #CloseForm {{ border: 0; color: {c['muted']}; background: transparent; }}
+    #NameForm #CloseForm {{ font-size: 20px; padding: 0 6px; }}
+    #NameForm QPushButton:hover {{ background: {c['accent_soft']}; }}
+    #NameForm #FormError {{ color: {c['danger']}; }}
+    """
+    if theme == "dark":
+        css += """
+        #ChatHeader { border-bottom: 1px solid #28282b; }
+        #ChatHeader #TopTitle { color: #d5d7dc; font-size: 15px; font-weight: 600; }
+        #InputCard { border: 1px solid #2b2b2e; border-radius: 25px; }
+        #InputCard QPushButton#Permission, #InputCard QPushButton#ModelButton { background: transparent; }
+        #InputCard QPushButton#Permission:hover, #InputCard QPushButton#ModelButton:hover { background: #414248; }
+        #Sidebar #Promo { background: #303640; border: 1px solid #484e58; }
+        """
     # 控件尺寸和字体分别缩放，避免高 DPI 下叠加放大文字。
     css = re.sub(r"(padding|margin|spacing|min-height):([^;{}]+)",  # 只挑出内外边距、控件间隔和最小高度
                  lambda m: m[1] + ":" + re.sub(r"([\d.]+)px",  # 保留属性名，逐个查找同一属性里的像素值

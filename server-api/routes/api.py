@@ -268,6 +268,38 @@ def license_status():  # 单独查看卡密是否仍然有效
     return api_ok(payload)  # 签名后返回给客户端
 
 
+@bp.post("/account/delete-code")
+@api_auth
+@limiter.limit("3 per minute")
+def send_delete_code():
+    from .web_auth import _send_code
+    sent, message = _send_code(g.account["email"], "delete", request.remote_addr or "")
+    if not sent:
+        return api_err("send_failed", message, 400)
+    return api_ok({"message": message})
+
+
+@bp.post("/account/delete")
+@api_auth
+@limiter.limit("5 per minute")
+def delete_own_account():
+    from .web_auth import _verify_email_code
+    body = request.get_json(silent=True)
+    if (not isinstance(body, dict) or body.get("confirmed") is not True
+            or body.get("confirm_text") not in ("注销", "DELETE")):
+        return api_err("confirmation_required", "请确认删除后果，并手动输入「注销」")
+    code = body.get("code")
+    if not isinstance(code, str) or not code:
+        return api_err("invalid_code", "请输入邮箱验证码")
+    # 账号和邮箱只取自已验证的会话。与网页共用注销专用的一次性验证码。
+    valid, message = _verify_email_code(g.account["email"], "delete", code)
+    if not valid:
+        return api_err("invalid_code", message)
+    if not db.delete_account(g.account["id"]):
+        return api_err("account_missing", "账户已不存在，请重新登录", 404)
+    return api_ok({"deleted": True})
+
+
 @bp.post("/license/redeem")  # 账号登录后才能提交卡密
 @api_auth  # 先核对登录令牌和设备
 @limiter.limit("5 per minute")  # 每分钟最多 5 次

@@ -1,0 +1,218 @@
+/* Shared controls for the public site and account pages. */
+:root {
+  color-scheme: light;
+  --switch-track: #e6ebf2;
+  --switch-border: #d3dbe5;
+  --switch-knob: #fff;
+  --switch-text: #485261;
+  --switch-active: #202724;
+  --switch-size: 34px;
+  --knob-size: calc(var(--switch-size) - 8px);
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #151719;
+  --card: #202326;
+  --ink: #f1f3f5;
+  --muted: #b1bbc2;
+  --line: #383e44;
+  --primary: #9cd2bb;
+  --primary-soft: #263c34;
+  --danger: #ffaaa4;
+  --danger-soft: #48282b;
+  --success: #99deb3;
+  --success-soft: #20392e;
+  --switch-track: #303641;
+  --switch-border: #464f60;
+  --switch-knob: #525f73;
+  --switch-text: #c3cddd;
+  --switch-active: #fff;
+  background: var(--bg);
+}
+.awaiting-language body { visibility: hidden; }
+.site-preferences {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: none;
+  margin-left: auto;
+}
+.auth-topbar .site-preferences { margin-left: 0; }
+.site-preferences:empty { display: none; }
+.site-preferences:not(:empty) + .github-link { margin-left: -20px; }
+.site-preferences button {
+  appearance: none;
+  padding: 0;
+  margin: 0;
+  font: 500 13px/1 "Segoe UI", "Microsoft YaHei UI", sans-serif;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--switch-text);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.site-preferences button:focus-visible {
+  outline: 2px solid var(--accent, var(--primary));
+  outline-offset: 3px;
+}
+.language-picker, .site-preferences .theme-switch {
+  display: flex;
+  position: relative;
+  align-items: center;
+  border-radius: 999px;
+  background: var(--switch-track);
+  border: 1px solid var(--switch-border);
+  height: var(--switch-size);
+  padding: 3px;
+  box-sizing: border-box;
+}
+.language-picker { width: 104px; }
+.language-picker::before, .theme-thumb {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  height: var(--knob-size);
+  width: calc(50% - 3px);
+  border-radius: 999px;
+  background: var(--switch-knob);
+  box-shadow: 0 1px 4px #1e293b21;
+  transition: transform 210ms ease;
+}
+.language-picker button {
+  z-index: 1;
+  flex: 1;
+  height: 100%;
+  white-space: nowrap;
+}
+.language-picker button:is([aria-pressed="true"], :hover) { color: var(--switch-active); }
+html[lang="en"] .language-picker::before { transform: translateX(100%); }
+.site-preferences .theme-switch { width: calc(var(--switch-size) + 24px); }
+.theme-thumb {
+  display: grid;
+  place-items: center;
+  width: var(--knob-size);
+}
+.theme-thumb svg {
+  width: 17px;
+  height: 17px;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+.theme-switch:hover { border-color: var(--switch-text); }
+.theme-switch[aria-checked="true"] .theme-thumb {
+  transform: translateX(24px);
+  background: #dce6ff;
+  color: #203352;
+}
+.theme-switch[aria-checked="true"] .day-icon,
+.theme-switch[aria-checked="false"] .night-icon { display: none; }
+
+/* Preserve the original light palette. Screenshots and videos keep their original colors. */
+[data-theme="dark"] .download-page {
+  --page: var(--bg);
+  --paper: var(--card);
+  --text: var(--ink);
+  --secondary: var(--muted);
+  --border: var(--line);
+  --accent: var(--primary);
+  --download-bg: #f0f1eb;
+  --surface: #2a3033;
+}
+[data-theme="dark"] .download-page .download-button:not(:disabled):hover {
+  background: #fff;
+  border-color: #fff;
+  color: var(--page);
+}
+[data-theme="dark"] .model-strip img[src$="/openai.svg"] { filter: invert(1); }
+[data-theme="dark"] body.login-page { background: var(--bg); }
+[data-theme="dark"] :is(.login-card, .login-alternative, .login-footer, .success-card) {
+  border-color: var(--line);
+}
+[data-theme="dark"] :is(.success-card, .countdown) {
+  background: var(--card);
+  color: var(--ink);
+}
+[data-theme="dark"] body input:is([type=text], [type=email], [type=password]) {
+  background: var(--bg);
+  border-color: #555e66;
+  color: var(--ink);
+}
+[data-theme="dark"] body input:focus { outline: 2px solid var(--primary); outline-offset: 1px; }
+[data-theme="dark"] input::placeholder { color: #9faab2; }
+[data-theme="dark"] .btn:not(.ghost, .secondary, .delete-account) {
+  background: var(--primary);
+  color: #13241c;
+}
+[data-theme="dark"] .btn:not(.ghost, .secondary, .delete-account):hover { background: #b6e4ce; }
+[data-theme="dark"] .btn:is(.ghost, .secondary):hover { background: #34433f; }
+[data-theme="dark"] :is(.notice, .badge.ok, .success-check) {
+  background: var(--success-soft);
+  color: var(--success);
+}
+[data-theme="dark"] :is(.ban, .badge.warn, .notice.warning) {
+  background: #392e21;
+  color: #ffd099;
+  border-color: #705333;
+}
+[data-theme="dark"] .notice.challenge { background: #2a3445; color: #cbdfff; }
+[data-theme="dark"] .btn.delete-link { color: var(--danger); border-color: #7d4444; }
+.btn.delete-link { color: #d92d20; border-color: #fecaca; }
+.btn.delete-account { background: #c52a29; color: white; }
+.btn.delete-account:hover { background: #a22020; }
+.notice.warning { background: #fffaeb; color: #92400e; }
+.notice.challenge { background: #f1f3f9; color: #4b5563; }
+html[lang="en"] :is(.site-hero h1, .page-heading h1, .login-intro h1) { line-height: 1.14; }
+html[lang="en"] .site-hero h1 span { display: block; }
+html[lang="en"] :is(.download-page, .login-page, .card) { overflow-wrap: anywhere; }
+html[lang="en"] .download-page p { word-break: normal; }
+html[lang="en"] .section-line { flex-wrap: wrap; }
+html[lang="en"] .product-preview figcaption { flex-wrap: wrap; }
+
+@media (max-width: 1000px) {
+  .site-preferences:not(:empty) + .github-link { margin-left: -10px; }
+  .site-preferences { gap: 10px; }
+  .nav-inner { column-gap: 24px; }
+  .download-nav nav { gap: 18px; }
+}
+@media (max-width: 920px) {
+  .nav-inner { flex-wrap: wrap; row-gap: 2px; padding-top: 10px; padding-bottom: 6px; }
+  .download-nav nav { order: 3; width: 100%; justify-content: space-between; margin: 0; }
+}
+@media (max-width: 640px) {
+  .auth-topbar { flex-wrap: wrap; padding-block: 10px; row-gap: 2px; }
+  .auth-topbar .site-preferences { margin-left: auto; }
+  .auth-topbar nav { order: 3; width: 100%; margin: 0; }
+  .login-page .auth-topbar { row-gap: 2px; }
+  .nav-inner { column-gap: 14px; }
+  .site-preferences:not(:empty) + .github-link { margin: 0; gap: 4px; }
+  .download-nav nav { gap: 6px; }
+  .download-nav nav a { font-size: 13px; }
+}
+@media (max-width: 460px) {
+  :root { --switch-size: 32px; }
+  .site-preferences { gap: 7px; }
+  .language-picker { width: 86px; }
+  .site-preferences button { font-size: 12px; }
+  .nav-inner { padding-inline: 16px; column-gap: 10px; }
+  .nav-inner .brand { font-size: 16px; gap: 7px; }
+  .github-link svg { width: 22px; }
+  .download-nav nav a { font-size: clamp(11px, 3.4vw, 13px); }
+}
+@media (max-width: 379px) {
+  .github-link span { display: none; }
+}
+@media (max-width: 359px) {
+  .nav-inner .brand img { display: none; }
+  .nav-inner .brand, .auth-topbar .auth-brand { font-size: 14px; }
+  .nav-inner, .auth-topbar { column-gap: 6px; }
+  .download-nav nav { gap: 3px; }
+  .auth-topbar .auth-brand img { width: 22px; height: 22px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .language-picker::before, .theme-thumb { transition: none; }
+}

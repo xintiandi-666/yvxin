@@ -1,0 +1,5 @@
+{% if not request.path.startswith('/admin') %}
+  <link rel="stylesheet" href="/landing-static/preferences.css?v=045-3">
+  <script src="/landing-static/preferences.js?v=045-3"></script>
+  <script defer src="/landing-static/english.js?v=045-3"></script>
+{% endif %}

@@ -9,8 +9,11 @@
     <link rel="stylesheet"
           href="{{ url_for('landing.static', filename='download.css') }}">
     <link rel="stylesheet"
-          href="{{ url_for('landing.static', filename='style.css') }}">
+          href="{{ url_for('landing.static', filename='style.css', v='044') }}">
     {% block extra_head %}{% endblock %}
+    <link rel="stylesheet" href="/landing-static/preferences.css?v=045-3">
+    <script src="/landing-static/preferences.js?v=045-3"></script>
+    <script defer src="/landing-static/english.js?v=045-3"></script>
   </head>
   <body class="download-page {% block body_class %}{% endblock %}">
     {% block site_header %}
@@ -24,6 +27,7 @@
               <a href="{{ url_for('landing.' ~ endpoint) }}"{% if request.endpoint == 'landing.' ~ endpoint %} aria-current="page"{% endif %}>{{ label }}</a>
             {% endfor %}
           </nav>
+          <div class="site-preferences"></div>
           <a class="github-link" href="https://github.com/xintiandi-666/yvxin"
              target="_blank" rel="noopener noreferrer"
              aria-label="在 GitHub 查看 Yvxin Agent 源码（新标签页）">
@@ -51,7 +55,11 @@
             <nav aria-label="页脚导航">
               <a href="{{ url_for('landing.features') }}">功能介绍</a>
               <a href="{{ url_for('landing.download_page') }}">下载客户端</a>
-              <a href="/account">账号中心</a>
+              {% if session.get('account_id') %}
+                <a href="/account">账号中心</a>
+              {% else %}
+                <a href="{{ url_for('landing.screenshots') }}#account-settings">账户设置</a>
+              {% endif %}
             </nav>
           </div>
         </div>

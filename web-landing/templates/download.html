@@ -17,7 +17,7 @@
           Yvxin Agent<span>Windows 版</span>
         </h1>
         <p class="intro-text">
-          安装后选一个项目文件夹，就能在对话里查找代码、排查报错或修改文件。
+          可以直接聊天，也可以选一个项目文件夹，切到工作模式查代码、排查报错或修改文件。
         </p>
         {% if download_available %}
           <a class="download-button"
@@ -47,14 +47,14 @@
           <span aria-hidden="true">01 / DESKTOP</span>
         </div>
         <video id="agent-demo" width="1920" height="1200"
-               src="{{ url_for('landing.static', filename='agent-demo.mp4', v=2) }}"
-               poster="{{ url_for('landing.static', filename='agent-demo.png', v=2) }}"
+               src="{{ url_for('landing.static', filename='agent-demo-045.mp4') }}"
+               poster="{{ url_for('landing.static', filename='agent-demo-045.png') }}"
                muted loop playsinline controls preload="metadata"
                aria-label="示例对话。用户输入金额相加的问题，Yvxin Agent 解释浮点误差，改用十进制计算，订单金额显示为 0.30 元。">
-          <a href="{{ url_for('landing.static', filename='agent-demo.mp4', v=2) }}">观看演示视频</a>
+          <a href="{{ url_for('landing.static', filename='agent-demo-045.mp4') }}">观看演示视频</a>
         </video>
         <figcaption>
-          <span>浅色模式 · 示例对话</span>
+          <span>深色模式 · 工作演示</span>
           <button type="button" hidden aria-controls="agent-demo" id="demo-toggle" aria-label="播放演示"></button>
           <a href="{{ url_for('landing.screenshots') }}">查看界面 <span aria-hidden="true">↗</span>
           </a>
@@ -65,7 +65,8 @@
         const toggle = document.getElementById('demo-toggle');
         const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
         function syncPlayback() {
-          toggle.title = demo.paused ? '播放演示' : '暂停演示';
+          const english = document.documentElement.lang === 'en';
+          toggle.title = demo.paused ? (english ? 'Play demo' : '播放演示') : (english ? 'Pause demo' : '暂停演示');
           toggle.setAttribute('aria-label', toggle.title);
           toggle.classList.toggle('is-playing', !demo.paused);
         }
@@ -78,9 +79,12 @@
         syncPlayback();
         demo.addEventListener('play', syncPlayback);
         demo.addEventListener('pause', syncPlayback);
+        document.addEventListener('languagechange', syncPlayback);
         demo.addEventListener('click', togglePlayback);
         toggle.addEventListener('click', togglePlayback);
-        if (!reducedMotion.matches) demo.play().catch(syncPlayback);
+        document.addEventListener('DOMContentLoaded', () => {
+          if (!reducedMotion.matches) demo.play().catch(syncPlayback);
+        });
         reducedMotion.addEventListener('change', e => {
           if (e.matches) demo.pause();
         });
@@ -120,14 +124,14 @@
           <span class="step-no" aria-hidden="true">02</span>
           <div>
             <h3>登录并连接模型</h3>
-            <p>在浏览器中完成登录，返回客户端。填写模型 API Key，或在账号中心兑换卡密。</p>
+            <p>在浏览器中登录后，回到客户端。打开「模型与密钥」填写 API Key，或在「卡密与授权」里兑换卡密。</p>
           </div>
         </li>
         <li>
           <span class="step-no" aria-hidden="true">03</span>
           <div>
-            <h3>选择你的工作目录</h3>
-            <p>选择需要处理的项目，再告诉 Agent 要完成什么。修改文件前，先查看并确认操作。</p>
+            <h3>开始对话或选择项目</h3>
+            <p>新对话默认使用对话模式。要处理项目文件，点输入框上方的「选择目录」，选好文件夹后就会进入工作模式。</p>
           </div>
         </li>
       </ol>
@@ -145,7 +149,7 @@
           </summary>
           <div class="answer">
             <p>先确认安装包来自本站。当前构建尚未使用代码签名证书，浏览器可能因文件缺少下载信誉而提示确认。若安全软件报毒，请先暂停安装，保留检测名称与文件信息，联系我们核查。</p>
-            <p>不建议关闭安全防护或直接忽略检测结果。{% if checksums_available %}<a href="/download/SHA256SUMS.txt">下载 SHA-256 校验信息</a>。{% endif %}</p>
+            <p>不建议关闭安全防护或直接忽略检测结果。{% if checksums_available %} <a href="/download/SHA256SUMS.txt">下载 SHA-256 校验信息</a>。{% endif %}</p>
           </div>
         </details>
         <details>
@@ -162,7 +166,7 @@
           </summary>
           <div class="answer">
             <p>打开 Windows「设置 → 应用」，找到 Yvxin Agent 并卸载。完成后关闭卸载窗口，清理程序会在进程退出后自动删除程序文件；被占用时会重试。</p>
-            <p>如果选择保留本地数据，或安装目录里有你自己的文件，相应文件会保留。{% if uninstaller_available %}系统卸载入口不可用时，可<a href="/download/YvxinAgent-Uninstall.exe" download>下载独立卸载工具</a>。{% endif %}</p>
+            <p>如果选择保留本地数据，或安装目录里有你自己的文件，相应文件会保留。{% if uninstaller_available %}系统卸载入口不可用时，可 <a href="/download/YvxinAgent-Uninstall.exe" download>下载独立卸载工具</a>。{% endif %}</p>
           </div>
         </details>
         <details>
@@ -170,7 +174,7 @@
             下载客户端后，还需要付费吗？<span aria-hidden="true">+</span>
           </summary>
           <div class="answer">
-            <p>客户端免费下载。用自己的 API Key，费用由模型厂商收取。也可以购买卡密使用平台提供的模型。<a href="{{ url_for('landing.pricing') }}">查看卡密价格</a></p>
+            <p>客户端免费下载。用自己的 API Key，费用由模型厂商收取。也可以购买卡密使用平台提供的模型。 <a href="{{ url_for('landing.pricing') }}">查看卡密价格</a></p>
           </div>
         </details>
       </div>

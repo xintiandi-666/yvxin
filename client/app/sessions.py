@@ -14,7 +14,15 @@ def _path(session_id: str) -> Path:  # 按对话编号定位记录
     return talk_dir() / f"{session_id}.json"  # 文件名和对话编号一一对应
 
 
-def new_session(model: str) -> dict:  # 准备一段空白对话
+def workdir(session: dict) -> str:
+    """没有目录信息的旧会话按普通对话打开，不继承全局文件权限。"""
+    path = session.get("working_dir")
+    if session.get("mode") == "work" and isinstance(path, str) and Path(path).is_absolute():
+        return path
+    return ""
+
+
+def new_session(model: str, directory: str = "") -> dict:
     now = time.strftime("%Y-%m-%d %H:%M:%S")  # 用本机时间记下开始时刻
     return {  # 新对话包含下面这些内容
         "id": uuid.uuid4().hex,  # 随机编号，用来区分同名对话
@@ -22,43 +30,74 @@ def new_session(model: str) -> dict:  # 准备一段空白对话
         "created_at": now,  # 首次创建时间
         "updated_at": now,  # 刚创建时还没有后续修改
         "model": model,  # 记住当时选的模型
+        "mode": "work" if directory else "chat",
+        "working_dir": directory,
+        "pinned": False,
         "messages": [],  # 等用户发第一句话
     }  # 这时还没有写入磁盘
 
 
 # 先写同目录临时文件再替换，降低中途退出造成 JSON 损坏的风险。
-def save(session: dict) -> None:  # 把整段对话存到本地
-    session["updated_at"] = time.strftime("%Y-%m-%d %H:%M:%S")  # 刷新侧栏排序用的时间
+def save(session: dict, *, touch=True) -> None:
+    if touch:
+        session["updated_at"] = time.strftime("%Y-%m-%d %H:%M:%S")
     path = _path(session["id"])  # 找出这段对话的文件名
     tmp = path.with_suffix(".tmp")  # 先在同一目录写临时文件
     tmp.write_text(json.dumps(session, ensure_ascii=False, indent=1), encoding="utf-8")  # 保留中文，方便直接打开阅读
     tmp.replace(path)  # 写完再替换，降低写到一半损坏原记录的风险
 
 
-# 文件丢失或损坏返回 None，由界面决定如何提示或跳过。
-def load(session_id: str) -> dict | None:  # 根据编号重新打开对话
-    path = _path(session_id)  # 找到对应文件
-    if not path.exists():  # 记录已被删除或还没存过
-        return None  # 让界面按没找到处理
-    try:  # 磁盘上的记录也可能损坏
-        return json.loads(path.read_text(encoding="utf-8"))  # 把历史还原成字典
-    except (OSError, json.JSONDecodeError):  # 文件读不到或格式有问题
-        return None  # 这次无法载入对话
+def _read_session(path: Path) -> dict | None:
+    """索引和打开时使用相同校验。损坏的记录保留在磁盘上，不用空会话覆盖。"""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError, RecursionError):
+        return None
+    if not isinstance(data, dict) or not isinstance(data.get("messages"), list):
+        return None
+    for msg in data["messages"]:
+        if not isinstance(msg, dict):
+            return None
+        if msg.get("content") is not None and not isinstance(msg["content"], str):
+            return None
+        if msg.get("role") != "user":
+            continue
+        if not isinstance(msg.get("content"), str) or not isinstance(msg.get("attachments", []), list):
+            return None
+        for item in msg.get("attachments", []):
+            if (not isinstance(item, dict) or item.get("kind") not in ("file", "image", "folder")
+                    or not isinstance(item.get("name"), str)
+                    or (item["kind"] == "image" and not isinstance(item.get("url"), str))):
+                return None
+    data["id"] = path.stem
+    if not isinstance(data.get("title"), str):
+        data["title"] = "未命名对话"
+    if not isinstance(data.get("updated_at"), str):
+        data["updated_at"] = ""
+    if not isinstance(data.get("model"), str):
+        data.pop("model", None)
+    return data
+
+
+def load(session_id: str) -> dict | None:
+    return _read_session(_path(session_id))
 
 
 # 跳过损坏文件，按更新时间倒序返回侧栏摘要。
 def list_sessions() -> list[dict]:  # 给侧栏准备对话列表
     items = []  # 先建空列表
     for file in talk_dir().glob("*.json"):  # 只找已经存好的 JSON 文件
-        try:  # 一条坏记录不影响其他对话
-            data = json.loads(file.read_text(encoding="utf-8"))  # 读取这条对话
-            items.append({  # 侧栏只需要几个基本字段
-                "id": data.get("id", file.stem),  # 没有编号就用文件名
-                "title": data.get("title", "未命名对话"),  # 标题缺失时也能展示
-                "updated_at": data.get("updated_at", ""),  # 留给下面按时间排序
-            })  # 消息正文等点开后再取
-        except (OSError, json.JSONDecodeError):  # 跳过打不开的文件
-            continue  # 接着加载下一份记录
+        data = _read_session(file)
+        if data is None:
+            continue
+        items.append({
+            "id": file.stem,
+            "title": data["title"],
+            "empty": not data["messages"] and not data.get("renamed"),
+            "updated_at": data["updated_at"],
+            "working_dir": workdir(data),
+            "pinned": bool(data.get("pinned")),
+        })
     items.sort(key=lambda s: s["updated_at"], reverse=True)  # 最近聊过的排在最上面
     return items  # 交给侧栏显示
 

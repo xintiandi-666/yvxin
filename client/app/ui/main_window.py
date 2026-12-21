@@ -4,45 +4,31 @@ import html  # 转义消息里的 HTML 特殊字符
 import re  # 匹配消息里的 Markdown 标记
 import threading  # 定期在后台检查登录和授权状态
 from datetime import datetime  # 计算对话记录和今天相差几天
+from pathlib import Path
 
 from PyQt5.QtCore import QPoint, QRectF, QSize, Qt, QTimer, QUrl, pyqtSignal  # 使用 Qt 的坐标、定时器、链接和信号
 from PyQt5.QtGui import (QColor, QDesktopServices, QFont, QIcon,  # 加载颜色、字体、图标和系统链接工具
-                         QPainter, QPainterPath, QPen, QPixmap)  # 用画笔和路径绘制界面图形
+                         QPainter, QPen, QPixmap, QTextDocument)
 from PyQt5.QtWidgets import (QApplication, QComboBox, QFileDialog, QFrame,  # 引入应用、下拉框、目录选择器和面板
                              QGraphicsDropShadowEffect, QHBoxLayout, QLabel,  # 准备阴影、横向布局和文字控件
-                             QListWidget, QListWidgetItem, QMainWindow, QMenu,  # 用列表放会话，菜单提供更多操作
-                             QPlainTextEdit, QPushButton, QSplitter,  # 准备消息输入框、操作按钮和分栏
-                             QTextBrowser, QVBoxLayout, QWidget)  # 使用富文本聊天区及布局容器
+                             QMainWindow, QPlainTextEdit, QPushButton, QSplitter,
+                             QStackedLayout, QTextBrowser, QVBoxLayout, QWidget)
 
+from ..i18n import english, set_language, tr
+from .language import bind_shell, language_buttons
 from .. import keystore, registry_store, sessions, settings  # 读写密钥、登录信息、会话和用户偏好
 from ..paths import ICON_PATH, asset, talk_dir  # 定位图标、其他资源和对话文件
 from ..providers import MODEL_CATALOG, PROVIDER_LABELS, provider_of, apply_catalog, canonical_model  # 查找模型所属厂商并同步可用清单
 from ..version import APP_VERSION  # 显示当前程序版本
 from ..workers import AgentWorker  # 把模型调用和工具操作放到后台
-from .settings_dialog import SettingsPanel  # 在主窗口内打开设置面板
-from .styles import palette, stylesheet  # 使用当前主题的配色和样式
+from .attachments import AttachmentBar, MessageInput, image_from_url
+from .settings_dialog import SettingsPanel, masked_card_tail
+from .sidebar_icons import sidebar_pixmap
+from .styles import palette, stylesheet
+from .workspace import ElidedLabel, NameForm, RoundedMenu, SessionList, chat_title, project_name, project_paths
 
 
 # ---------------------------------------------------------------------------
-def _rounded_icon(size: int) -> QPixmap:  # 把程序图标裁成指定大小的圆形
-    source = QPixmap(str(ICON_PATH))  # 加载原始图标
-    if source.isNull():  # 如果文件缺失或无法解码
-        return source  # 保留空图片，让调用方判断
-    source = source.scaled(size, size, Qt.KeepAspectRatioByExpanding,  # 按比例缩放到足以铺满目标区域
-                           Qt.SmoothTransformation)  # 平滑处理缩放后的边缘
-    result = QPixmap(size, size)  # 按目标边长建一张方形画布
-    result.fill(Qt.transparent)  # 先铺透明背景，保留圆外的空白
-    painter = QPainter(result)  # 准备在新画布上绘制
-    painter.setRenderHint(QPainter.Antialiasing)  # 让圆形边缘更平滑
-    path = QPainterPath()  # 创建裁剪轮廓
-    path.addEllipse(0, 0, size, size)  # 用内接圆圈定要保留的区域
-    painter.setClipPath(path)  # 后面的图像只会画进圆内
-    painter.drawPixmap(0, 0, source)  # 从左上角绘制缩放后的图标
-    painter.end()  # 结束本次绘图
-    return result  # 交给界面显示
-
-
-
 PROVIDER_ICONS = {  # 按服务商标识查找图标文件
     "deepseek": "deepseek-color.png",  # DeepSeek 使用彩色图标
     "openai": "openai.png",  # OpenAI 默认用浅色主题图标
@@ -113,7 +99,7 @@ class ModelRow(QFrame):  # 模型菜单里可以点击的一行
         check.setAttribute(Qt.WA_TransparentForMouseEvents, True)  # 点击勾号时仍然选中整行
         layout.addWidget(check)  # 勾号排在最右侧
         if not enabled:  # 如果这个模型暂时不能选
-            self.setToolTip("请先在「模型与密钥」中填写该厂商 API Key")  # 悬停时说明要去哪里填写密钥
+            self.setToolTip(tr("请先在「模型与密钥」中填写该厂商 API Key"))
 
     def mouseReleaseEvent(self, event):  # 处理用户松开鼠标的动作
         if self.enabled and event.button() == Qt.LeftButton:  # 只有可用行的左键操作才算选择
@@ -194,17 +180,26 @@ class Overlay(QWidget):  # 用同一个遮罩显示提示或设置内容
 
         clear_layout(self.card_layout)  # 从卡片最外层布局开始清理
 
-    def open_widget(self, widget: QWidget, width_ratio: float = 0.80,  # 在弹层里放入设置等独立控件
-                    height_ratio: float = 0.90):  # 接口同时接收宽高比例参数
-        self._clear()  # 先移除之前的提示和按钮
-        self._content_mode = 'settings'  # 按设置面板模式计算尺寸
-        self._fit_card()  # 根据主窗口空间调整卡片
-        self.card_layout.addWidget(widget)  # 放入调用方提供的完整控件
-        self._show()  # 显示并提升到窗口前方
+    def open_form(self, form):
+        self._clear()
+        self._content_mode = "form"
+        self._fit_card()
+        self.card_layout.addWidget(form)
+        form.cancelled.connect(self.close_overlay)
+        self._show()
+        form.name.setFocus()
+        form.name.selectAll()
+
+    def keyPressEvent(self, event):
+        if event.key() == Qt.Key_Escape and self._content_mode == "form":
+            self.close_overlay()
+        else:
+            super().keyPressEvent(event)
 
     def open_message(self, title: str, body: str, buttons: list | None = None,  # 在主窗口里弹出一条带操作按钮的消息
                      kind: str = "info"):  # 默认按普通提示处理
         self._clear()  # 移除上一次弹层的全部内容
+        title, body = tr(title), tr(body)
         self._content_mode = 'message'  # 消息框使用较紧凑的尺寸
         self._fit_card()  # 按当前窗口大小调整卡片
         title_label = QLabel(title)  # 显示本次提示的标题
@@ -226,8 +221,8 @@ class Overlay(QWidget):  # 用同一个遮罩显示提示或设置内容
             self.card_layout.addWidget(body_label)  # 把正文放在标题下方
         row = QHBoxLayout()  # 创建底部按钮行
         row.addStretch(1)  # 把按钮推到右侧
-        for text, callback, primary in (buttons or [("知道了", None, True)]):  # 没指定按钮时提供一个关闭入口
-            button = QPushButton(text)  # 根据传入文案生成按钮
+        for text, callback, primary in (buttons or [(tr("知道了"), None, True)]):
+            button = QPushButton(tr(text))
             button.setObjectName("Primary" if primary else "Ghost")  # 主次操作使用不同样式
             button.setMinimumWidth(96)  # 给较短的文字也留足点击区域
             if callback is None:  # 该按钮没有附加动作时
@@ -245,12 +240,9 @@ class Overlay(QWidget):  # 用同一个遮罩显示提示或设置内容
         parent = self.parentWidget()  # 读取遮罩所在的父控件
         if parent is None:  # 已经没有父控件时
             return  # 暂时无法计算边界
-        is_settings = getattr(self, '_content_mode', '') == 'settings'  # 区分设置页和普通消息
-        self.card.setFixedWidth(max(240, min(680 if is_settings else 520, parent.width() - 48)))  # 设置页允许更宽，两侧合计预留 48 像素
+        self.card.setFixedWidth(max(240, min(520, parent.width() - 48)))
         self.card.setMinimumHeight(0)  # 清除上一次固定高度留下的限制
         self.card.setMaximumHeight(max(120, parent.height() - 48))  # 给顶部和底部留出空间
-        if is_settings:  # 设置面板还需要稳定的高度
-            self.card.setFixedHeight(max(120, min(650, parent.height() - 48)))  # 按可用高度显示，最高 650 像素
 
     def _show(self):  # 让弹层盖住整个工作区
         parent = self.parentWidget()  # 找到需要遮住的控件
@@ -279,11 +271,11 @@ def _relative_date(text: str) -> str:  # 把会话时间缩短成侧栏里好读
         return ""  # 不在界面上展示无效日期
     delta = (datetime.now().date() - stamp.date()).days  # 只按日历日期相减，忽略时分秒
     if delta <= 0:  # 当天或晚于本机日期时
-        return "今天"  # 统一标为今天
-    if delta == 1:  # 相隔一个自然日时
-        return "昨天"  # 显示昨天
-    if delta < 7:  # 一周以内的其他日期
-        return f"{delta}天前"  # 直接显示距今几天
+        return tr("今天")
+    if delta == 1:
+        return tr("昨天")
+    if delta < 7:
+        return f"{delta} days ago" if english() else f"{delta}天前"
     return stamp.strftime("%m-%d")  # 更早的会话只显示月和日
 
 
@@ -296,23 +288,6 @@ class ClickableFrame(QFrame):  # 让普通面板也能像按钮一样响应点�
         super().mouseReleaseEvent(event)  # 保留原有的控件行为
 
 
-class SessionRow(QWidget):  # 侧栏里的单条会话记录
-    def __init__(self, title: str, date_text: str):  # 接收会话标题和简短的日期文字
-        super().__init__()  # 初始化行控件
-        self.setAttribute(Qt.WA_TransparentForMouseEvents, True)  # 组装内容时暂时让鼠标事件穿过
-        layout = QHBoxLayout(self)  # 把标题和日期放在同一行
-        layout.setContentsMargins(10, 7, 10, 7)  # 在行内给文字留出空白
-        layout.setSpacing(8)  # 标题和日期之间留一点间隔
-        self.title = QLabel(title)  # 把当前会话名放进标签
-        self.title.setObjectName("SessionTitle")  # 对应样式表中的会话标题
-        self.date = QLabel(date_text)  # 单独显示这次会话的日期
-        self.date.setObjectName("SessionDate")  # 日期用较小的次要文字样式
-        layout.addWidget(self.title, 1)  # 标题优先占满剩余宽度
-        layout.addWidget(self.date, 0, Qt.AlignRight | Qt.AlignVCenter)  # 日期固定靠右并在行内垂直居中
-        self.setAttribute(Qt.WA_TransparentForMouseEvents, False)  # 组装完成后恢复行控件的鼠标响应
-
-
-# ---------------------------------------------------------------------------
 class ComposerButton(QPushButton):  # 输入区内用图形表示操作的按钮
     """直接绘制工具栏图标，避免不同字体的箭头和加号偏离圆心。"""  # 直接画图形，换字体时图标仍然居中
 
@@ -343,6 +318,12 @@ class ComposerButton(QPushButton):  # 输入区内用图形表示操作的按钮
             painter.drawLine(0, -7, 0, 7)  # 画穿过中心的竖线
 
 
+def _user_caption(text, attachments):
+    labels = {"folder": tr("文件夹"), "file": tr("文件"), "image": tr("图片")}
+    names = [f"[{labels[item['kind']]}] {item['name']}" for item in attachments]
+    return "\n".join(filter(None, [text, *names]))
+
+
 class ChatView(QTextBrowser):  # 在富文本区域里显示聊天消息和工具结果
     BUBBLE_X = 16  # 用户气泡左右各留的空白
     BUBBLE_Y = 9  # 用户气泡上下各留的空白
@@ -350,7 +331,10 @@ class ChatView(QTextBrowser):  # 在富文本区域里显示聊天消息和工�
     def __init__(self, theme: str, scale: float = 1.0, parent=None):  # 创建带独立主题和字号的聊天区
         super().__init__(parent)  # 把聊天区放进指定父控件
         self.setObjectName("Chat")  # 使用聊天区的背景和留白样式
-        self.setOpenExternalLinks(True)  # 允许外部链接交给系统浏览器
+        self.setOpenLinks(False)
+        self.anchorClicked.connect(self._copy_image)
+        self.images = {}
+        self.work_mode = False
         self.theme = theme  # 记住当前使用的配色主题
         self.scale = max(0.7, min(2.0, scale))  # 把聊天文字缩放限制在 70% 到 200%
         self.blocks = []  # 按顺序保存需要显示的消息块
@@ -359,10 +343,6 @@ class ChatView(QTextBrowser):  # 在富文本区域里显示聊天消息和工�
         self.render()  # 绘制初始聊天内容
 
     def _apply_default_font(self):  # 给控件和富文本文档设置统一的默认字体
-        # 下面说明为什么要同时设置两处字体
-        # 富文本有时不会沿用正文设置的字号
-        # 缺少字号的段落可能比其他文字小
-        # 为整个文档补上相同倍率的字体
         """兜底字号。
 
         Qt 的富文本引擎对 <body style="font-size:..."> 的继承支持不稳定，
@@ -465,15 +445,18 @@ class ChatView(QTextBrowser):  # 在富文本区域里显示聊天消息和工�
             rendered = rendered.replace(f"\x00FENCE{index}\x00", block)  # 用代码块替换正文中同编号的标记
         return rendered  # 返回可以交给 Qt 显示的消息
 
-    def _block_html(self, kind: str, text: str) -> str:  # 根据发言人和消息用途选择排版
+    def _block_html(self, kind: str, text: str, index=0) -> str:
         c = palette(self.theme)  # 取出当前主题所用的颜色
         if kind == "user":  # 用户自己输入的消息显示在右边
+            previews = "".join(
+                f'<p><a href="{key}" title="{tr("点击复制图片")}"><img src="{key}"/></a></p>'
+                for key, (block, _, _) in self.images.items() if block == index)
             # 单元格随内容收缩，左侧留白限制长消息的最大宽度。
             return (  # 用表格确定用户气泡中正文的范围
                 '<table align="right" cellspacing="0" cellpadding="0" '  # 让表格靠右，并取消默认单元格间距
                 f'style="margin:14px 0 10px {self.viewport().width() // 4}px;">'  # 左侧留出四分之一宽度，让气泡不占满画面
                 f'<tr><td style="padding:{self.BUBBLE_Y}px {self.BUBBLE_X}px;">'  # 为气泡上下和左右分别留出空白
-                f'{self._md(text)}</td></tr></table>'  # 把排好版的用户消息放进单元格
+                f'{previews}{self._md(text)}</td></tr></table>'
             )  # 气泡背景稍后按这张表的实际大小绘制
         if kind == "assistant":  # 助手回复按普通正文排版
             return (  # 给回复加一层独立的外框
@@ -544,23 +527,39 @@ class ChatView(QTextBrowser):  # 在富文本区域里显示聊天消息和工�
             f'font-size:{self._fs(16)};line-height:1.95;">'  # 按聊天倍率设置字号，并留出行距
         ]  # 接下来依次追加会话内容
         if not self.blocks:  # 新会话还没有消息时
+            hint = tr("在选定目录中查找代码、修改文件或运行测试") if self.work_mode else tr("直接聊天，或选择工作目录开始处理项目")
             parts.append(  # 准备一段居中的欢迎内容
                 '<div style="margin:90px 28px 0 28px;text-align:center;">'  # 在窗口上方留出空间再开始显示
                 f'<p style="font-size:{self._fs(28)};font-weight:700;color:{c["text"]};margin-bottom:10px;">'  # 使用更大、更醒目的问候标题
-                '今天帮你做些什么？</p>'  # 引导用户开始第一轮对话
-                f'<div style="font-size:{self._fs(15)};">直接描述任务，Agent 会读取、修改你的文件</div></div>'  # 用较小文字说明可以直接描述项目任务
-            )  # 欢迎提示到这里结束
-        for kind, text in self.blocks:  # 按时间顺序遍历已有的消息块
-            parts.append(self._block_html(kind, text))  # 根据消息类型各自排版并追加
+                f'{tr("今天帮你做些什么？")}</p>'
+                f'<div style="font-size:{self._fs(15)};">{hint}</div></div>'
+            )
+        for key, (_, _, thumbnail) in self.images.items():
+            self.document().addResource(QTextDocument.ImageResource, QUrl(key), thumbnail)
+        for index, (kind, text) in enumerate(self.blocks):
+            parts.append(self._block_html(kind, text, index))
         parts.append("</div>")  # 关闭最外层的富文本容器
         self.setHtml("".join(parts))  # 一次更新聊天区显示内容
         bar = self.verticalScrollBar()  # 取得重新排版后的滚动范围
         bar.setValue(bar.maximum())  # 自动滚到最后一条消息
 
     # ------------------------------------------------------------------
-    def add_user(self, text: str):  # 显示用户刚发送的文字
-        self.blocks.append(("user", text))  # 把新发言放到会话末尾
-        self.render()  # 刷新聊天区
+    def _copy_image(self, link):
+        if link.toString() in self.images:
+            QApplication.clipboard().setImage(image_from_url(self.images[link.toString()][1]))
+
+    def add_user(self, text: str, attachments=(), render=True):
+        for item in attachments:
+            if item["kind"] == "image":
+                url = item["url"]
+                image = image_from_url(url)
+                if image.isNull():
+                    continue
+                thumbnail = image.scaled(180, 126, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+                self.images[f"attachment:{len(self.images)}"] = (len(self.blocks), url, thumbnail)
+        self.blocks.append(("user", _user_caption(text, attachments)))
+        if render:
+            self.render()
 
     def start_assistant(self):  # 给新一轮助手回复留出位置
         self._assistant = len(self.blocks)  # 当前列表长度就是下一块消息的下标
@@ -587,6 +586,7 @@ class ChatView(QTextBrowser):  # 在富文本区域里显示聊天消息和工�
 
     def clear(self):  # 清空当前聊天视图
         self.blocks = []  # 移除视图里已有的消息块
+        self.images.clear()
         self._assistant = None  # 取消对上一段回复位置的引用
         self.render()  # 重新显示无消息时的欢迎内容
 
@@ -604,13 +604,14 @@ class MainWindow(QMainWindow):  # 统一管理主窗口里的账号、会话和�
         self.account = payload.get("account") or {}  # 读取当前账号资料，缺失时使用空字典
         self.license = payload.get("license") or {}  # 读取当前卡密和授权状态
         self.settings = app_settings  # 保留启动时加载的用户偏好
-        self.theme = self.settings.get("theme", "light")  # 没有保存主题时默认使用浅色
+        set_language(self.settings.get("language"))
+        self.theme = self.settings.get("theme", "dark")
         self.scale = settings.font_scale(self.settings)  # 读取普通界面的文字倍率
         self.ui_scale = settings.ui_scale(self.settings)  # 控件和间距使用独立的缩放倍率
         self.session = None  # 还没有打开具体会话
         self.worker = None  # 当前没有正在执行的对话任务
         self.model = canonical_model(self.settings.get("last_model")) or MODEL_CATALOG[0]["id"]  # 兼容旧模型名，找不到时取列表第一项
-        self._loading = False  # 记录会话列表是否正在重新加载
+        self.summaries = []
 
         self.setWindowTitle("Yvxin Agent")  # 设置程序在标题栏显示的名称
         self.setWindowIcon(QIcon(str(ICON_PATH)))  # 让标题栏和任务栏使用程序图标
@@ -620,6 +621,7 @@ class MainWindow(QMainWindow):  # 统一管理主窗口里的账号、会话和�
         self._apply_density()  # 按当前比例调整主要控件的实际尺寸
         self._reload_session_list()  # 从本地读取近期会话
         self._refresh_license_labels()  # 显示账号当前的使用线路和授权情况
+        self.input.setFocus()
         self._check_expiry_notice()  # 检查是否需要提醒用户卡密即将到期
         self._session_error = ""  # 暂时没有收到会话失效原因
         self._checking_session = False  # 初始时没有正在等待的心跳请求
@@ -630,7 +632,7 @@ class MainWindow(QMainWindow):  # 统一管理主窗口里的账号、会话和�
         self.session_timer.start()  # 开始定期检查
 
     def _check_session(self):  # 查询当前账号是否仍然有效
-        if self._checking_session or self._session_error:  # 上次检查未结束或会话已失效时
+        if self._checking_session or self._session_error or self._account_busy():
             return  # 不再重复发出请求
         token = self.api.refresh_token  # 先记下这次查询使用的刷新令牌
         if not token:  # 没有令牌可供检查时
@@ -649,16 +651,21 @@ class MainWindow(QMainWindow):  # 统一管理主窗口里的账号、会话和�
     def _handle_session_check(self, token, message):  # 在界面上处理本轮会话检查结果
         self._checking_session = False  # 允许下次定时检查继续运行
         # 忽略旧窗口或刚轮换的令牌返回的过期结果。
-        if not self.session_timer.isActive() or token != self.api.refresh_token:  # 定时器已停或令牌已经换过时
+        if not self.session_timer.isActive() or token != self.api.refresh_token or self._account_busy():
             return  # 忽略旧登录对应的结果
         if isinstance(message, dict):  # 返回字典表示拿到了授权资料
-            if message != self.license:  # 仅在授权确实有变化时刷新
-                self.license = message  # 替换当前授权记录
-                self._refresh_license_labels()  # 同步更新各处显示的授权信息
-                self._hide_model_popup()  # 先关闭仍显示旧权限的列表
-                self._populate_models()  # 按新授权重新判断哪些模型可用
+            self._update_license(message)
         elif message:  # 非空的文字结果是登录失效原因
             self._end_session(message)  # 按这个原因结束本次会话
+
+    def _update_license(self, info):
+        if info != self.license:
+            self.license = info
+            self._refresh_license_labels()
+            self._hide_model_popup()
+            self._populate_models()
+            if self.settings_panel:
+                self.settings_panel.update_license(info)
 
     def _end_session(self, message):  # 登录失效后停止任务并清除本机凭据
         if self._session_error:  # 已经开始退出流程时
@@ -670,7 +677,7 @@ class MainWindow(QMainWindow):  # 统一管理主窗口里的账号、会话和�
         if self.worker:  # 如果此时还有对话任务
             self.worker.stop()  # 先要求后台停止执行
             self.centralWidget().setEnabled(False)  # 暂时禁止界面发起新操作
-            self.overlay.open_message("登录已失效", message)  # 显示登录失效的原因
+            self.overlay.open_message(tr("登录已失效"), message)
         else:  # 没有任务需要等待时
             self.session_ended.emit(message)  # 直接通知外层回到登录流程
 
@@ -700,22 +707,22 @@ class MainWindow(QMainWindow):  # 统一管理主窗口里的账号、会话和�
         root = QWidget()  # 为整块工作区创建外层容器
         root.setObjectName("Root")  # 让主背景匹配当前主题
         self.setCentralWidget(root)  # 设为主窗口的中心内容
-        outer = QHBoxLayout(root)  # 用横向布局承载分栏
+        self.settings_panel = None
+        self.pages = outer = QStackedLayout(root)
         outer.setContentsMargins(0, 0, 0, 0)  # 让侧栏和聊天区贴近窗口边缘
         outer.setSpacing(0)  # 去掉默认的布局空隙
 
         self.splitter = QSplitter(Qt.Horizontal)  # 用可拖动的分隔条划分左右区域
         self.splitter.setHandleWidth(7)  # 给拖动操作留出七像素宽度
         self.splitter.setChildrenCollapsible(False)  # 避免任意一栏被拖到完全消失
-        self.splitter.addWidget(self._build_sidebar())  # 左侧装入导航和会话列表
+        self.sidebar_icons = []
+        self.sidebar = self._build_sidebar()
+        self.splitter.addWidget(self.sidebar)
         self.splitter.addWidget(self._build_main())  # 右侧装入聊天工作区
         self.splitter.setStretchFactor(0, 0)  # 调整窗口时尽量维持侧栏宽度
         self.splitter.setStretchFactor(1, 1)  # 多余宽度交给聊天区域
-        total = max(900, self.width())  # 以至少 900 像素的参考宽度分配两栏
-        side_width = int(self.settings.get("sidebar_width", 240))  # 读取用户上次拖动后的侧栏宽度
-        side_width = max(210, min(side_width, int(total * 0.4)))  # 侧栏至少 210 像素，通常不超过四成
-        self.splitter.setSizes([side_width, total - side_width])  # 把其余宽度分配给右侧
-        self.splitter.splitterMoved.connect(self._on_splitter_moved)  # 拖动后重新检查宽度并保存
+        self.splitter.splitterMoved.connect(self._on_splitter_moved)
+        self._set_sidebar_visible(not self.settings.get("sidebar_hidden", False))
         outer.addWidget(self.splitter)  # 将分栏放进工作区布局
 
         self.overlay = Overlay(root)  # 让设置和消息在工作区内显示
@@ -732,25 +739,57 @@ class MainWindow(QMainWindow):  # 统一管理主窗口里的账号、会话和�
         self.toast = QLabel("", root)  # 准备一个显示短提示的文字控件
         self.toast.setObjectName("Toast")  # 套用悬浮提示的深色背景
         self.toast.hide()  # 有提示内容时再显示
+        self.refresh_copy = bind_shell(root, (self.top_title, self.project_btn, self.perm_btn))
+        self.top_title.setText(tr("新对话"))
+        self._refresh_context()
 
     def _apply_density(self):  # 用户调整缩放后重新计算常用控件的尺寸
         """即时更新主要控件，文字放大时同时给控件足够的高度。"""  # 文字和控件中放得更大的一方决定需要的空间
         factor = max(self.ui_scale, self.scale)  # 取两种倍率中较大的值，避免文字被裁掉
         self.top_bar.setMinimumHeight(round(52 * factor))  # 给顶栏留出足够的标题高度
-        self.input.setFixedHeight(round(88 * factor))  # 让输入框随字号和控件一起变高
-        self.promo.setMinimumHeight(round(92 * self.ui_scale))  # 授权卡片按控件尺寸设置调整
-        diameter = 2 * round(20 * factor)  # 让圆形按钮直径与样式里的圆角对应
-        for button in (self.workdir_btn, self.send_btn, self.stop_btn):  # 同时处理目录、发送和停止三个按钮
+        self.sidebar.layout().setSpacing(2 if factor > 1.2 else 4)
+        self.session_list.setMinimumHeight(round(38 * factor))
+        self._apply_chat_layout()
+        diameter = 2 * round(20 * factor)
+        for button in (self.attach_btn, self.send_btn, self.stop_btn):
             button.setFixedSize(diameter, diameter)  # 宽高取相同值，让按钮保持正圆
         for button in (self.model_button, self.perm_btn):  # 模型和权限按钮带文字，单独算高度
             button.setFixedHeight(2 * round(17 * factor))  # 用两倍圆角半径确定按钮高度
-        for index in range(self.session_list.count()):  # 检查每一条已有的会话记录
-            self.session_list.item(index).setSizeHint(QSize(0, round(38 * factor)))  # 按当前倍率调整列表行高
+        self._refresh_sidebar_icons()
+
+    def _apply_chat_layout(self):
+        dark = self.theme == "dark"
+        inset = 48 if dark else 24
+        self.bottom_layout.setContentsMargins(inset, 2, inset, 12)
+        self.input.setFixedHeight(round((68 if dark else 88) * max(self.scale, self.ui_scale)))
+        self.attachments.update_style(self.theme, max(self.scale, self.ui_scale))
+
+    def _set_sidebar_visible(self, visible):
+        self.sidebar.setVisible(visible)
+        self.show_sidebar_btn.setVisible(not visible)
+        if visible:
+            width = self.settings.get("sidebar_width", 240)
+            if not isinstance(width, int):
+                width = 240
+            total = max(self.width(), 1)
+            width = max(210, min(width, int(total * .4)))
+            self.splitter.setSizes([width, max(1, total - width - self.splitter.handleWidth())])
+
+    def _toggle_sidebar(self):
+        self._hide_user_menu()
+        self._hide_model_popup()
+        visible = self.sidebar.isHidden()
+        if not visible:
+            self.settings["sidebar_width"] = self.splitter.sizes()[0]
+        self._set_sidebar_visible(visible)
+        self.settings["sidebar_hidden"] = not visible
+        settings.save(self.settings)
+        self.input.setFocus()
 
     def _on_splitter_moved(self, _pos, _index):  # 用户拖动分隔线后记录新的侧栏宽度
         total = self.splitter.width()  # 获取两栏可用总宽度
         sizes = self.splitter.sizes()  # 读出当前各栏的实际宽度
-        if len(sizes) != 2 or total <= 0:  # 布局未完成或宽度无效时
+        if len(sizes) != 2 or total <= 0 or self.sidebar.isHidden():
             return  # 暂时不写入设置
         maximum = int(total * 0.4)   # 最大 4:6  # 给主聊天区至少留下六成宽度
         minimum = 210  # 侧栏也要能放下常用操作
@@ -761,7 +800,7 @@ class MainWindow(QMainWindow):  # 统一管理主窗口里的账号、会话和�
         settings.save(self.settings)  # 下次启动时仍沿用用户选择
 
     def _constrain_splitter(self):  # 窗口缩放时也要重新检查两栏比例
-        if not hasattr(self, "splitter"):  # 窗口创建过程中可能还没有分隔条
+        if not hasattr(self, "sidebar") or self.sidebar.isHidden():
             return  # 等分栏创建完成后再计算
         total = self.splitter.width()  # 读出变化后的总宽度
         sizes = self.splitter.sizes()  # 读取当前左右两栏的分配情况
@@ -778,8 +817,6 @@ class MainWindow(QMainWindow):  # 统一管理主窗口里的账号、会话和�
         side.setMinimumWidth(210)  # 拖动时也要保证基本显示宽度
         layout = QVBoxLayout(side)  # 从上到下排列各个分区
         layout.setContentsMargins(12, 16, 10, 12)  # 在侧栏内部留出边距
-        layout.setSpacing(4)  # 让相邻导航项保持紧凑
-
         brand = QHBoxLayout()  # 准备顶部产品信息行
         brand.setContentsMargins(4, 0, 4, 12)  # 标题和下方导航稍微隔开
         text = QVBoxLayout()  # 将产品名和版本号上下排列
@@ -792,27 +829,31 @@ class MainWindow(QMainWindow):  # 统一管理主窗口里的账号、会话和�
         text.addWidget(ver)  # 版本放在产品名下方
         brand.addLayout(text)  # 把两行文字装进顶部布局
         brand.addStretch(1)  # 将顶部信息靠左摆放
+        self.hide_sidebar_btn = self._icon_button("sidebar", "收起侧栏", self._toggle_sidebar)
+        brand.addWidget(self.hide_sidebar_btn)
         layout.addLayout(brand)  # 把产品信息放在侧栏最前面
 
-        layout.addWidget(self._nav_button("＋   新建对话", self._new_session, primary=True))  # 用较醒目的按钮开始新对话
-        layout.addWidget(self._nav_button("助理   BETA", self._show_assistant_info))  # 打开助理功能介绍
-        layout.addWidget(self._nav_button("模型与密钥", self._open_settings))  # 进入模型密钥和偏好设置
-        layout.addWidget(self._nav_button("工作目录", self._choose_workdir))  # 选择工具操作文件时用的目录
-        layout.addWidget(self._nav_button("对话记录", self._open_talk_dir))  # 在系统里打开会话记录目录
-        layout.addSpacing(14)  # 在导航区和历史记录之间留白
+        layout.addWidget(self._nav_button("new", "新建对话", self._new_session, primary=True))
+        layout.addSpacing(5)
+        layout.addWidget(self._nav_button("assistant", "助理   BETA", self._show_assistant_info))
+        layout.addWidget(self._nav_button("models", "模型与密钥", lambda: self._open_settings("keys")))
+        layout.addWidget(self._nav_button("history", "对话记录", self._open_talk_dir))
+        layout.addSpacing(10)
 
-        section = QHBoxLayout()  # 准备历史会话列表的标题行
-        section.setContentsMargins(8, 0, 8, 4)  # 让标题与下方会话名对齐
-        self.section_label = QLabel("对话 (0)")  # 列表载入前先显示零条
-        self.section_label.setObjectName("SectionTitle")  # 给分区标题使用小号字体
-        section.addWidget(self.section_label)  # 将计数放在标题行左侧
-        section.addStretch(1)  # 右侧留出弹性空间
-        layout.addLayout(section)  # 标题行放在历史列表上方
-
-        self.session_list = QListWidget()  # 建立可选中的会话列表
-        self.session_list.setObjectName("Sessions")  # 应用会话行的悬停和选中样式
-        self.session_list.setContextMenuPolicy(Qt.CustomContextMenu)  # 用程序自己的右键菜单
-        self.session_list.currentItemChanged.connect(self._on_session_selected)  # 用户切换选中行时加载相应会话
+        directory = QHBoxLayout()
+        directory.setContentsMargins(9, 0, 2, 0)
+        directory.setSpacing(8)
+        directory.addWidget(self._icon_label("folder"))
+        label = QLabel("工作目录")
+        label.setObjectName("SectionTitle")
+        directory.addWidget(label, 1)
+        self.add_workdir_btn = self._icon_button("plus", "创建项目或添加已有文件夹", self._create_project)
+        directory.addWidget(self.add_workdir_btn)
+        layout.addLayout(directory)
+        self.session_list = SessionList()
+        self.session_list.selected.connect(self._select_session)
+        self.session_list.collapsed.connect(self._save_folds)
+        self.session_list.project_menu.connect(self._project_menu)
         self.session_list.customContextMenuRequested.connect(self._session_menu)  # 收到右键请求时显示会话操作
         layout.addWidget(self.session_list, 1)  # 将侧栏剩余高度留给可滚动的会话记录
 
@@ -820,13 +861,13 @@ class MainWindow(QMainWindow):  # 统一管理主窗口里的账号、会话和�
         self.promo.setObjectName("Promo")  # 使用主题里的圆角卡片样式
         self.promo.setCursor(Qt.PointingHandCursor)  # 通过手形指针提示可以点击
         self.promo.clicked.connect(self._open_license_page)  # 点击后打开卡密和授权页面
-        self.promo.setMinimumHeight(92)  # 留出标题、当前套餐和说明所需高度
         promo_layout = QVBoxLayout(self.promo)  # 把卡片里的信息纵向排列
         promo_layout.setContentsMargins(12, 10, 12, 10)  # 给四边留出内边距
         promo_layout.setSpacing(3)  # 三行内容之间保持紧凑
         top = QHBoxLayout()  # 在首行并排显示标题和指示箭头
-        promo_title = QLabel("卡密与授权")  # 标明这是授权入口
-        promo_title.setStyleSheet("font-size:13.5px;font-weight:600;")  # 标题稍微加粗
+        top.addWidget(self._icon_label("card", "text"))
+        promo_title = QLabel("卡密与授权")
+        promo_title.setObjectName("PromoTitle")
         promo_title.setAttribute(Qt.WA_TransparentForMouseEvents, True)  # 点到标题上也算点击卡片
         arrow = QLabel("›")  # 提示用户这里还能继续打开
         arrow.setStyleSheet("font-size:19px;color:#9a9a94;")  # 用偏浅的颜色显示方向箭头
@@ -838,7 +879,14 @@ class MainWindow(QMainWindow):  # 统一管理主窗口里的账号、会话和�
         self.promo_value = QLabel("未绑定卡密")  # 尚未读取授权时先显示未绑定
         self.promo_value.setObjectName("PlanValue")  # 用大号文字突出当前套餐
         self.promo_value.setAttribute(Qt.WA_TransparentForMouseEvents, True)  # 避免套餐文字挡住卡片点击
-        promo_layout.addWidget(self.promo_value)  # 将套餐名放在标题下一行
+        self.promo_tail = QLabel()
+        self.promo_tail.setObjectName("PlanSub")
+        self.promo_tail.setAttribute(Qt.WA_TransparentForMouseEvents, True)
+        self.promo_values = QHBoxLayout()
+        self.promo_values.setSpacing(4)
+        self.promo_values.addWidget(self.promo_value, 1)
+        self.promo_values.addWidget(self.promo_tail)
+        promo_layout.addLayout(self.promo_values)
         self.promo_sub = QLabel("使用自己的 API Key")  # 默认提示可用自己的密钥
         self.promo_sub.setObjectName("PlanSub")  # 使用套餐补充说明的样式
         self.promo_sub.setWordWrap(True)  # 较长的授权说明自动换行
@@ -851,16 +899,12 @@ class MainWindow(QMainWindow):  # 统一管理主窗口里的账号、会话和�
         self.user_row.setObjectName("UserRow")  # 对应账号行的悬停样式
         self.user_row.setCursor(Qt.PointingHandCursor)  # 鼠标移上时提示可点击
         self.user_row.clicked.connect(self._toggle_user_menu)  # 点击一次展开，再点一次收起用户菜单
-        self.user_row.setMinimumHeight(54)  # 保证头像和文字有足够的显示高度
-        user_row = QHBoxLayout(self.user_row)  # 把头像、账号和展开箭头排在同一行
-        user_row.setContentsMargins(10, 10, 10, 10)  # 给整行留出均匀的边距
-        avatar = QLabel()  # 用标签显示账号头像
-        avatar.setFixedSize(32, 32)  # 头像固定为 32 像素见方
-        avatar.setPixmap(_rounded_icon(32))  # 把应用图标裁圆后作为头像
-        avatar.setScaledContents(True)  # 让图片适配标签大小
+        user_row = QHBoxLayout(self.user_row)
+        user_row.setContentsMargins(10, 6, 10, 6)
+        avatar = self._account_avatar(32)
         info = QVBoxLayout()  # 邮箱和登录状态分两行摆放
         info.setSpacing(1)  # 让两行文字紧凑一些
-        email_label = QLabel(self.account.get("email", ""))  # 读取已登录的邮箱，缺失时不显示文字
+        email_label = ElidedLabel(self.account.get("email") or "")
         email_label.setObjectName("SidebarAccount")  # 账号使用侧栏里的加粗样式
         state_label = QLabel("已登录 · 单设备")  # 提示当前处在单设备登录状态
         state_label.setObjectName("BrandVersion")  # 状态小字沿用版本号的样式
@@ -874,15 +918,60 @@ class MainWindow(QMainWindow):  # 统一管理主窗口里的账号、会话和�
         layout.addWidget(self.user_row)  # 把账号入口放在侧栏底部
         return side  # 返回装配好的整个侧栏
 
-    def _nav_button(self, text: str, handler, primary: bool = False) -> QPushButton:  # 用同一套样式生成侧栏导航按钮
-        button = QPushButton(text)  # 将传入的名称显示在按钮上
+    def _account_avatar(self, size):
+        label = self._icon_label("user", "text")
+        label.setFixedSize(size, size)
+        label.setAlignment(Qt.AlignCenter)
+        label.setObjectName("UserAvatar")
+        return label
+
+    def _icon_label(self, icon, role="muted"):
+        label = QLabel()
+        label.setAttribute(Qt.WA_TransparentForMouseEvents, True)
+        self.sidebar_icons.append((label, icon, role))
+        return label
+
+    def _icon_button(self, icon, text, handler):
+        button = QPushButton()
+        button.setObjectName("SidebarAction")
+        button.setAccessibleName(text)
+        button.setToolTip(text)
+        button.setCursor(Qt.PointingHandCursor)
+        button.clicked.connect(handler)
+        self.sidebar_icons.append((button, icon, "text"))
+        return button
+
+    def _refresh_sidebar_icons(self):
+        colors = palette(self.theme)
+        factor = max(self.ui_scale, self.scale)
+        size = round(18 * factor)
+        for widget, icon, role in self.sidebar_icons:
+            icon_size = round(widget.width() * .61) if icon == "user" else size
+            pixmap = sidebar_pixmap(icon, colors[role], icon_size)
+            if icon == "user":
+                widget.setStyleSheet(f"background:{colors['accent_soft']};border-radius:{widget.width() // 2}px;")
+            if isinstance(widget, QLabel):
+                widget.setPixmap(pixmap)
+            else:
+                widget.setIcon(QIcon(pixmap))
+                widget.setIconSize(QSize(size, size))
+                if widget.objectName() == "SidebarAction":
+                    side = round(32 * factor)
+                    widget.setFixedSize(side, side)
+        self._populate_sidebar()
+        self._refresh_context()
+
+    def _nav_button(self, icon: str, text: str, handler, primary: bool = False) -> QPushButton:
+        button = QPushButton(text)
+        self.sidebar_icons.append((button, icon, "text"))
         button.setObjectName("NavPrimary" if primary else "Nav")  # 主操作与普通导航使用不同字重
         button.setCursor(Qt.PointingHandCursor)  # 鼠标移上时显示手形
         button.clicked.connect(handler)  # 把按钮连接到各自的导航操作
         return button  # 交给侧栏布局安排位置
 
-    def _menu_button(self, text: str, handler, danger: bool = False) -> QPushButton:  # 创建点击后先收起菜单的操作按钮
-        button = QPushButton(text)  # 使用传入的菜单项名称
+    def _menu_button(self, icon: str, text: str, handler, danger: bool = False) -> QPushButton:
+        button = QPushButton(text)
+        self.sidebar_icons.append((button, icon, "danger" if danger else "text"))
         button.setObjectName("MenuDanger" if danger else "MenuBtn")  # 有风险的操作使用警示色
         button.setCursor(Qt.PointingHandCursor)  # 让用户知道这行可以点击
 
@@ -903,10 +992,7 @@ class MainWindow(QMainWindow):  # 统一管理主窗口里的账号、会话和�
 
         header = QHBoxLayout()  # 并排显示头像和登录资料
         header.setSpacing(10)  # 在头像与文字之间留一点空隙
-        avatar = QLabel()  # 准备放大版头像
-        avatar.setFixedSize(50, 50)  # 菜单中的头像比侧栏略大
-        avatar.setPixmap(_rounded_icon(50))  # 按当前尺寸重新裁出圆形图标
-        avatar.setScaledContents(True)  # 让图片铺满头像区域
+        avatar = self._account_avatar(50)
         info = QVBoxLayout()  # 文字信息上下排列
         info.setSpacing(1)  # 让账号和状态靠近一点
         email = QLabel(self.account.get("email", ""))  # 显示当前登录账号的邮箱
@@ -925,8 +1011,8 @@ class MainWindow(QMainWindow):  # 统一管理主窗口里的账号、会话和�
         plan_layout = QVBoxLayout(plan)  # 按顺序摆放标题、状态和兑换入口
         plan_layout.setContentsMargins(14, 12, 14, 12)  # 在套餐卡片里留些空白
         plan_layout.setSpacing(2)  # 让几行套餐信息靠近显示
-        plan_title = QLabel("卡密与授权")  # 标出卡片用途
-        plan_title.setObjectName("PlanTitle")  # 使用套餐小标题样式
+        self.menu_plan_title = QLabel("卡密与授权")
+        self.menu_plan_title.setObjectName("PlanTitle")
         self.menu_plan_value = QLabel("未绑定卡密")  # 在读取授权前先按未绑定显示
         self.menu_plan_value.setObjectName("PlanValue")  # 用大字显示当前套餐或状态
         self.menu_plan_sub = QLabel("使用自己的 API Key")  # 尚无卡密时提示可以用个人密钥
@@ -942,7 +1028,7 @@ class MainWindow(QMainWindow):  # 统一管理主窗口里的账号、会话和�
             self._open_license_page()  # 再让浏览器打开兑换页面
 
         upgrade.clicked.connect(open_license)  # 将兑换入口绑定到刚才的操作
-        plan_layout.addWidget(plan_title)  # 卡片顶部显示用途
+        plan_layout.addWidget(self.menu_plan_title)
         plan_layout.addWidget(self.menu_plan_value)  # 接着显示当前授权情况
         plan_layout.addWidget(self.menu_plan_sub)  # 再补充剩余时间或使用方式
         plan_layout.addSpacing(6)  # 在操作按钮上方稍作留白
@@ -950,12 +1036,13 @@ class MainWindow(QMainWindow):  # 统一管理主窗口里的账号、会话和�
         layout.addWidget(plan)  # 把卡片加入账号菜单
         layout.addSpacing(2)  # 与下方操作列表稍微隔开
 
-        layout.addWidget(self._menu_button("设置", self._open_settings))  # 从账号菜单打开设置面板
-        layout.addWidget(self._menu_button("工作目录", self._choose_workdir))  # 也可以从这里切换工作文件夹
-        layout.addWidget(self._menu_button("对话记录", self._open_talk_dir))  # 用系统文件管理器查看会话记录
+        layout.addWidget(self._menu_button("settings", "设置", self._open_settings))
+        layout.addWidget(self._menu_button("user", "用户账户信息", self._open_settings))
+        layout.addWidget(self._menu_button("history", "对话记录", self._open_talk_dir))
 
         appearance = QHBoxLayout()  # 把两种主题选择放在同一行
         appearance.setContentsMargins(10, 2, 6, 2)  # 让外观一行与菜单文字对齐
+        appearance.addWidget(self._icon_label("appearance", "text"))
         appearance.addWidget(QLabel("外观"))  # 在左侧标明这一组按钮的作用
         appearance.addStretch(1)  # 把选项推到右边
         self.theme_light_btn = QPushButton("浅色")  # 创建浅色主题选项
@@ -969,12 +1056,19 @@ class MainWindow(QMainWindow):  # 统一管理主窗口里的账号、会话和�
         appearance.addWidget(self.theme_light_btn)  # 左边放浅色模式
         appearance.addWidget(self.theme_dark_btn)  # 右边放深色模式
         layout.addLayout(appearance)  # 将主题选择行加入账号菜单
+        language = QHBoxLayout()
+        language.setContentsMargins(10, 2, 6, 2)
+        language.addWidget(self._icon_label("language", "text"))
+        language.addWidget(QLabel("语言"))
+        language.addStretch()
+        self.languages = language_buttons(menu, language, self._set_language)
+        layout.addLayout(language)
 
         line = QFrame()  # 准备用细线隔开退出操作
         line.setFixedHeight(1)  # 分隔线只占一像素高度
-        line.setStyleSheet("background:#e9e8e3;")  # 用浅灰色弱化分隔线
-        layout.addWidget(line)  # 在操作区下方加入这条线
-        layout.addWidget(self._menu_button("退出登录", self._logout, danger=True))  # 退出登录单独用警示文字显示
+        line.setObjectName("MenuDivider")
+        layout.addWidget(line)
+        layout.addWidget(self._menu_button("logout", "退出登录", self._logout, danger=True))
 
         shadow = QGraphicsDropShadowEffect(menu)  # 为弹出菜单加一层阴影
         shadow.setBlurRadius(28)  # 把阴影边缘处理得柔和一些
@@ -1009,6 +1103,25 @@ class MainWindow(QMainWindow):  # 统一管理主窗口里的账号、会话和�
             self.user_menu.hide()  # 隐藏菜单内容
             self.menu_catcher.hide()  # 同时移除拦截空白点击的透明层
 
+    def _set_language(self, code):
+        if self.settings.get("language") != code:
+            self.settings["language"] = code
+            settings.save(self.settings)
+        set_language(code)
+        self.languages.button(int(english())).setChecked(True)
+        self.refresh_copy()
+        self.top_title.setText(chat_title(self.session or {}))
+        self._populate_sidebar()
+        self._refresh_context()
+        self._refresh_license_labels()
+        self._update_model_button()
+        self._update_perm_button()
+        if self.worker:
+            self.route_label.setText(tr("正在处理…"))
+        if self.user_menu.isVisible():
+            self._hide_user_menu()
+            self._toggle_user_menu()
+
     def _update_theme_buttons(self):  # 让两个主题按钮与实际主题保持一致
         if hasattr(self, "theme_light_btn"):  # 界面已创建主题按钮时再更新
             self.theme_light_btn.setChecked(self.theme != "dark")  # 当前不是深色时选中浅色
@@ -1022,10 +1135,12 @@ class MainWindow(QMainWindow):  # 统一管理主窗口里的账号、会话和�
         settings.save(self.settings)  # 下次打开程序沿用这个选择
         self.setStyleSheet(stylesheet(self.theme, self.scale, self.ui_scale))  # 用新配色重新应用界面样式
         self.chat.set_theme(self.theme)  # 让已有的聊天气泡也换色
+        self._apply_chat_layout()
+        self._refresh_sidebar_icons()
         self._update_model_button()  # 有些模型的图标要跟着切换
         self._refresh_license_labels()  # 重新套用授权状态文字的颜色
         self._update_theme_buttons()  # 切换菜单中的选中标记
-        self._toast("已切换为深色模式" if theme == "dark" else "已切换为浅色模式")  # 用短提示告诉用户切换结果
+        self._toast(tr("已切换为深色模式") if theme == "dark" else tr("已切换为浅色模式"))
 
     def _build_main(self):  # 创建右侧聊天工作区
         main = QWidget()  # 将标题、聊天和消息输入放在同一容器
@@ -1034,11 +1149,14 @@ class MainWindow(QMainWindow):  # 统一管理主窗口里的账号、会话和�
         layout.setSpacing(0)  # 让聊天内容尽量利用可用高度
 
         top = QWidget()  # 创建顶部标题栏
+        top.setObjectName("ChatHeader")
         self.top_bar = top  # 保留顶栏，便于缩放时调整高度
         top.setMinimumHeight(52)  # 给标题文字预留基本高度
         top_layout = QHBoxLayout(top)  # 左右摆放标题和复制按钮
         top_layout.setContentsMargins(24, 0, 24, 0)  # 标题栏两边各留出一段空白
         top_layout.setSpacing(8)  # 标题与按钮之间保持距离
+        self.show_sidebar_btn = self._icon_button("sidebar", "展开侧栏", self._toggle_sidebar)
+        top_layout.addWidget(self.show_sidebar_btn)
         self.top_title = QLabel("新对话")  # 还没有选中会话时显示新对话
         self.top_title.setObjectName("TopTitle")  # 用大号字体突出当前聊天名称
         top_layout.addWidget(self.top_title)  # 标题靠左排列
@@ -1055,8 +1173,8 @@ class MainWindow(QMainWindow):  # 统一管理主窗口里的账号、会话和�
 
         bottom = QWidget()  # 建立底部输入和操作区域
         bottom_layout = QVBoxLayout(bottom)  # 上下放置提醒、输入框与页脚
-        bottom_layout.setContentsMargins(24, 2, 24, 12)  # 在两侧及下方保留适当空白
-        bottom_layout.setSpacing(6)  # 分隔相邻的状态提示和操作
+        self.bottom_layout = bottom_layout
+        bottom_layout.setSpacing(0)
 
         # 使用独立提示栏，不覆盖正在进行的工具审批或设置弹窗。
         self.card_warning = QLabel()  # 给卡密异常预留提示位置
@@ -1065,9 +1183,41 @@ class MainWindow(QMainWindow):  # 统一管理主窗口里的账号、会话和�
         self.card_warning.setStyleSheet("background:#fff1e7;color:#913914;padding:8px;border-radius:8px;")  # 用浅橙底和深色字提醒用户
         self.card_warning.hide()  # 没有异常时不占位置
         bottom_layout.addWidget(self.card_warning)  # 将卡密提醒放在输入区最上方
-        self.route_label = QLabel("")  # 预留当前请求线路的说明
-        self.route_label.setObjectName("License")  # 使用较淡的授权文字样式
-        bottom_layout.addWidget(self.route_label)  # 放在输入框上方供发送前查看
+        bar = QFrame()
+        bar.setObjectName("ContextBar")
+        modes = QHBoxLayout(bar)
+        modes.setContentsMargins(8, 6, 8, 6)
+        modes.setSpacing(3)
+        self.chat_mode_btn = QPushButton("对话")
+        self.work_mode_btn = QPushButton("工作")
+        for button, name, label in ((self.chat_mode_btn, "chats", "对话模式"),
+                                    (self.work_mode_btn, "computer", "工作模式")):
+            button.setCheckable(True)
+            button.setToolTip(label)
+            button.setAccessibleName(label)
+            button.setCursor(Qt.PointingHandCursor)
+            self.sidebar_icons.append((button, name, "text"))
+            modes.addWidget(button)
+        self.chat_mode_btn.clicked.connect(lambda: self._set_context(""))
+        self.work_mode_btn.clicked.connect(self._enter_work)
+        self.project_btn = QPushButton()
+        self.project_btn.setObjectName("ProjectChoice")
+        self.project_btn.setCursor(Qt.PointingHandCursor)
+        self.project_btn.clicked.connect(self._workdir_menu)
+        self.sidebar_icons.append((self.project_btn, "folder", "text"))
+        project_layout = QHBoxLayout(self.project_btn)
+        project_layout.setContentsMargins(0, 0, 4, 0)
+        project_layout.addStretch()
+        project_layout.addWidget(self._icon_label("down"))
+        modes.addWidget(self.project_btn)
+        self.route_label = ElidedLabel("")
+        self.route_label.setObjectName("Route")
+        self.route_label.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        modes.addWidget(self.route_label, 1)
+        bar_wrap = QHBoxLayout()
+        bar_wrap.setContentsMargins(12, 0, 12, 0)
+        bar_wrap.addWidget(bar)
+        bottom_layout.addLayout(bar_wrap)
 
         input_card = QFrame()  # 把消息输入与相关操作放在一张卡片里
         input_card.setObjectName("InputCard")  # 使用主题中的输入卡片外观
@@ -1075,17 +1225,22 @@ class MainWindow(QMainWindow):  # 统一管理主窗口里的账号、会话和�
         card_layout.setContentsMargins(12, 8, 12, 12)  # 留出卡片内侧的空白
         card_layout.setSpacing(4)  # 让输入框和操作栏保持紧凑
 
-        self.input = QPlainTextEdit()  # 允许输入和粘贴多行纯文本
+        self.attachments = AttachmentBar()
+        self.attachments.notice.connect(self._toast)
+        card_layout.addWidget(self.attachments)
+        self.input = MessageInput()
+        self.input.image_pasted.connect(self.attachments.add_image)
+        self.input.paths_pasted.connect(self.attachments.add_paths)
         self.input.setObjectName("Input")  # 套用输入框的专用字体和边距
         self.input.setPlaceholderText("描述任务，或粘贴需要处理的内容…")  # 没有输入时提示用户如何开始
-        self.input.setAccessibleName("消息输入框")  # 告诉读屏软件这是消息输入区
+        self.input.setAccessibleName(tr("消息输入框"))
         card_layout.addWidget(self.input)  # 将文本框放在卡片上方
 
         row = QHBoxLayout()  # 让目录、权限、模型和发送按钮并排排列
         row.setSpacing(8)  # 各按钮之间留出固定间隔
-        self.workdir_btn = ComposerButton("Workdir", "切换工作目录")  # 用加号图标表示可切换工作目录
-        self.workdir_btn.clicked.connect(self._choose_workdir)  # 点击后打开目录选择器
-        row.addWidget(self.workdir_btn)  # 把目录按钮放在操作栏最左端
+        self.attach_btn = ComposerButton("Attach", "添加文件和文件夹")
+        self.attach_btn.clicked.connect(self._attachment_menu)
+        row.addWidget(self.attach_btn)
 
         self.perm_btn = QPushButton()  # 权限按钮的文字稍后按当前设置填入
         self.perm_btn.setObjectName("Permission")  # 使用权限切换按钮的样式
@@ -1117,10 +1272,12 @@ class MainWindow(QMainWindow):  # 统一管理主窗口里的账号、会话和�
         hint = QLabel("内容由 AI 生成，请核实重要信息")  # 提醒用户核实重要的生成内容
         hint.setObjectName("FooterHint")  # 使用不抢眼的页脚样式
         hint.setAlignment(Qt.AlignCenter)  # 将提示文字居中
+        bottom_layout.addSpacing(6)
         bottom_layout.addWidget(hint)  # 放在输入卡片下方
         layout.addWidget(bottom)  # 把输入区放到聊天区底部
 
         self.input.installEventFilter(self)  # 让主窗口处理输入框里的发送快捷键
+        self.promo.installEventFilter(self)
         self._update_perm_button()  # 显示当前文件写入权限
         return main  # 返回完整的右侧工作区
 
@@ -1137,7 +1294,7 @@ class MainWindow(QMainWindow):  # 统一管理主窗口里的账号、会话和�
             self._hide_model_popup()  # 关闭列表，下一次再按新位置展开
 
     def _toast(self, text: str, milliseconds: int = 2600):  # 临时显示一条会自动消失的消息
-        self.toast.setText(text)  # 填入这次需要显示的内容
+        self.toast.setText(tr(text))
         self.toast.adjustSize()  # 让提示框刚好容纳文字
         self._position_toast()  # 按窗口当前大小计算位置
         self.toast.show()  # 显示提示框
@@ -1153,6 +1310,11 @@ class MainWindow(QMainWindow):  # 统一管理主窗口里的账号、会话和�
 
     def eventFilter(self, obj, event):  # 拦截输入区的回车操作
         from PyQt5.QtCore import QEvent  # 使用 Qt 定义的按键事件类型
+        if obj is self.promo and event.type() in (QEvent.Resize, QEvent.LayoutRequest):
+            # 大字号或窄侧栏时，把尾号移到下一行，避免截断。
+            needed = self.promo_value.sizeHint().width() + self.promo_tail.sizeHint().width() + 4
+            narrow = needed > self.promo.layout().contentsRect().width()
+            self.promo_values.setDirection(QHBoxLayout.TopToBottom if narrow else QHBoxLayout.LeftToRight)
         if obj is self.input and event.type() == QEvent.KeyPress:  # 只处理来自消息输入框的按键
             if event.key() in (Qt.Key_Return, Qt.Key_Enter) and not (  # 普通回车和小键盘回车都可以发送
                 event.modifiers() & Qt.ShiftModifier):  # 同时按住 Shift 时保留换行功能
@@ -1190,7 +1352,7 @@ class MainWindow(QMainWindow):  # 统一管理主窗口里的账号、会话和�
         item = next((m for m in MODEL_CATALOG if m["id"] == self.model), MODEL_CATALOG[0])  # 找不到当前模型时先展示清单第一项
         label = item["label"]  # 取模型给用户看的名称
         if not self._model_available(self.model):  # 如果两种使用渠道都不可用
-            label += "（需 Key）"  # 提醒用户还要配置个人密钥
+            label += tr("（需 Key）")
         self.model_button.setText(f" {label}   ∧")  # 在模型名旁画出可展开的箭头
         self.model_button.setIcon(QIcon(_provider_pixmap(item["provider"], 18, self.theme)))  # 取适合当前主题的厂商小图标
 
@@ -1198,9 +1360,9 @@ class MainWindow(QMainWindow):  # 统一管理主窗口里的账号、会话和�
         self._hide_model_popup()  # 选完先收起模型清单
         if not self._model_available(model_id):  # 再次确认这款模型当前能使用
             self.overlay.open_message(  # 没有可用线路时弹出说明
-                "该模型不可用",  # 标题告诉用户选择未生效
-                f"请先在「模型与密钥」中填写 "  # 指出应该从哪个设置入口操作
-                f"{PROVIDER_LABELS.get(provider_of(model_id), '')} 的 API Key。")  # 说明需要哪家服务商的密钥
+                tr("该模型不可用"),
+                ("Enter the {} API key in Models and keys." if english() else
+                 "请先在「模型与密钥」中填写 {} 的 API Key。").format(tr(PROVIDER_LABELS.get(provider_of(model_id), ""))))
             return  # 保留原先选择的模型
         if model_id == self.model:  # 选择与当前模型相同时
             return  # 不用重复写配置
@@ -1255,14 +1417,14 @@ class MainWindow(QMainWindow):  # 统一管理主窗口里的账号、会话和�
             badge = ""  # 一般选项先不加角标
             badge_color = "#0f766e"  # 普通角标使用绿色
             if self._card_available(provider):  # 这款模型支持卡密时
-                badge = "卡密"  # 优先提示会使用卡密
-            elif not available:  # 没有任何可用线路时
-                badge = "需 Key"  # 提示需要个人密钥
+                badge = tr("卡密")
+            elif not available:
+                badge = tr("需 Key")
                 badge_color = "#b91c1c"  # 使用红色提醒还缺少配置
             elif item.get("default"):  # 有密钥且该项是默认模型时
-                badge = "默认"  # 显示默认模型标记
-            row = ModelRow(item["id"], item["label"], provider,  # 将模型标识、名称和厂商交给行控件
-                           PROVIDER_LABELS.get(provider, provider), badge,  # 补上厂商显示名和刚选好的角标
+                badge = tr("默认")
+            row = ModelRow(item["id"], item["label"], provider,
+                           tr(PROVIDER_LABELS.get(provider, provider)), badge,
                            badge_color, item["id"] == self.model, available, self.theme)  # 同时传入颜色、选中状态、可用性和主题
             row.clicked.connect(self._select_model)  # 点击这一行时切换模型
             layout.addWidget(row)  # 把模型行按清单顺序放进弹窗
@@ -1272,7 +1434,7 @@ class MainWindow(QMainWindow):  # 统一管理主窗口里的账号、会话和�
                 line.setStyleSheet("background:transparent;")  # 不绘制实线，只留间隔
                 layout.addWidget(line)  # 把间隔放到下一行之前
 
-        footer = QPushButton("✎   配置自定义模型")  # 在列表末尾提供配置入口
+        footer = QPushButton(tr("✎   配置自定义模型"))
         footer.setObjectName("ModelFooter")  # 使用模型列表底部按钮样式
         footer.setCursor(Qt.PointingHandCursor)  # 鼠标移上时变成手形
         footer.clicked.connect(self._open_settings_from_popup)  # 点击后从模型列表进入设置
@@ -1281,7 +1443,7 @@ class MainWindow(QMainWindow):  # 统一管理主窗口里的账号、会话和�
 
     def _open_settings_from_popup(self):  # 从模型弹窗进入设置面板
         self._hide_model_popup()  # 先把列表和点击捕获层收起
-        self._open_settings()  # 再显示设置项
+        self._open_settings("keys")
 
     def _hide_model_popup(self):  # 收起弹窗并恢复正常点击
         if self.model_popup is not None:  # 有已创建的模型列表时
@@ -1294,58 +1456,61 @@ class MainWindow(QMainWindow):  # 统一管理主窗口里的账号、会话和�
             return  # 此时无需刷新
         if self._card_available(provider_of(self.model)):  # 当前模型的服务商受卡密覆盖时
             self.route_label.setText(  # 优先显示卡密信息
-                f"卡密线路 · 剩余 {self.license.get('days_left', 0)} 天 · "  # 用剩余天数提醒用户授权期限
-                f"{PROVIDER_LABELS.get(provider_of(self.model), '')}")  # 补上当前模型所属厂商的名称
-        else:  # 没有可用的卡密线路时
-            provider = PROVIDER_LABELS.get(provider_of(self.model), "")  # 查找用户熟悉的厂商显示名
+                ("Pass" if english() else "卡密线路") + " · " +
+                tr(f"剩余 {self.license.get('days_left', 0)} 天") + " · " +
+                tr(PROVIDER_LABELS.get(provider_of(self.model), "")))
+        else:
+            provider = tr(PROVIDER_LABELS.get(provider_of(self.model), ""))
             has_key = bool(keystore.get_key(provider_of(self.model)))  # 检查本机是否已为它保存密钥
             self.route_label.setText(  # 改为展示个人密钥的使用状态
-                f"API Key 线路 · {provider} · {'已配置 Key' if has_key else '未配置 Key'}")  # 明确指出该厂商是否已经配置密钥
+                ("API key" if english() else "API Key 线路") + f" · {provider} · " +
+                tr("已配置 Key" if has_key else "未配置 Key"))
 
     # ------------------------------------------------------------------
     # 会话
     # ------------------------------------------------------------------
-    def _reload_session_list(self, select_id: str | None = None):  # 重新读取本地会话，尽量保留原来的选择
-        keep_id = select_id or (self.session["id"] if self.session else None)  # 优先选指定的会话，否则继续当前对话
-        self._loading = True  # 标记列表正在重建
-        self.session_list.blockSignals(True)  # 暂时不响应列表选中事件
-        self.session_list.clear()  # 先移除旧的列表项
-        items = sessions.list_sessions()  # 读取本地保存的会话摘要
-        target_row = 0  # 没有找到原会话时默认选首行
-        for index, item in enumerate(items):  # 按读取顺序逐行加入列表
-            widget = QListWidgetItem()  # 为这条会话创建列表项
-            widget.setData(Qt.UserRole, item["id"])  # 把会话编号放在列表项中，点击时用它读取记录
-            widget.setSizeHint(QSize(0, round(38 * max(self.scale, self.ui_scale))))  # 行高要同时容纳放大的字号和控件
-            self.session_list.addItem(widget)  # 把这条记录加到历史列表
-            self.session_list.setItemWidget(  # 用自定义会话行替代普通文字
-                widget, SessionRow(item["title"], _relative_date(item["updated_at"])))  # 显示会话标题和便于阅读的相对日期
-            if item["id"] == keep_id:  # 如果找到了原来选中的会话
-                target_row = index  # 记下它在新列表里的行号
-        self.section_label.setText(f"对话 ({len(items)})")  # 按实际数量更新对话计数
-        self.session_list.setCurrentRow(target_row if items else -1)  # 有记录时选中目标行，列表为空时取消选择
-        self.session_list.blockSignals(False)  # 允许后续点击正常触发切换
-        self._loading = False  # 结束列表重建状态
-        if items:  # 存在可打开的记录时
-            self._on_session_selected(self.session_list.currentItem(), None)  # 主动加载刚才选中的会话内容
+    def _populate_sidebar(self, items=None):
+        if items is not None:
+            self.summaries = items
+        self.settings["projects"] = project_paths(self.settings, self.summaries)
+        self.session_list.populate(self.settings, self.summaries,
+                                   self.session["id"] if self.session else None,
+                                   self.theme, max(self.scale, self.ui_scale), _relative_date)
+
+    def _save_folds(self, paths):
+        self.settings["collapsed_projects"] = paths
+        settings.save(self.settings)
+
+    def _reload_session_list(self, select_id=None):
+        items = sessions.list_sessions()
+        keep = select_id or (self.session or {}).get("id")
+        if items:
+            sid = keep if any(i["id"] == keep for i in items) else items[0]["id"]
+            self._select_session(sid)
         else:  # 一条历史记录也没有时
             self.session = None  # 清掉之前保存的会话引用
-            self.top_title.setText("新对话")  # 恢复新对话标题
-            self.chat.clear()  # 回到空白聊天视图
+            self.top_title.setText(tr("新对话"))
+            self.chat.clear()
+            self._refresh_context()
+        self._populate_sidebar(items)
 
-    def _on_session_selected(self, current, _previous):  # 侧栏切换会话后重新显示消息
-        if self._loading or current is None or self.worker:  # 列表重建、选项为空或任务运行时不允许切换
-            return  # 先保留当前聊天内容
-        sid = current.data(Qt.UserRole)  # 从列表项读取会话编号
+    def _select_session(self, sid):
+        if self.worker:
+            return
         data = sessions.load(sid)  # 按编号打开对应的本地会话
         if not data:  # 没有读到有效内容时
             return  # 不覆盖当前会话
+        data["id"] = sid
+        if not self.session or self.session["id"] != sid:
+            self.attachments.clear()
+            self.input.clear()
         if data.get("model"):  # 旧会话曾保存过模型名称时
             data["model"] = canonical_model(data["model"])  # 把旧版名称转换成当前的标准名称
         self.session = data  # 把读到的会话设为当前会话
-        self.top_title.setText(data.get("title") or "新对话")  # 顶栏显示该会话标题，缺失时显示新对话
+        self.top_title.setText(chat_title(data))
+        self._refresh_context()
         self._render_history()  # 按保存的发言顺序重绘历史消息
         if data.get("model") and data["model"] != self.model:  # 会话记录的模型和当前选择不一致时
-            # 先确认旧模型还在当前支持清单内
             if data["model"] in {m["id"] for m in MODEL_CATALOG} and \
                     self._model_available(data["model"]):  # 再核对用户是否有对应的密钥或授权
                 self.model = data["model"]  # 符合条件才切回原先用的模型
@@ -1358,44 +1523,81 @@ class MainWindow(QMainWindow):  # 统一管理主窗口里的账号、会话和�
             role = msg.get("role")  # 区分用户、助手和工具
             content = msg.get("content") or ""  # 缺失或空的正文统一当空串处理
             if role == "user":  # 用户自己发出的内容
-                self.chat.blocks.append(("user", content))  # 放入右侧的用户消息气泡
+                self.chat.add_user(content, msg.get("attachments", ()), render=False)
             elif role == "assistant" and content:  # 助手可能只调用了工具，没有文字回复
                 self.chat.blocks.append(("assistant", content))  # 只显示包含正文的助手消息
             elif role == "tool":  # 工具执行结果需要单独排版
                 text = content if len(content) < 400 else content[:400] + "…"  # 较长的结果只展示前四百个字符和省略号
-                self.chat.blocks.append(("tool", f"工具结果\n{text}"))  # 加上工具结果的说明以区别于模型回复
+                self.chat.blocks.append(("tool", ("Tool output\n" if english() else "工具结果\n") + text))
         self.chat.render()  # 所有消息准备好后一次刷新
 
-    def _new_session(self):  # 以当前模型开始一条全新的对话
-        if self.worker:  # 后台仍在处理任务时
-            self._toast("当前任务还在运行，请先停止或等待完成")  # 提醒用户等任务结束或先手动停止
-            return  # 不切走正在使用的会话
-        self.session = sessions.new_session(self.model)  # 按当前模型创建空会话
-        sessions.save(self.session)  # 先保存，让新会话有独立的本地记录
-        self._reload_session_list(select_id=self.session["id"])  # 刷新侧栏并选中它
-        self.chat.clear()  # 清掉旧会话的显示内容
-        self.top_title.setText("新对话")  # 重置顶栏名称
+    def _new_session(self, checked=False, *, directory=""):
+        if self.worker:
+            self._toast(tr("当前任务还在运行，请先停止或等待完成"))
+            return
+        self.attachments.clear()
+        self.input.clear()
+        self.session = sessions.new_session(self.model, directory)
+        sessions.save(self.session)
+        self._reload_session_list(self.session["id"])
         self.input.setFocus()  # 让用户可以直接开始输入
 
     def _session_menu(self, pos):  # 右键点击历史记录时显示会话操作
         item = self.session_list.itemAt(pos)  # 找出鼠标所在的列表项
         if not item or self.worker:  # 点在空白区域或任务正在执行时
             return  # 不弹出删除入口
-        menu = QMenu(self)  # 创建临时右键菜单
-        delete_action = menu.addAction("删除这条对话")  # 添加删除当前记录的选项
-        if menu.exec_(self.session_list.mapToGlobal(pos)) is delete_action:  # 把菜单放在点击处，等待用户选择
-            session_id = item.data(Qt.UserRole)  # 保存实际要删除的会话编号
+        sid = item.data(Qt.UserRole)
+        data = sessions.load(sid) if sid else None
+        if not data:
+            return
+        root = sessions.workdir(data)
+        menu = RoundedMenu(self, self.theme)
+        pin = menu.option("pin", tr("取消置顶") if data.get("pinned") else tr("置顶"))
+        rename = menu.option("edit", tr("重命名"))
+        copy = menu.submenu("copy", tr("复制"))
+        copy_path = copy.option("folder", tr("复制工作目录"))
+        copy_path.setEnabled(bool(root))
+        copy_chat = copy.option("chats", tr("复制聊天内容"))
+        menu.addSeparator()
+        delete = menu.option("delete", tr("删除"), "danger")
+        action = menu.exec_(self.session_list.viewport().mapToGlobal(pos))
+        menu.deleteLater()
 
-            def do_delete():  # 只有用户明确确认后才执行删除
-                sessions.delete(session_id)  # 从本地移除指定会话
-                if self.session and self.session.get("id") == session_id:  # 删除的正是当前对话时
-                    self.session = None  # 清除对这条会话的引用
-                self._reload_session_list(select_id=None)  # 重新加载剩余会话和计数
-                self._toast("对话已删除")  # 短暂显示删除完成提示
+        def update(**changes):
+            data.update(changes)
+            sessions.save(data, touch=False)
+            if self.session and self.session["id"] == sid:
+                self.session.update(changes)
+                self.top_title.setText(chat_title(self.session))
+            self._populate_sidebar(sessions.list_sessions())
 
-            self.overlay.open_message(  # 先弹出删除确认框
-                "删除对话", "确定删除这条本地对话记录？此操作不可撤销。",  # 提醒用户删除范围和不可恢复的后果
-                [("取消", None, False), ("删除", do_delete, True)], kind="error")  # 取消只关窗口，确认才调用删除函数
+        if action == pin:
+            update(pinned=not data.get("pinned"))
+        elif action == rename:
+            form = NameForm(self.theme, tr("重命名对话"), chat_title(data))
+            def save_name(name, _path):
+                update(title=name, renamed=True)
+                self.overlay.close_overlay()
+            form.submitted.connect(save_name)
+            self.overlay.open_form(form)
+        elif action == copy_path and root:
+            self._copy_path(root)
+        elif action == copy_chat:
+            self._copy_conversation(data)
+        elif action == delete:
+            def do_delete():
+                sessions.delete(sid)
+                if self.session and self.session["id"] == sid:
+                    self.attachments.clear()
+                    self.input.clear()
+                    self.session = None
+                    self._reload_session_list()
+                else:
+                    self._populate_sidebar(sessions.list_sessions())
+                self._toast(tr("对话已删除"))
+            self.overlay.open_message(
+                tr("删除对话"), tr("确定删除这条本地对话记录？此操作不可撤销。"),
+                [(tr("取消"), None, False), (tr("删除"), do_delete, True)], kind="error")
 
     # ------------------------------------------------------------------
     # 发送
@@ -1405,7 +1607,16 @@ class MainWindow(QMainWindow):  # 统一管理主窗口里的账号、会话和�
         if self._session_error or self.worker:  # 登录已经失效或已有任务在执行时
             return  # 不重复发送请求
         text = self.input.toPlainText().strip()  # 取得输入框里的纯文本，去掉首尾空白
-        if not text:  # 没有实际消息内容时
+        if not text and not self.attachments.items:
+            return
+        root = sessions.workdir(self.session or {})
+        if root and not Path(root).is_dir():
+            self._toast(tr("工作目录不可用，请重新选择目录或切回对话模式"))
+            return
+        try:
+            attachments = self.attachments.prepare(root)
+        except ValueError as exc:
+            self._toast(str(exc))
             return  # 忽略这次发送
         try:  # 先让服务端确认模型线路能否使用
             preflight = self.api.preflight(self.model, bool(keystore.get_key(provider_of(self.model))))  # 只说明本机有没有密钥，不在预检里提交密钥内容
@@ -1414,7 +1625,7 @@ class MainWindow(QMainWindow):  # 统一管理主窗口里的账号、会话和�
             if getattr(exc, "code", None) in {"banned", "disabled", "session_revoked", "unauthorized"}:  # 判断是否因账号受限或原登录已被撤销
                 self._end_session(message)  # 通知用户本次登录已失效
                 return  # 不再继续创建模型任务
-            self.overlay.open_message("无法开始任务", message, kind="error")  # 其他错误留在当前窗口提示
+            self.overlay.open_message(tr("无法开始任务"), message, kind="error")
             self._refresh_license_from_server()  # 重新获取授权，避免继续显示过期的线路信息
             return  # 暂时保留输入内容，等用户重试
 
@@ -1424,25 +1635,27 @@ class MainWindow(QMainWindow):  # 统一管理主窗口里的账号、会话和�
         self._update_model_button()  # 授权变了也要刷新当前模型的可用状态
         route = preflight.get("route", "api_key")  # 采用服务端选定的线路，默认使用个人密钥
         if expected_card and route == "api_key":  # 原本期望走卡密，却切到个人密钥时
-            self.overlay.open_message("卡密线路已不可用", "本次未发送。再次发送将使用个人 API Key。")  # 先提醒用户，避免无意中消耗个人额度
+            self.overlay.open_message(tr("卡密线路已不可用"), tr("本次未发送。再次发送将使用个人 API Key。"))
             return  # 等用户再次确认发送
         api_key = keystore.get_key(provider_of(self.model)) if route == "api_key" else ""  # 只有使用个人线路时才把对应密钥交给任务
 
         if self.session is None:  # 如果用户还没有创建会话
             self.session = sessions.new_session(self.model)  # 用当前选中的模型新建一条
             sessions.save(self.session)  # 先将这条会话写入本地
-        if not self.session.get("messages"):  # 这是本会话的第一条消息时
-            self.session["title"] = sessions.title_from(text)  # 从用户第一句话生成对话标题
-            self.top_title.setText(self.session["title"])  # 立即更新顶栏中的名称
+        if not self.session.get("messages") and not self.session.get("renamed"):
+            self.session["title"] = sessions.title_from(text or attachments[0]["name"])
+            self.top_title.setText(chat_title(self.session))
         self.session["model"] = self.model  # 记住本轮实际使用的模型
 
         self.input.clear()  # 发送条件已满足，可以清空输入框
-        self.chat.add_user(text)  # 先把用户的消息放进聊天区
+        self.chat.add_user(text, attachments)
+        self.attachments.clear()
         self.chat.start_assistant()  # 为接下来分段到达的回复留出位置
 
         self.worker = AgentWorker(  # 准备一项后台对话任务
             self.api, self.session, text, self.model, route, api_key,  # 传入接口、会话、问题、模型及本次使用的线路和密钥
-            self.settings.get("working_dir"), bool(self.settings.get("auto_approve_writes")),  # 让工具遵循用户的工作目录和文件写入偏好
+            root or None, bool(root and self.settings.get("auto_approve_writes")),
+            attachments=attachments,
         )  # 任务参数已就绪，先接好界面信号
         self.worker.text.connect(self.chat.append_assistant)  # 模型逐段返回文字时追加到当前回复
         self.worker.tool_call.connect(self._on_tool_call)  # 开始调用工具时显示操作说明
@@ -1471,15 +1684,18 @@ class MainWindow(QMainWindow):  # 统一管理主窗口里的账号、会话和�
         def resolve(approved: bool):  # 把允许或拒绝传回正在等待的任务
             if worker and worker is self.worker:  # 用户点击之前，原任务可能已经结束
                 worker.resolve_confirm(request_id, approved)  # 只回答编号匹配的这一条请求
-            self._toast("已允许本次操作" if approved else "已拒绝本次操作")  # 提示用户刚才做出了什么选择
+            self._toast(tr("已允许本次操作") if approved else tr("已拒绝本次操作"))
 
         self.overlay.open_message(  # 用弹层显示实际操作内容
-            "确认执行命令" if message.startswith("运行目录") else "确认文件修改", message,  # 根据提示开头区分执行命令和修改文件
-            [("拒绝", lambda: resolve(False), False), ("允许", lambda: resolve(True), True)])  # 把拒绝和允许分别传回同一个确认请求
+            tr("确认执行命令") if message.startswith(("运行目录", "Working directory")) else tr("确认文件修改"), message,
+            [(tr("拒绝"), lambda: resolve(False), False), (tr("允许"), lambda: resolve(True), True)])
 
     def _on_agent_error(self, message: str):  # 处理当前对话任务返回的错误
         self.chat.finish_assistant()  # 结束这一段尚未写完的助手回复
-        self.chat.add_error(message)  # 在聊天区保留错误说明
+        if self.worker and any(i["kind"] == "image" for i in self.worker.attachments or ()):
+            message += ("\nCheck image support for this model and provider. Click the image to copy it and retry."
+                        if english() else "\n请确认所选模型和线路支持图片输入，点击对话中的图片可复制后重试。")
+        self.chat.add_error(tr(message))
         if "卡密" in message:  # 错误与卡密使用有关时
             self._refresh_license_from_server()  # 查询服务器，更新卡密显示状态
 
@@ -1492,12 +1708,15 @@ class MainWindow(QMainWindow):  # 统一管理主窗口里的账号、会话和�
         self._set_busy(False)  # 重新允许发送和切换会话
         self.worker = None  # 清掉已经结束的任务引用
         if self.session:  # 当前仍有打开的会话时
-            self._reload_session_list(select_id=self.session["id"])  # 重读最新记录并继续选中该会话
+            error = self.chat.blocks[-1] if self.chat.blocks and self.chat.blocks[-1][0] == "error" else None
+            self._reload_session_list(select_id=self.session["id"])
+            if error:
+                self.chat.add_error(error[1])
 
     def _stop(self):  # 请后台结束正在生成的回复
         if self.worker:  # 确实存在运行中的任务时
             self.worker.stop()  # 向工作线程发送停止请求
-            self.chat.add_tool("已请求停止，等待模型响应结束…")  # 提醒用户网络响应可能需要一些时间才结束
+            self.chat.add_tool(tr("已请求停止，等待模型响应结束…"))
             self.stop_btn.setEnabled(False)  # 避免重复请求停止
 
     # 任务运行期间同步输入区与停止按钮状态。
@@ -1507,57 +1726,197 @@ class MainWindow(QMainWindow):  # 统一管理主窗口里的账号、会话和�
         self.stop_btn.setEnabled(busy)  # 只在任务运行时允许停止
         self.stop_btn.setVisible(busy)  # 停止按钮与发送按钮轮流显示
         self.model_button.setEnabled(not busy)  # 运行中不允许临时更换模型
-        self.session_list.setEnabled(not busy)  # 也不要切到其他会话
-        self.route_label.setText("正在处理…" if busy else self.route_label.text())  # 用正在处理的提示暂时代替线路说明
+        for button in (self.add_workdir_btn, self.chat_mode_btn, self.work_mode_btn, self.project_btn):
+            button.setEnabled(not busy)
+        self.session_list.setEnabled(not busy)
+        self.route_label.setText(tr("正在处理…") if busy else self.route_label.text())
         if not busy:  # 这一轮任务已结束时
             self._refresh_route_label()  # 重新显示当前可用线路
 
     # ------------------------------------------------------------------
     # 操作
     # ------------------------------------------------------------------
-    def _copy_conversation(self):  # 将当前会话的问答复制为纯文本
-        if not self.session:  # 还没有打开任何会话时
-            return  # 不改动系统剪贴板
-        lines = []  # 按发言顺序收集要复制的文字
-        for msg in self.session.get("messages", []):  # 读取当前会话中的整段历史
-            if msg.get("role") == "user":  # 遇到用户自己的提问时
-                lines.append(f"我：{msg.get('content', '')}")  # 在问题前标明发言人
+    def _copy_conversation(self, data=None):
+        data = data if isinstance(data, dict) else self.session
+        lines = []
+        for msg in (data or {}).get("messages", []):
+            if msg.get("role") == "user":
+                lines.append(tr("我：") + _user_caption(msg.get("content", ""), msg.get("attachments", ())))
             elif msg.get("role") == "assistant" and msg.get("content"):  # 只取助手有正文的回复，跳过工具调用
                 lines.append(f"Agent：{msg.get('content')}")  # 在回复前标明是助手发言
-        QApplication.clipboard().setText("\n\n".join(lines))  # 每段问答之间留一空行再写入剪贴板
-        self._toast("已复制当前对话")  # 提示用户可以去别处粘贴
+        if not lines:
+            self._toast(tr("这条对话还没有内容"))
+            return
+        QApplication.clipboard().setText("\n\n".join(lines))
+        self._toast(tr("已复制聊天内容"))
+
+    def _copy_path(self, path):
+        QApplication.clipboard().setText(path)
+        self._toast(tr("已复制工作目录"))
+
+    def _attachment_menu(self):
+        menu = RoundedMenu(self, self.theme)
+        menu.addAction(tr("添加")).setEnabled(False)
+        files = menu.option("file", tr("添加文件"))
+        folder = menu.option("folderplus", tr("添加文件夹"))
+        pos = self.attach_btn.mapToGlobal(QPoint(0, -menu.sizeHint().height() - 6))
+        action = menu.exec_(pos)
+        root = sessions.workdir(self.session or {}) or str(Path.home())
+        if action == files:
+            paths, _ = QFileDialog.getOpenFileNames(self, tr("添加文件"), root)
+            self.attachments.add_paths(paths)
+        elif action == folder:
+            path = QFileDialog.getExistingDirectory(self, tr("添加文件夹"), root)
+            if path:
+                self.attachments.add_paths([path])
+        menu.deleteLater()
+        self.input.setFocus()
+
+    def _refresh_context(self):
+        root = sessions.workdir(self.session or {})
+        self.chat_mode_btn.setChecked(not root)
+        self.work_mode_btn.setChecked(bool(root))
+        self.perm_btn.setVisible(bool(root))
+        self.input.setAccessibleName(tr("消息输入框"))
+        self.input.setPlaceholderText(tr("描述任务，或粘贴需要处理的内容…") if root else tr("随意输入，或粘贴图片…"))
+        name = project_name(self.settings, root) if root else tr("选择目录")
+        short = self.project_btn.fontMetrics().elidedText(name, Qt.ElideMiddle, 135)
+        self.project_btn.setText(short.replace("&", "&&"))
+        self.project_btn.setToolTip(root or tr("选择工作目录并进入工作模式"))
+        self.chat.work_mode = bool(root)
+        if not self.chat.blocks:
+            self.chat.render()
+
+    def _enter_work(self):
+        self._refresh_context()
+        if sessions.workdir(self.session or {}):
+            return
+        previous = (self.session or {}).get("working_dir")
+        if previous and Path(previous).is_dir():
+            self._set_context(previous)
+        else:
+            self._workdir_menu()
+
+    def _set_context(self, path):
+        if self.worker:
+            return
+        if path:
+            if not Path(path).is_absolute() or not Path(path).is_dir():
+                self._toast(tr("目录不存在，请重新选择"))
+                return
+            path = str(Path(path))
+            self._remember_project(path)
+        if not self.session:
+            if not path:
+                self._refresh_context()
+                return
+            self.session = sessions.new_session(self.model, path)
+        self.session["mode"] = "work" if path else "chat"
+        if path:
+            self.session["working_dir"] = path
+        sessions.save(self.session, touch=False)
+        self._refresh_context()
+        self._populate_sidebar(sessions.list_sessions())
+        self.session_list.scrollToItem(self.session_list.currentItem())
+        self.input.setFocus()
+
+    def _remember_project(self, path):
+        paths = project_paths(self.settings, self.summaries)
+        self.settings["projects"] = [path] + [p for p in paths if Path(p) != Path(path)]
+        self.settings["working_dir"] = path
+        self.settings["collapsed_projects"] = [p for p in self.settings.get("collapsed_projects", [])
+                                                 if Path(p) != Path(path)]
+        settings.save(self.settings)
+
+    def _create_project(self, checked=False, *, bind=False):
+        if self.worker:
+            return
+        form = NameForm(self.theme, tr("创建项目"), project=True)
+        def created(name, path):
+            self.overlay.close_overlay()
+            path = str(Path(path))
+            self.settings.setdefault("project_names", {})[path] = name
+            if bind or not self.session or not self.session.get("messages"):
+                self._set_context(path)
+            else:
+                self._remember_project(path)
+                self._new_session(directory=path)
+        form.submitted.connect(created)
+        self.overlay.open_form(form)
+
+    def _project_menu(self, path, pos):
+        if self.worker:
+            return
+        menu = RoundedMenu(self, self.theme)
+        new = menu.option("new", tr("在此新建对话"))
+        copy = menu.option("copy", tr("复制工作目录"))
+        show = menu.option("open", tr("在资源管理器中打开"))
+        action = menu.exec_(pos)
+        menu.deleteLater()
+        if action == copy:
+            self._copy_path(path)
+        elif action == show:
+            QDesktopServices.openUrl(QUrl.fromLocalFile(path))
+        elif action == new:
+            self._remember_project(path)
+            self._new_session(directory=path)
 
     def _choose_workdir(self):  # 变更助手后续处理文件的工作目录
-        path = QFileDialog.getExistingDirectory(  # 打开系统自带的文件夹选择器
-            self, "选择 Agent 工作目录", self.settings.get("working_dir", ""))  # 从当前已经选定的目录开始浏览
-        if path:  # 用户实际选择目录后
-            self.settings["working_dir"] = path  # 更新本轮窗口使用的路径
-            settings.save(self.settings)  # 同时保存供下次启动时使用
-            self._toast(f"工作目录已切换：{path}")  # 展示已经切换到的完整路径
+        if self.worker:
+            self._toast(tr("任务结束后再切换工作目录"))
+            return
+        path = QFileDialog.getExistingDirectory(
+            self, tr("选择工作目录"), self.settings.get("working_dir", str(Path.home())))
+        if path:
+            self._set_context(path)
 
-    def _open_workdir(self):  # 让用户查看当前工作目录
-        QDesktopServices.openUrl(QUrl.fromLocalFile(self.settings.get("working_dir", "")))  # 把本地路径交给系统文件管理器打开
+    def _workdir_menu(self):
+        if self.worker:
+            return
+        menu = RoundedMenu(self, self.theme)
+        menu.addAction(tr("此电脑")).setEnabled(False)
+        paths = project_paths(self.settings, self.summaries)
+        for path in paths:
+            name = project_name(self.settings, path)
+            text = menu.fontMetrics().elidedText(name, Qt.ElideMiddle, 250)
+            item = menu.option("folder", text.replace("&", "&&"))
+            item.setToolTip(path)
+            item.setData(path)
+        menu.setToolTipsVisible(True)
+        if paths:
+            menu.addSeparator()
+        choose = menu.option("open", tr("选择已有文件夹…"))
+        new = menu.option("folderplus", tr("创建项目…"))
+        point = self.project_btn.mapToGlobal(QPoint(0, -menu.sizeHint().height() - 5))
+        action = menu.exec_(point)
+        menu.deleteLater()
+        if action == choose:
+            self._choose_workdir()
+        elif action == new:
+            self._create_project(bind=True)
+        elif action and action.data():
+            self._set_context(action.data())
 
     def _open_talk_dir(self):  # 打开存放本地会话记录的位置
         QDesktopServices.openUrl(QUrl.fromLocalFile(str(talk_dir())))  # 取得会话目录后按本地文件夹打开
 
     def _show_assistant_info(self):  # 展示助理可以做哪些事
         self.overlay.open_message(  # 用主窗口内的提示框说明操作方法
-            "助理 BETA",  # 标明当前功能仍在测试
-            "直接在下方输入任务即可。Agent 可以读取、创建、修改工作目录内的文件；"  # 说明可以直接输入任务和文件工具的范围
-            "文件写入可选自动批准。运行测试、构建或 Git 命令时，每次都需要你的确认。")  # 区分写文件时的偏好与每次运行命令前的确认
+            tr("助理 BETA"),
+            tr("对话模式只使用聊天内容和你添加的附件。选定目录后进入工作模式，"
+            "可以读取和修改项目文件。运行测试、构建或 Git 命令时，每次都需要你的确认。"))
 
     def _permission_menu(self):  # 点击权限按钮时在两种文件写入模式间切换
         auto = not bool(self.settings.get("auto_approve_writes"))  # 将当前自动批准状态取反
         self.settings["auto_approve_writes"] = auto  # 更新文件工具使用的权限选项
         settings.save(self.settings)  # 保存刚才的授权偏好
         self._update_perm_button()  # 让按钮文字反映新的状态
-        self._toast("已切换为自动批准写入" if auto else "已切换为写文件前确认")  # 提示用户现在写文件前是否会询问
+        self._toast(tr("已切换为自动批准写入") if auto else tr("已切换为写文件前确认"))
 
     def _update_perm_button(self):  # 按当前文件权限刷新按钮和悬停说明
         auto = bool(self.settings.get("auto_approve_writes"))  # 读取是否已开启自动批准
-        self.perm_btn.setText("自动批准" if auto else "默认权限")  # 按钮显示当前使用的权限模式
-        self.perm_btn.setToolTip("切换为写入前确认" if auto else "切换为自动批准写入")  # 悬停说明告诉用户再次点击会切换到什么模式
+        self.perm_btn.setText(tr("自动批准") if auto else tr("默认权限"))
+        self.perm_btn.setToolTip(tr("切换为写入前确认") if auto else tr("切换为自动批准写入"))
 
     # ------------------------------------------------------------------
     # 授权 & 设置
@@ -1565,76 +1924,106 @@ class MainWindow(QMainWindow):  # 统一管理主窗口里的账号、会话和�
     def _refresh_license_labels(self):  # 同步更新卡密提醒、侧栏和账号菜单
         status = self.license.get("status")  # 取出服务端给出的当前授权状态
         if hasattr(self, "card_warning"):  # 输入区的卡密提示控件已创建时
-            self.card_warning.setText(self.license.get("message", "卡密已被封禁") if status == "banned" else "")  # 封禁时优先使用服务端的具体原因，否则清除文字
+            self.card_warning.setText(tr(self.license.get("message", "卡密已被封禁")) if status == "banned" else "")
             self.card_warning.setVisible(status == "banned")  # 只有卡密被封时才显示这条提醒
         if status == "banned":  # 卡密处于封禁状态时
-            value = "卡密已被封禁"  # 明确说明卡密已经被封
-            sub = "可使用个人 API Key"  # 提示仍可自行配置个人密钥
-        elif status == "active":  # 当前卡密还在有效期内时
-            value = f"剩余 {self.license.get('days_left', 0)} 天"  # 突出显示剩余可用天数
-            sub = "卡密有效 · 到期 " + str(self.license.get("expires_at", ""))  # 另列出具体到期时间
-        elif status == "expired":  # 授权期限已经结束时
-            value = "卡密已过期"  # 显示卡密过期状态
-            sub = "可使用个人 API Key 或续费"  # 给出续费和使用个人密钥两种选择
-        else:  # 其余情况按暂未绑定处理
-            value = "未绑定卡密"  # 引导用户识别尚未绑定卡密
-            sub = "使用自己的 API Key"  # 说明此时使用自己的密钥
-        self.promo_value.setText(value)  # 更新侧栏授权卡片里的主要文字
-        self.promo_sub.setText(sub)  # 同步显示详细的使用说明
-        if hasattr(self, "menu_plan_value"):  # 用户菜单已经创建时
+            value = tr("卡密已被封禁")
+            sub = tr("可使用个人 API Key")
+        elif status == "active":
+            value = tr(f"剩余 {self.license.get('days_left', 0)} 天")
+            sub = tr("卡密有效 · 到期 ") + str(self.license.get("expires_at", ""))
+        elif status == "expired":
+            value = tr("卡密已过期")
+            sub = tr("可使用个人 API Key 或续费")
+        else:
+            value = tr("未绑定卡密")
+            sub = tr("使用自己的 API Key")
+        self.promo_value.setText(value)
+        tail = masked_card_tail(self.license)
+        self.promo_tail.setText(tail)
+        self.promo_tail.setVisible(bool(tail))
+        self.promo_tail.setAccessibleName(tr("卡密尾号 ") + tail)
+        self.promo_sub.setText(("Expires " if english() else "到期 ") + str(self.license["expires_at"])
+                               if status == "active" and self.license.get("expires_at") else sub)
+        self.promo_sub.setToolTip(sub)
+        if hasattr(self, "menu_plan_value"):
+            self.menu_plan_title.setText(tr("卡密与授权") + (f"  ·  {tail}" if tail else ""))
             self.menu_plan_value.setText(value)  # 也更新菜单里的套餐状态
             self.menu_plan_sub.setText(sub)  # 让两处补充说明保持一致
         self._refresh_route_label()  # 按最新授权更新输入框上方的线路文字
 
     def _open_license_page(self):  # 从客户端进入网页账号和授权管理
-        QDesktopServices.openUrl(QUrl(f"{self.api.base_url}/account"))  # 按当前服务地址在默认浏览器里打开账号页
+        self._open_settings("license")
 
     def _refresh_license_from_server(self):  # 从服务端重新查询当前账号的授权
         try:  # 这次刷新失败不应中断当前界面操作
-            self.license = self.api.license()  # 请求最新卡密详情
-            self._refresh_license_labels()  # 同步窗口上的状态说明
-            self._populate_models()  # 重新判断哪些模型可以使用
+            self._update_license(self.api.license())
         except Exception:  # 如果这次查询或刷新没能完成
             pass  # 暂不额外弹出错误提示
 
     def _check_expiry_notice(self):  # 登录后按卡密期限提醒用户
         if self.license.get("status") == "active" and self.license.get("expiring_soon"):  # 授权有效但服务端提示快要过期时
             self.overlay.open_message(  # 弹出剩余时间提示
-                "卡密即将到期",  # 标题说明还未过期但需要留意
-                f"你的卡密将在 {self.license.get('expires_at')} 到期，仅剩 "  # 展示卡密的实际到期时间
-                f"{self.license.get('days_left')} 天，请及时联系客服续费。")  # 列出剩余天数和续费方式
+                tr("卡密即将到期"),
+                (f"Your pass expires on {self.license.get('expires_at')}. Contact support to renew."
+                 if english() else f"你的卡密将在 {self.license.get('expires_at')} 到期，仅剩 "
+                f"{self.license.get('days_left')} 天，请及时联系客服续费。"))
         elif self.license.get("status") == "expired":  # 授权已经到期时
             self.overlay.open_message(  # 单独说明现有的使用选择
-                "卡密已过期",  # 明确提示卡密过期
-                "可在「模型与密钥」中配置个人 API Key 继续使用，或续费恢复卡密线路。",  # 提醒用户可填个人密钥或续费继续使用
+                tr("卡密已过期"),
+                tr("可在「模型与密钥」中配置个人 API Key 继续使用，或续费恢复卡密线路。"),
                 kind="error")  # 用警示样式显示过期提示
 
-    def _open_settings(self):  # 在主窗口里打开设置面板
-        panel = SettingsPanel()  # 按当前保存的配置创建表单
-        panel.saved.connect(self._apply_settings)  # 用户保存成功后再应用新设置
-        panel.cancelled.connect(self.overlay.close_overlay)  # 用户取消时直接关闭遮罩
-        self.overlay.open_widget(panel)  # 把设置表单嵌入弹层
+    def _account_busy(self):
+        return self.settings_panel is not None and self.settings_panel.busy
+
+    def _open_settings(self, section="account"):
+        if self.worker:
+            self._toast(tr("请等待当前任务结束或先停止任务"))
+            return
+        if self.settings_panel:
+            self.settings_panel.select(section)
+            return
+        panel = SettingsPanel(api=self.api, account=self.account, license_info=self.license,
+                              section=section, theme=self.theme)
+        self.settings_panel = panel
+        panel.saved.connect(self._apply_settings)
+        panel.cancelled.connect(self._back_to_app)
+        panel.license_changed.connect(self._update_license)
+        panel.deleted.connect(lambda: self._end_session(tr("账户已注销，已退出登录。")))
+        self.pages.addWidget(panel)
+        self.pages.setCurrentWidget(panel)
+        panel.setFocus()
+
+    def _back_to_app(self):
+        if self.settings_panel and not self._account_busy():
+            panel, self.settings_panel = self.settings_panel, None
+            self.pages.setCurrentWidget(self.splitter)
+            self.pages.removeWidget(panel)
+            panel.deleteLater()
+            self.input.setFocus()
 
     def _apply_settings(self):  # 让刚保存的偏好立即生效
         old_workdir = self.settings.get("working_dir")  # 先记住旧目录，便于提示是否发生切换
         self.settings = settings.load()  # 重新读取已写入本机的设置
+        self._set_language(self.settings.get("language", "zh-CN"))
         self.scale = settings.font_scale(self.settings)  # 更新界面文字倍率
         self.ui_scale = settings.ui_scale(self.settings)  # 单独更新控件尺寸倍率
-        self._set_theme(self.settings.get("theme", "light"))  # 应用刚选择的主题
+        self._set_theme(self.settings.get("theme", "dark"))
         # 主题不变时也必须更新字号，不能依赖主题切换分支刷新 QSS。
         self.setStyleSheet(stylesheet(self.theme, self.scale, self.ui_scale))  # 即使主题没变，也要让新的字体倍率生效
         self.chat.set_scale(settings.chat_scale(self.settings))  # 聊天消息采用自己的缩放设置
         self._apply_density()  # 同步调整按钮、输入框和会话行高
         self._populate_models()  # 根据最新密钥刷新模型可用性
-        self.overlay.close_overlay()  # 关闭已保存的设置窗口
-        if self.settings.get("working_dir") != old_workdir:  # 如果工作目录也发生了变化
-            self._toast(f"工作目录已切换：{self.settings['working_dir']}")  # 把新目录告诉用户，方便核对
-        else:  # 工作路径保持不变时
-            self._toast("设置已保存")  # 只显示保存成功的提示
+        self._back_to_app()
+        if self.settings.get("working_dir") != old_workdir:
+            self._set_context(self.settings["working_dir"])
+        else:
+            self._toast(tr("设置已保存"))
 
     def _logout(self):  # 用户主动要求退出当前账号
         if self.worker:  # 仍有模型或工具任务在运行时
-            self._toast("任务运行中，请先停止")  # 先提醒用户停止当前任务
+            self._toast(tr("任务运行中，请先停止"))
             return  # 避免任务进行到一半就撤销登录
 
         def do_logout():  # 用户确认后才实际注销
@@ -1644,16 +2033,20 @@ class MainWindow(QMainWindow):  # 统一管理主窗口里的账号、会话和�
             self.logout_requested.emit()  # 通知外层切回登录界面
 
         self.overlay.open_message(  # 退出前显示一次确认提示
-            "退出登录", "确定退出当前账号？下次使用需要重新登录。",  # 提醒用户下次打开程序需要重新登录
-            [("取消", None, False), ("退出登录", do_logout, True)])  # 取消只收起弹层，确认才真正退出
+            tr("退出登录"), tr("确定退出当前账号？下次使用需要重新登录。"),
+            [(tr("取消"), None, False), (tr("退出登录"), do_logout, True)])
 
     # 窗口关闭时处理后台任务生命周期，避免遗留工作线程。
-    def closeEvent(self, event):  # 用户关窗时先停止任务，再保存窗口偏好
+    def closeEvent(self, event):
+        if self._account_busy():
+            event.ignore()
+            self._toast(tr("正在处理账户请求，请稍后再关闭"))
+            return
         if self.worker:  # 如果还有后台会话任务
             self.worker.stop()  # 通知工作线程停止
             if not self.worker.wait(2000):  # 最多等两秒让线程结束
                 event.ignore()  # 还没退出就暂时取消关窗
-                self._toast("正在停止任务，请等待网络请求结束后再关闭")  # 告诉用户需要等网络请求收尾
+                self._toast(tr("正在停止任务，请等待网络请求结束后再关闭"))
                 return  # 暂不销毁仍被使用的窗口
         self.session_timer.stop()  # 关窗前停止定时检查登录状态
         geo = self.saveGeometry().toBase64().data().decode()  # 把窗口位置和大小编码成可保存的文字

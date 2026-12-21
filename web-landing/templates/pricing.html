@@ -13,7 +13,7 @@
     <section class="plan-section" aria-labelledby="plans-title">
       <div class="section-line">
         <h2 id="plans-title">选购卡密</h2>
-        <p>已有卡密？<a href="/account" class="text-action">去账号中心兑换 →</a></p>
+        <p>已有卡密？ {% if session.get('account_id') %}<a href="/account" class="text-action">去账号中心兑换 →</a>{% else %}<a href="{{ url_for('landing.screenshots') }}#account-settings" class="text-action">查看客户端兑换步骤 →</a>{% endif %}</p>
       </div>
       <div class="plan-grid">
         {% for name,price,days in [('日卡',8,1),('月卡',150,30),('年卡',1580,365)] %}
@@ -27,7 +27,7 @@
           </article>
         {% endfor %}
       </div>
-      <p class="plan-footnote">购买前请向客服确认可用模型和调用额度。收到卡密后，在账号中心兑换，绑定成功后生效。</p>
+      <p class="plan-footnote">购买前请向客服确认可用模型和调用额度。收到卡密后，在客户端打开「卡密与授权」，核对邮箱后兑换。</p>
     </section>
     <section class="key-option">
       <div>

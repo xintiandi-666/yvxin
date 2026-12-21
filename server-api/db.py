@@ -68,15 +68,6 @@ def init_schema() -> None:  # 建库、建表并补齐旧版数据库缺少的�
 def ensure_login_pages():  # 分开保存浏览器页面和桌面端的登录状态
     """在已有库上也能添加短期网页状态，多进程服务共用同一份记录。"""  # 各进程都从同一个数据库读取登录进度
     with cursor(commit=True) as cur:  # 一次准备好两张登录状态表
-        # 先建表保存每个浏览器页面的状态
-        # 老数据库没有这张表时才新建
-        # 同一次登录的多个页面共用一个登录标识
-        # 每个打开的页面还有自己的编号
-        # 记住这个页面是否已经关闭
-        # 上次收到页面上报的时间，精确到毫秒
-        # 登录标识和页面编号一起确定一条记录
-        # 按时间查找过期的页面更快
-        # 用 InnoDB 存放页面状态
         cur.execute("""
             CREATE TABLE IF NOT EXISTS login_pages (
                 attempt BINARY(32) NOT NULL,
@@ -89,13 +80,6 @@ def ensure_login_pages():  # 分开保存浏览器页面和桌面端的登录状
         """)  # 执行浏览器页面状态的建表语句
 
         # 桌面轮询与浏览器页面心跳分开，网页本身不能延长登录入口有效期。
-        # 再建表记录桌面客户端何时还在等登录
-        # 缺少桌面端登录表时才新建
-        # 一个登录请求只保留一条记录
-        # 记录上次轮询时间，精确到毫秒
-        # 新发起的登录默认还没结束
-        # 方便按时间清理不再轮询的记录
-        # 用 InnoDB 存放客户端状态
         cur.execute("""
             CREATE TABLE IF NOT EXISTS desktop_logins (
                 attempt BINARY(32) PRIMARY KEY,
@@ -114,9 +98,6 @@ def desktop_poll(device_id, challenge, ip, finished=False):  # 客户端每次�
     """只有桌面端的轮询可以更新登录窗口，已结束的请求不会被迟到的轮询重新打开。"""  # 结束标记一旦设上就会保留
     with cursor(commit=True) as cur:  # 把清理和本次轮询更新一起提交
         cur.execute("DELETE FROM desktop_logins WHERE seen_at < NOW() - INTERVAL 1 DAY LIMIT 100")  # 每次最多清掉一百条超过一天没更新的记录
-        # 记录客户端最近一次轮询
-        # 第一次轮询时写入登录标识、时间和结束标记
-        # 重复轮询只刷新时间，已经结束的请求保持结束
         cur.execute("""
             INSERT INTO desktop_logins (attempt, seen_at, finished) VALUES (%s,NOW(3),%s)
             ON DUPLICATE KEY UPDATE seen_at=NOW(3), finished=(finished OR %s)
@@ -144,10 +125,6 @@ def report_login_page(device_id, challenge, page_id, event):  # 接收浏览器�
         if event == "open":  # 只在打开新页面时做清理
             cur.execute("DELETE FROM login_pages WHERE seen_at < NOW() - INTERVAL 1 DAY")  # 删掉超过一天没更新的页面记录
         # 每份文档单独记录。关闭后到达的旧心跳不能重新打开同一份文档。
-        # 保存当前页面的新状态
-        # 用登录标识和页面编号找到对应页面
-        # 用数据库当前时间记下上报时刻
-        # 一旦关闭就不再刷新时间，也不会被迟到的心跳重新打开
         cur.execute("""
             INSERT INTO login_pages (attempt, page_id, closed, seen_at)
             VALUES (%s, %s, %s, NOW(3))
@@ -157,11 +134,6 @@ def report_login_page(device_id, challenge, page_id, event):  # 接收浏览器�
 
 def login_page_state(device_id, challenge):  # 综合同一次登录的所有页面判断当前状态
     with cursor() as cur:  # 从各页面最后一次上报推断状态
-        # 对同一请求的各个页面取最高优先级
-        # 三分钟内还有心跳的打开页面优先级最高
-        # 刚关闭三秒内可能在跳转页面
-        # 长时间没心跳算断开，其余算关闭
-        # 只汇总同一设备的这次登录
         cur.execute("""
             SELECT MAX(CASE WHEN NOT closed AND seen_at >= NOW(3) - INTERVAL 3 MINUTE THEN 3
                             WHEN closed AND seen_at >= NOW(3) - INTERVAL 3 SECOND THEN 2
@@ -671,7 +643,7 @@ def redeem_card(code: str, account_id: int) -> dict:  # 将一张卡兑换到指
 
 def get_license(account_id: int) -> dict | None:  # 获取当前授权，并根据时间和来源卡修正状态
     with cursor(commit=True) as cur:  # 读取时可能需要把到期状态写回数据库
-        cur.execute("SELECT l.*, c.ban_reason, c.id AS source_card FROM licenses l "  # 读取授权本身和来源卡的封禁理由及编号
+        cur.execute("SELECT l.*, c.ban_reason, c.code_tail, c.id AS source_card FROM licenses l "
                     "LEFT JOIN license_cards c ON c.id=l.card_id AND c.used_by=l.account_id "  # 卡号和兑换账号都一致才算找到来源卡
                     "AND c.status='used' WHERE l.account_id=%s", (account_id,))  # 来源卡必须已兑换，只查询指定账号
         lic = cur.fetchone()  # 每个账号最多有一份授权
@@ -691,7 +663,8 @@ def get_license(account_id: int) -> dict | None:  # 获取当前授权，并根�
 def license_payload(account_id: int) -> dict:  # 整理给客户端看的授权状态和提示
     lic = get_license(account_id)  # 先取得按当前时间核对过的授权
     if not lic:  # 处理没有绑定卡密的账号
-        return {"status": "none", "card_providers": [], "plan": None, "expires_at": None, "days_left": None,  # 没有套餐、可用厂商或有效期
+        return {"status": "none", "card_providers": [], "plan": None, "code_tail": None,
+                "expires_at": None, "days_left": None,
                 "expiring_soon": False, "message": "未绑定卡密，当前使用自带 API Key 线路"}  # 提示可使用个人密钥，无需临期提醒
     seconds_left = int((lic["expires_at"] - _now()).total_seconds())  # 把剩余有效期换成整秒
     days_left = max(0, (seconds_left + 86399) // 86400)  # 剩余不足一天也算一天，过期后按零天算
@@ -703,6 +676,7 @@ def license_payload(account_id: int) -> dict:  # 整理给客户端看的授权�
         "card_providers": [p for p in config.PROVIDER_KEYS if config.provider_key(p)]  # 列出服务端已配置密钥的厂商编号
                           if status == "active" else [],  # 只有授权有效时才给出厂商列表
         "plan": lic["plan"],  # 返回当前卡种
+        "code_tail": lic.get("code_tail") if lic.get("source_card") else None,
         "expires_at": lic["expires_at"].strftime("%Y-%m-%d %H:%M:%S"),  # 把到期时间格式化到秒
         "days_left": days_left,  # 提供刚算出的剩余天数
         "expiring_soon": status == "active" and 0 < seconds_left <= 86400,  # 有效期不足或等于一天且尚未过期时提醒
@@ -715,35 +689,113 @@ def license_payload(account_id: int) -> dict:  # 整理给客户端看的授权�
     }  # 授权详情整理完毕
 
 
+def _card_revision(card: dict) -> str:
+    """标记管理员看到的卡密状态，避免在兑换、续卡或加时后沿用旧确认。"""
+    return (f"{card['status']}:{card['duration_days']}:{card['used_by'] or 0}:"
+            f"{card['current_license'] or 0}:{int(bool(card['ban_reason']))}")
+
+
 def list_cards(keyword: str = "", limit: int = 200) -> list[dict]:  # 后台查看卡密，可以按尾号筛选
     with cursor() as cur:  # 只读取卡密和关联资料
-        if keyword:  # 有搜索词时按尾号查找
-            cur.execute(  # 取出命中的卡密以及兑换信息
-                "SELECT c.*, a.email AS used_by_email, l.id AS current_license FROM license_cards c "  # 查询卡密详情、兑换人邮箱和当前授权编号
-                "LEFT JOIN licenses l ON l.card_id=c.id AND l.account_id=c.used_by "  # 同时核对卡号和账号，区分当前授权卡与历史卡
-                "LEFT JOIN accounts a ON a.id=c.used_by WHERE c.code_tail=%s "  # 连上兑换账号，并限定卡密尾号
-                "ORDER BY c.id DESC LIMIT %s",  # 按编号从新到旧取指定条数
-                (keyword.upper()[-4:], limit),  # 把搜索词转大写，只比对最后四位
-            )  # 尾号查询结束
-        else:  # 没有搜索词时列出最近的卡密
-            cur.execute(  # 直接取最新一批记录
-                "SELECT c.*, a.email AS used_by_email, l.id AS current_license FROM license_cards c "  # 除了卡密资料也要显示兑换人和授权编号
-                "LEFT JOIN licenses l ON l.card_id=c.id AND l.account_id=c.used_by "  # 保留没有当前授权的历史卡和未用卡
-                "LEFT JOIN accounts a ON a.id=c.used_by ORDER BY c.id DESC LIMIT %s",  # 附上兑换人邮箱，新卡排在前面
-                (limit,),  # 限制返回条数
-            )  # 完整列表查询结束
-        return cur.fetchall()  # 一次返回这次查询命中的所有卡密
+        sql = ("SELECT c.*, a.email AS used_by_email, l.id AS current_license, "
+               "l.expires_at, l.status AS license_status FROM license_cards c "
+               "LEFT JOIN licenses l ON l.card_id=c.id AND l.account_id=c.used_by "
+               "LEFT JOIN accounts a ON a.id=c.used_by ")
+        params = []
+        if keyword:
+            sql += "WHERE c.code_tail=%s "
+            params.append(keyword.upper()[-4:])
+        cur.execute(sql + "ORDER BY c.id DESC LIMIT %s", (*params, limit))
+        cards = cur.fetchall()
+        for card in cards:
+            card["delete_revision"] = _card_revision(card)
+        return cards
 
 
 def list_licenses(limit: int = 200) -> list[dict]:  # 列出后台授权记录，默认最多两百条
     with cursor() as cur:  # 读取授权和账号信息
         cur.execute(  # 把账号、授权和卡密信息放在一起查询
-            "SELECT l.*, a.email, c.ban_reason FROM licenses l JOIN accounts a ON a.id=l.account_id "  # 用账号编号找到持有授权的邮箱
-            "LEFT JOIN license_cards c ON c.id=l.card_id "  # 从来源卡读取封禁理由
+            "SELECT l.*, a.email, c.ban_reason, c.code_tail FROM licenses l JOIN accounts a ON a.id=l.account_id "
+            "LEFT JOIN license_cards c ON c.id=l.card_id AND c.used_by=l.account_id "
             "ORDER BY l.expires_at DESC LIMIT %s",  # 截止日期越晚越靠前
             (limit,),  # 传入列表的条数上限
         )  # 授权列表查询结束
         return cur.fetchall()  # 返回查到的所有授权
+
+
+CARD_EXTENSIONS = (1, 30, 365)
+
+
+def _lock_card(cur, card_id: int) -> dict | None:
+    """按兑换和注销时的顺序锁账号、卡密，再核对当前授权。"""
+    cur.execute("SELECT used_by FROM license_cards WHERE id=%s", (card_id,))
+    initial = cur.fetchone()
+    if not initial:
+        return None
+    owner = initial["used_by"]
+    if owner is not None:
+        cur.execute("SELECT id FROM accounts WHERE id=%s FOR UPDATE", (owner,))
+        if not cur.fetchone():
+            return None
+    cur.execute("SELECT status, duration_days, used_by, ban_reason, code_tail "
+                "FROM license_cards WHERE id=%s FOR UPDATE", (card_id,))
+    card = cur.fetchone()
+    if not card or card["used_by"] != owner:
+        return None
+    card["current_license"] = None
+    if owner is not None:
+        cur.execute("SELECT id AS current_license, status AS license_status, expires_at "
+                    "FROM licenses WHERE account_id=%s AND card_id=%s FOR UPDATE", (owner, card_id))
+        card.update(cur.fetchone() or {})
+    return card
+
+
+def delete_card(card_id: int, tail: str, revision: str, operator: str, ip: str) -> tuple[bool, str]:
+    """仅清除选中的卡及仍由它提供的授权。审计失败时一起回滚。"""
+    with cursor(commit=True) as cur:
+        card = _lock_card(cur, card_id)
+        if not card or revision != _card_revision(card):
+            return False, "卡密已不存在或状态已变化，本次未删除，请重新核对"
+        if not tail or tail != card["code_tail"]:
+            return False, "卡密尾号不匹配，本次未删除"
+        detail = "删除卡密，未影响其他授权"
+        if card["current_license"]:
+            cur.execute("DELETE FROM licenses WHERE id=%s AND account_id=%s AND card_id=%s",
+                        (card["current_license"], card["used_by"], card_id))
+            detail = "删除卡密并终止当前授权"
+        cur.execute("DELETE FROM license_cards WHERE id=%s", (card_id,))
+        cur.execute("INSERT INTO admin_logs (admin_name, action, target, detail, ip) VALUES (%s,%s,%s,%s,%s)",
+                    (operator, "delete_card", str(card_id), detail, ip))
+        return True, f"卡密 #{card_id}（尾号 {tail}）已删除" + ("，当前授权已终止" if card["current_license"] else "")
+
+
+def extend_card(card_id: int, days: int, revision: str, operator: str, ip: str) -> tuple[bool, str]:
+    """用卡状态和累计天数识别过期表单。加时、授权变更和操作日志一起提交。"""
+    if type(days) is not int or days not in CARD_EXTENSIONS:
+        raise ValueError("加时天数无效")
+    with cursor(commit=True) as cur:
+        card = _lock_card(cur, card_id)
+        if not card or revision != f"{card['status']}:{card['duration_days']}":
+            return False, "卡密状态或时长已变化，本次未加时，请核对后再操作"
+        if card["ban_reason"] or card["status"] == "disabled":
+            return False, "卡密已封禁或停用，无法加时"
+        total = card["duration_days"] + days
+        if card["status"] == "unused" and card["used_by"] is None:
+            result = f"兑换后可用 {total} 天"
+        elif card["status"] == "used" and card["used_by"] is not None:
+            if not card["current_license"] or card["license_status"] not in ("active", "expired"):
+                return False, "该卡不是当前有效或已过期的授权卡，无法加时"
+            now = _now().replace(microsecond=0)
+            expires = max(card["expires_at"], now) + timedelta(days=days)
+            cur.execute("UPDATE licenses SET expires_at=%s, status='active' WHERE id=%s",
+                        (expires, card["current_license"]))
+            result = f"新到期时间 {expires:%Y-%m-%d %H:%M:%S}"
+        else:
+            return False, "该卡没有可加时的授权"
+        cur.execute("UPDATE license_cards SET duration_days=%s WHERE id=%s", (total, card_id))
+        cur.execute("INSERT INTO admin_logs (admin_name, action, target, detail, ip) VALUES (%s,%s,%s,%s,%s)",
+                    (operator, "extend_card", str(card_id), f"增加 {days} 天，{result}", ip))
+        return True, f"卡密 #{card_id}（尾号 {card['code_tail']}）已增加 {days} 天，{result}"
 
 
 def set_card_ban(card_id: int, reason: str | None, operator: str, ip: str) -> bool:  # 有理由就封禁卡密，传入空值则解除封禁
@@ -915,14 +967,6 @@ def clear_login_attempts(ip: str, email: str) -> None:  # 清掉指定地址上�
 def ensure_admin_sessions():  # 准备存放后台登录状态的表
     """新旧数据库共用同一建表入口，不落盘保存原始会话令牌。"""  # 管理员会话只保存摘要
     with cursor(commit=True) as cur:  # 确保这张表可供后续登录使用
-        # 准备管理员会话表
-        # 已经建过表就保留现有记录
-        # 会话摘要用 32 字节保存，作为唯一标识
-        # 记下这个会话属于哪个管理员
-        # 记录何时失效
-        # 方便清理过期会话
-        # 管理员删除后自动清掉其所有会话
-        # 使用支持外键的 InnoDB 引擎
         cur.execute("""
             CREATE TABLE IF NOT EXISTS admin_sessions (
                 sid_hash BINARY(32) PRIMARY KEY,

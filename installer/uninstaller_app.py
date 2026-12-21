@@ -17,10 +17,6 @@ import common  # 复用安装时的路径查找和清理逻辑
 
 INSTALL_DIR = None  # 在 main 中定位实际安装目录  # 还没检查安装记录时先留空
 
-# 卸载窗口顶部用红色渐变和白字，下面用白色卡片列出要清理的内容。
-# Muted 是补充说明，Warn 用浅黄色提醒用户。完成页用绿色对勾和粗体标题。
-# Danger 标出主要操作，鼠标指向时颜色变深，按钮禁用时变浅。
-# 进度条已完成的部分用红色，复选框与旁边的文字隔开 8 像素。
 QSS = """
 * { font-family: "Microsoft YaHei UI", "Segoe UI", sans-serif; font-size: 13px; color: #1f2937; }
 #Root { background: #f7f7fb; }
@@ -266,7 +262,7 @@ class UninstallWindow(QWidget):  # 卸载程序的主窗口
             self.uninstall_btn.setEnabled(True)  # 允许用户再次尝试卸载
             self.cancel_btn.setEnabled(True)  # 也允许用户取消退出
             return  # 保留当前页面，不显示成功
-        common.remove_uninstall_entry()  # 从系统的应用列表移除卸载入口
+        common.remove_uninstall_entry(INSTALL_DIR)
         self.progress.setValue(100)  # 标记窗口内的操作已经结束
         self.stack.setCurrentIndex(1)  # 切到完成页，提示用户关闭窗口
 

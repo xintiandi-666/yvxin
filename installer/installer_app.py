@@ -3,13 +3,11 @@
 # 安装流程分为路径选择、复制和完成三步；完成后只执行用户明确选择的打开操作。
 
 import shutil  # 用来查目标磁盘还剩多少空间
-import os  # 读取 Windows 系统目录
-import subprocess  # 升级后请资源管理器启动客户端
 import sys  # 读取启动参数并返回退出码
 import time  # 给旧版客户端留出退出时间
 from pathlib import Path  # 处理安装位置和资源路径
 
-from PyQt5.QtCore import Qt, QThread, QUrl, pyqtSignal  # 窗口对齐、更新线程、目录地址和进度通知
+from PyQt5.QtCore import QObject, QRunnable, QThreadPool, Qt, QThread, QUrl, pyqtSignal
 from PyQt5.QtGui import QIcon, QPixmap, QDesktopServices  # 读取应用图标，调用系统打开目录
 from PyQt5.QtWidgets import (QApplication, QCheckBox, QFileDialog, QFrame,  # 创建应用、勾选项、选目录对话框和分组框
                              QHBoxLayout, QLabel, QLineEdit, QMessageBox,  # 排列文字、输入框和消息弹窗
@@ -17,16 +15,45 @@ from PyQt5.QtWidgets import (QApplication, QCheckBox, QFileDialog, QFrame,  # �
                              QTextEdit, QVBoxLayout, QWidget, QScrollArea)  # 显示日志、上下排列控件并支持滚动
 
 import common  # 复用安装路径检查、文件替换和快捷方式等操作
+from setup_instance import activate_setup, setup_instance
+
+if not getattr(sys, "frozen", False):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "client"))
+
+from app.version import APP_VERSION
 
 VERSION_FILE = common.resource("payload") / "version.txt"  # 找到随包带来的版本文件
-VERSION = VERSION_FILE.read_text(encoding="utf-8").strip() if VERSION_FILE.exists() else "0.1.0"  # 优先读取包内版本，文件不存在时用默认值
+VERSION = VERSION_FILE.read_text(encoding="utf-8").strip() if VERSION_FILE.exists() else APP_VERSION
 
-# 安装和更新窗口共用下面这套样式。窗口和滚动区用同一底色，顶栏下方用细线隔开。
-# Title 是主标题，Sub、Muted 和 Notice 是小字。VersionTag 显示版本，Card 框住各组选项。
-# StepOn 把当前步骤标绿，StepOff 把其余步骤调灰。完成页单独设置标题、对勾和安装路径。
-# 输入框和按钮获得焦点时加粗描边，同时缩小内边距，这样文字不会跳动。
-# Primary 标出主要操作，鼠标移入、按下和禁用时各用不同的颜色。
-# 进度条用绿色显示已完成的部分，日志用等宽字，复选框获得焦点时显示绿框。
+
+def latest_version(current):
+    # 与客户端使用同一公开地址、手动地址设置及签名校验，无需读取登录令牌。
+    from app import settings
+    from app.api import ServerAPI
+    data = ServerAPI(settings.load()["server_url"]).get_version(current)
+    if not common.version_tuple(data["version"]):
+        raise ValueError("无效的发行版本")
+    return data["version"]
+
+
+class VersionSignals(QObject):
+    result = pyqtSignal(str)
+
+
+class VersionCheck(QRunnable):
+    def __init__(self, current):
+        super().__init__()
+        self.current = current
+        self.signals = VersionSignals()
+
+    def run(self):
+        try:
+            latest = latest_version(self.current)
+        except Exception:
+            # 断网、设置损坏或签名校验失败都不能认定为最新版。
+            latest = ""
+        self.signals.result.emit(latest)
+
 QSS = """
 * { font-family: "Microsoft YaHei UI", "Segoe UI", sans-serif; font-size: 13px; color: #202724; }
 #Root, QScrollArea, QScrollArea > QWidget > QWidget { background: #fafaf8; }
@@ -85,13 +112,13 @@ class InstallerWindow(QWidget):  # 手动安装时看到的主窗口
         root.addWidget(self._header())  # 先放不会随页面滚动的顶栏
 
         self.stack = QStackedWidget()  # 几个页面共用同一个显示位置
-        self.stack.addWidget(self._install_page())  # 第一个页面用来选择路径和安装
-        self.stack.addWidget(self._success_page())  # 第二个页面在成功后显示
-        self.stack.addWidget(self._installed_page())  # 第三个页面提示已装好同版或新版
-        scroll = QScrollArea()  # 小屏幕上允许向下滚动
-        scroll.setWidgetResizable(True)  # 页面尺寸跟着滚动区调整
-        scroll.setWidget(self.stack)  # 把可切换的页面放进滚动区
-        root.addWidget(scroll, 1)  # 把顶栏以下的空间留给内容区
+        # 各页独立滚动，避免路径选项页的最小高度把更新按钮推到屏幕外。
+        for page in (self._install_page(), self._success_page(), self._installed_page()):
+            scroll = QScrollArea()
+            scroll.setWidgetResizable(True)
+            scroll.setWidget(page)
+            self.stack.addWidget(scroll)
+        root.addWidget(self.stack, 1)
         self._check_installed()  # 根据本机版本决定一开始显示哪页
 
     def _header(self):  # 组合顶部图标、标题和版本号
@@ -249,7 +276,7 @@ class InstallerWindow(QWidget):  # 手动安装时看到的主窗口
         eyebrow = QLabel("安装完成 / READY")  # 用中英文标出安装已完成
         eyebrow.setObjectName("Eyeline")  # 这行提示用绿色小字
         layout.addWidget(eyebrow)  # 先放置完成标记
-        title = QLabel("已经准备好了。")  # 显示安装成功的标题
+        title = QLabel(f"Yvxin Agent v{VERSION} 安装成功")
         title.setObjectName("SuccessTitle")  # 使用完成页的大号字
         layout.addWidget(title)  # 把标题放到完成标记下面
         description = QLabel("Yvxin Agent 已安装到你的电脑。选择下一步，然后关闭安装器。")  # 说明接下来可以选择做什么
@@ -297,16 +324,12 @@ class InstallerWindow(QWidget):  # 手动安装时看到的主窗口
         layout.setContentsMargins(60, 30, 60, 30)  # 两边多留些空白
         layout.setSpacing(14)  # 相邻内容间隔 14 像素
         layout.addStretch(1)  # 上方留出可伸缩的空白
-        check = QLabel("✓")  # 用对勾表示程序已经装好
-        check.setObjectName("Check")  # 对勾用绿色大号字
-        check.setFixedSize(68, 68)  # 给对勾留一块正方形区域
-        check.setAlignment(Qt.AlignCenter)  # 把对勾放到方框正中
-        layout.addWidget(check, 0, Qt.AlignHCenter)  # 整块对勾在页面中间显示
-        title = QLabel("已安装最新版")  # 显示已安装提示
-        title.setObjectName("SuccessTitle")  # 套用完成页的标题样式
-        title.setAlignment(Qt.AlignCenter)  # 标题文字居中
-        layout.addWidget(title)  # 标题放在对勾下方
-        self.installed_text = QLabel("")  # 留出显示实际版本和路径的位置
+        self.installed_title = QLabel("已安装 Yvxin Agent")
+        self.installed_title.setObjectName("SuccessTitle")
+        self.installed_title.setAlignment(Qt.AlignCenter)
+        layout.addWidget(self.installed_title)
+        self.installed_text = QLabel("")
+        self.installed_text.setTextFormat(Qt.PlainText)
         self.installed_text.setObjectName("Muted")  # 用灰字说明已安装的信息
         self.installed_text.setAlignment(Qt.AlignCenter)  # 版本和路径居中显示
         self.installed_text.setWordWrap(True)  # 路径过长就换行
@@ -314,44 +337,112 @@ class InstallerWindow(QWidget):  # 手动安装时看到的主窗口
         layout.addStretch(1)  # 把底部按钮和提示隔开
         row = QHBoxLayout()  # 操作按钮并排放
         row.addStretch(1)  # 让按钮组靠右
-        reinstall = QPushButton("仍然重新安装")  # 仍然允许用户选择重装
-        reinstall.clicked.connect(self._force_reinstall)  # 点击后返回安装设置页
+        self.reinstall_btn = QPushButton("重新安装")
+        self.reinstall_btn.clicked.connect(self._force_reinstall)
+        self.retry_btn = QPushButton("重新检查")
+        self.retry_btn.clicked.connect(self._check_installed)
         close = QPushButton("关闭")  # 提供直接退出的按钮
         close.clicked.connect(self.close)  # 关闭安装窗口
-        launch = QPushButton("启动 Yvxin Agent")  # 也可以启动已安装的客户端
-        launch.setObjectName("Primary")  # 将启动应用设为醒目的主按钮
-        launch.setMinimumWidth(160)  # 留出显示应用名称的宽度
-        launch.clicked.connect(self._launch_installed)  # 根据已检测到的路径启动客户端
-        row.addWidget(reinstall)  # 先放重新安装
-        row.addWidget(close)  # 中间放关闭
-        row.addWidget(launch)  # 右边放启动
+        self.installed_action = QPushButton("打开应用")
+        self.installed_action.setObjectName("Primary")
+        self.installed_action.setMinimumWidth(132)
+        self.installed_action.clicked.connect(self._installed_action)
+        row.addWidget(self.retry_btn)
+        row.addWidget(self.reinstall_btn)
+        row.addWidget(close)
+        row.addWidget(self.installed_action)
         layout.addLayout(row)  # 把按钮组加到页面底部
         return page  # 返回已安装提示页
 
     def _check_installed(self):  # 比较本机版本和安装包版本
         info = common.installed_info()  # 查找现有客户端
         if not info:  # 电脑上没有找到客户端时
-            return  # 留在初次安装页
-        current = common.version_tuple(info["version"])  # 把本机版本拆成数字
-        target = common.version_tuple(VERSION)  # 用相同的方式处理安装包版本
-        if current >= target:  # 本机版本相同或更高时
-            self.installed_info = info  # 记住旧程序的位置，方便直接启动
-            self.installed_text.setText(  # 填写已安装页面的说明
-                f"检测到已安装 v{info['version']}（{info['location']}）。\n"  # 列出本机版本和所在目录
-                f"当前已是最新版本，无需重复安装。")  # 提示这次可以跳过安装
-            self.stack.setCurrentIndex(2)  # 切到第三页显示检测结果
-        else:  # 本机版本比安装包旧时
-            self.installed_info = info  # 保留现有的安装信息
-            self.status.setText(  # 在安装页更新提示文字
-                f"检测到已安装 v{info['version']}，将升级到 v{VERSION}")  # 说明准备从哪个版本升到哪个版本
+            self.stack.setCurrentIndex(0)
+            return
+        self.installed_info = info
+        self.path_input.setText(str(info["location"]))
+        self.stack.setCurrentIndex(2)
+        self.retry_btn.hide()
+        self.reinstall_btn.hide()
+        self.installed_action.setEnabled(False)
+        self.installed_title.setText("已安装 Yvxin Agent")
+        self.installed_text.setText(f"{info['location']}\n正在检查最新版本…")
+        self.check = VersionCheck(info["version"] or "0.0.0")
+        self.check.signals.result.connect(self._version_checked)
+        QThreadPool.globalInstance().start(self.check)
+
+    def _version_checked(self, latest):
+        info = self.installed_info
+        current = common.version_tuple(info["version"])
+        bundled = common.version_tuple(VERSION)
+        online = common.version_tuple(latest)
+        version = f"v{info['version']}" if current else "未知版本"
+        self.retry_btn.setVisible(not online)
+        self.reinstall_btn.setVisible(current == bundled and online <= bundled and info["complete"])
+        self.installed_action.setEnabled(True)
+        self.action = "open"
+        if not info["complete"]:
+            title = "安装文件不完整"
+            if current > bundled or online > bundled:
+                message = "请使用官网最新安装包在原目录修复。"
+                self.action = "download"
+            else:
+                message = "可以在原目录修复安装，对话和设置会保留。"
+                self.action = "repair"
+        elif online > max(current, bundled):
+            title = f"发现新版本 v{latest}"
+            message = "此安装包版本较旧，请在客户端点击「立即更新」。"
+            self.action = "client"
+        elif current < bundled:
+            title = f"可更新到 v{VERSION}"
+            message = "将使用此安装包在原目录更新，保留对话和设置，完成后自动打开应用。"
+            self.action = "update"
+        elif not online:
+            title = "已安装 Yvxin Agent"
+            message = "本机版本不低于此安装包，无需重复安装。"
+        elif current > online:
+            title = "已安装更高版本"
+            message = f"当前版本高于官网发布的 v{latest}，无需安装。"
+        else:
+            title = "已安装 Yvxin Agent"
+            message = "当前安装版本为最新版，无需重复安装。"
+        if not online:
+            message = "无法在线确认最新版本，请检查网络和服务地址。\n" + message
+        self.installed_title.setText(title)
+        self.installed_text.setText(f"已安装 {version}  ·  {info['location']}\n\n{message}")
+        self.installed_action.setText({
+            "update": "立即更新", "client": "打开客户端更新", "open": "打开应用",
+            "repair": "修复安装", "download": "前往下载页",
+        }[self.action])
+
+    def _installed_action(self):
+        if self.action == "repair":
+            self._force_reinstall()
+        elif self.action == "download":
+            from app import settings
+            QDesktopServices.openUrl(QUrl(settings.DEFAULTS["server_url"] + "/download"))
+        elif self.action in ("update", "client"):
+            if common.client_running():
+                QMessageBox.information(self, "程序正在运行", "请先保存工作并退出 Yvxin Agent，再点击更新。")
+                return
+            if self.action == "client":
+                self._launch_installed()
+                return
+            self.installed_action.setEnabled(False)
+            self.upgrade = UpgradeWindow(self.installed_info["location"], VERSION)
+            self.upgrade.show()
+            self.close()
+        else:
+            self._launch_installed()
 
     def _force_reinstall(self):  # 从已安装提示页进入重装流程
+        self.path_input.setText(str(self.installed_info["location"]))
         self.stack.setCurrentIndex(0)  # 回到第一张安装设置页
         self.status.setText("将重新安装当前版本（保留对话记录）")  # 告诉用户重装时保留对话
 
     def _launch_installed(self):  # 直接打开先前装好的客户端
         info = getattr(self, "installed_info", None)  # 取出检查版本时记下的安装信息
-        if info and info.get("exe") and Path(info["exe"]).exists():  # 有记录且主程序还在才尝试启动
+        if info:
             try:  # 让启动错误留在当前窗口显示
                 common.launch_client(Path(info["exe"]))  # 使用找到的主程序路径启动
             except OSError as exc:  # 捕获系统报告的启动问题
@@ -380,7 +471,9 @@ class InstallerWindow(QWidget):  # 手动安装时看到的主窗口
         QApplication.processEvents()  # 让界面有机会立即刷新
 
     # 复制期间禁用会改变安装目标的控件；成功只切换完成页，不自动启动应用。
-    def _install(self):  # 处理用户点击开始安装后的流程
+    def _install(self):
+        if self._installing or self.stack.currentIndex() != 0:
+            return
         target = Path(self.path_input.text().strip())  # 读取并整理目标路径
         if not target.is_absolute():  # 相对路径可能因启动位置而改变
             QMessageBox.warning(self, "路径无效", "请选择绝对路径")  # 提示改用完整路径
@@ -396,8 +489,7 @@ class InstallerWindow(QWidget):  # 手动安装时看到的主窗口
         if existing:  # 准备替换现有客户端时
             if QMessageBox.question(  # 先让用户确认覆盖操作
                 self, "已安装",  # 标明已经检测到安装记录
-                "目标目录已有旧版本。\n\n覆盖安装会替换程序文件，"  # 说明将替换原来的程序文件
-                "但会保留 agent-talking 中的对话记录。是否继续？"  # 说明旧对话会保留，再询问是否继续
+                "目标目录已有程序文件。\n\n覆盖安装会保留对话和设置。是否继续？"
             ) != QMessageBox.Yes:  # 没有明确同意覆盖时
                 return  # 停留在原页面
 
@@ -543,9 +635,15 @@ class UpgradeWorker(QThread):  # 让自动升级在后台线程完成
                 raise ValueError("更新路径与已安装应用不一致，请使用官网安装包修复。")  # 找不到匹配的安装记录时提示用安装包修复
             if not all((target / name).is_file() for name in common.PROGRAM_FILES):  # 确认现有安装文件一个都不少
                 raise ValueError("原安装目录不完整，请使用官网安装包修复。")  # 缺文件就先修复原安装
-            old = (target / "version.txt").read_text(encoding="utf-8").strip()  # 从实际安装位置读出旧版本
-            if common.version_tuple(old) > common.version_tuple(VERSION):  # 检查本机是否已经比更新包新
-                raise ValueError("本机已安装更高版本。")  # 不允许自动降级
+            old = common.version_tuple((target / "version.txt").read_text(encoding="utf-8-sig").strip())
+            if not old:
+                raise ValueError("原版本信息损坏，请使用官网安装包修复。")
+            if old > common.version_tuple(VERSION):
+                raise ValueError("本机已安装更高版本。")
+            if old == common.version_tuple(VERSION):
+                self.progress.emit(100, "已安装当前版本，正在打开应用…")
+                common.launch_client(target / common.EXE_NAME)
+                return
             # 只等待原客户端自行退出，不强制结束其他用户的进程。
             self.progress.emit(5, "正在等待旧版退出…")  # 提醒用户正在等待旧版退出
             deadline = time.monotonic() + 90  # 用不受系统时钟调整影响的计时器等 90 秒
@@ -557,15 +655,13 @@ class UpgradeWorker(QThread):  # 让自动升级在后台线程完成
             self.progress.emit(95, "正在更新版本信息…")  # 文件换好后提示正在登记版本
             common.write_uninstall_entry(target, VERSION)  # 更新系统应用列表里的版本信息
             self.progress.emit(100, "安装完成，正在打开应用…")  # 通知窗口更新结束，准备启动客户端
-            # 交给当前桌面外壳启动，避免客户端继承安装器的管理员令牌。
-            explorer = Path(os.environ["SystemRoot"]) / "explorer.exe"  # 找到当前系统的资源管理器
-            subprocess.Popen([str(explorer), str(target / common.EXE_NAME)])  # 让资源管理器打开新版本
+            common.launch_client(target / common.EXE_NAME)
         except Exception as exc:  # 后台升级任何一步出错时
             self.error = str(exc)  # 把错误文字留给窗口
 
 
 class UpgradeWindow(QWidget):  # 自动更新时的简化进度窗口
-    """仅由客户端调用。首次安装仍保留用户选择安装位置和完成动作的流程。"""  # 适用于客户端发起的更新
+    """客户端更新和手动打开新版安装包共用原目录更新流程。"""
 
     def __init__(self, target, version):  # 根据目标路径和版本建立更新窗口
         super().__init__()  # 先初始化基础窗口
@@ -608,6 +704,15 @@ class UpgradeWindow(QWidget):  # 自动更新时的简化进度窗口
 
 
 def main():  # 按启动参数选择安装方式
+    with setup_instance() as primary:
+        if not primary:
+            if "--silent" not in sys.argv:
+                activate_setup()
+            return 1 if "--silent" in sys.argv else 0
+        return run_setup()
+
+
+def run_setup():
     if "--silent" in sys.argv:  # 检查是否要求静默安装
         index = sys.argv.index("--silent")  # 找到静默开关在参数列表里的位置
         if len(sys.argv) <= index + 1:  # 检查开关后面有没有给出目录
@@ -624,7 +729,7 @@ def main():  # 按启动参数选择安装方式
         win = InstallerWindow()  # 创建完整的安装窗口
         win._update_disk()  # 先显示默认磁盘的可用空间
     win.show()  # 显示选定的窗口
-    sys.exit(app.exec_())  # 启动界面事件循环，退出时返回结果
+    return app.exec_()
 
 
 if __name__ == "__main__":  # 从这个脚本直接启动时

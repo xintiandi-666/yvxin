@@ -9,7 +9,7 @@
     <link rel="stylesheet"{# 引入外部样式表 #}
           href="{{ url_for('web_auth.static', filename='auth.css') }}">{# 加载账号页共用样式 #}
     <style>{# 下面的样式只在本页使用 #}
-      {# 安排成功页的整体布局 #}.success-wrap {
+      .success-wrap {
         min-height: 100vh;{# 至少占满一屏 #}
         display: flex;{# 用弹性布局安排内容 #}
         flex-direction: column;{# 把子元素从上往下排 #}
@@ -18,7 +18,7 @@
         padding: 24px;{# 四周留出 24 像素 #}
       }{# 这组样式结束 #}
 
-      {# 设置登录成功卡片的外观 #}.success-card {
+      .success-card {
         width: 100%;{# 随容器宽度伸缩 #}
         max-width: 430px;{# 大屏上也不超过 430 像素 #}
         background: #fff;{# 使用白色底 #}
@@ -29,7 +29,7 @@
         box-shadow: 0 24px 60px rgba(29, 29, 27, .08);{# 用浅阴影把卡片和背景分开 #}
       }{# 这组样式结束 #}
 
-      {# 设置成功对勾的底色和大小 #}.success-check {
+      .success-check {
         width: 68px;{# 对勾底图宽 68 像素 #}
         height: 68px;{# 高度和宽度相同 #}
         margin: 0 auto 20px;{# 水平居中，下方空 20 像素 #}
@@ -43,20 +43,20 @@
         justify-content: center;{# 沿主轴居中 #}
       }{# 这组样式结束 #}
 
-      {# 单独调整成功卡片里的主标题 #}.success-card h1 {
+      .success-card h1 {
         font-size: 24px;{# 标题字号为 24 像素 #}
         margin: 0 0 10px;{# 只在下方留 10 像素空隙 #}
         letter-spacing: -.4px;{# 标题字符略微靠拢 #}
       }{# 这组样式结束 #}
 
-      {# 调整卡片里的说明段落 #}.success-card p {
+      .success-card p {
         color: #8a8a85;{# 用灰色降低说明文字的醒目程度 #}
         font-size: 13.5px;{# 说明字号略小于正文 #}
         line-height: 1.8;{# 行高取字号的 1.8 倍 #}
         margin: 0;{# 去掉默认段落外边距 #}
       }{# 这组样式结束 #}
 
-      {# 突出剩余秒数 #}.countdown {
+      .countdown {
         margin: 22px 0 6px;{# 数字与前文隔开 22 像素，下面留 6 像素 #}
         font-size: 38px;{# 放大倒计时数字 #}
         font-weight: 700;{# 用粗体突出显示 #}
@@ -64,23 +64,24 @@
         letter-spacing: 2px;{# 数字之间留两像素 #}
       }{# 这组样式结束 #}
 
-      {# 单独设置倒计时单位 #}.countdown small {
+      .countdown small {
         font-size: 13px;{# 单位比数字小 #}
         font-weight: 500;{# 单位用中等字重 #}
         color: #8a8a85;{# 用灰色降低说明文字的醒目程度 #}
         letter-spacing: 0;{# 单位恢复正常字距 #}
       }{# 这组样式结束 #}
 
-      {# 调整卡片内按钮的位置 #}.success-card .btn {
+      .success-card .btn {
         margin-top: 18px;{# 按钮上方留 18 像素 #}
       }{# 这组样式结束 #}
 
-      {# 设置底部版权文字 #}.brandline {
+      .brandline {
         margin-top: 22px;{# 和上方正文隔开 22 像素 #}
         color: #a3a39c;{# 用浅灰色弱化版权信息 #}
         font-size: 11.5px;{# 版权文字使用较小字号 #}
       }{# 这组样式结束 #}
     </style>{# 本页样式结束 #}
+    {% include "_preferences_head.html" %}
   </head>{# 页面信息设置完毕 #}
   <body>{# 下面是用户能看到的页面内容 #}
     {% include "_auth_nav.html" %}{# 复用账号页顶部导航 #}
@@ -117,24 +118,24 @@
     <script>{# 下面处理倒计时和关闭页面 #}
       let left = 3;{# 还剩三秒 #}
       const num = document.getElementById('num');{# 找到需要每秒更新的数字 #}
-      {# 启动定时器并记住它的编号 #}const timer = setInterval(function() {
-        left -= 1;{# 每次减少一秒 #}
-        {# 时间到了就停止计时 #}if (left <= 0) {
+      const timer = setInterval(function() {
+        left -= 1;
+        if (left <= 0) {
           clearInterval(timer);{# 清掉定时器，避免反复尝试关闭 #}
           closePage();{# 尝试关闭登录页 #}
-        {# 还有时间就继续显示 #}} else {
+        } else {
           num.textContent = left;{# 更新剩余秒数 #}
         }{# 倒计时判断结束 #}
       }, 1000);{# 每隔一秒执行一次 #}
 
-      {# 按钮和倒计时共用这段关页逻辑 #}function closePage() {
+      function closePage() {
         clearInterval(timer);{# 清掉定时器，避免反复尝试关闭 #}
         document.querySelector('.countdown').hidden = true;{# 先把倒计时藏起来 #}
         // 外部打开的标签页可能不可脚本关闭；保留完成提示，不跳转空白页。
-        {# 浏览器可能拒绝脚本关页 #}try {
+        try {
           window.close();{# 请求浏览器关闭当前标签页 #}
         } catch (e) {}{# 关页报错也继续执行后面的提示 #}
-        {# 稍等片刻，给浏览器留出关页时间 #}setTimeout(function() {
+        setTimeout(function() {
           document.getElementById('close-help').hidden = false;{# 页面还在就显示手动关闭的方法 #}
         }, 300);{# 延迟 300 毫秒再提示 #}
       }{# 关闭页面的处理结束 #}

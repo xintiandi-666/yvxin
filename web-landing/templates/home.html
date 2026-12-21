@@ -31,23 +31,28 @@
         <a href="{{ url_for('landing.screenshots') }}">查看全部界面 ↗</a>
       </div>
       <a href="{{ url_for('landing.screenshots') }}">
-        <img src="{{ url_for('landing.static', filename='workspace-028.png') }}"
+        <img src="{{ url_for('landing.static', filename='workspace-045.png') }}"
              width="2304"
              height="1440"
-             alt="Yvxin Agent 工作台，包含项目会话、工具调用与代码修改结果"
+             alt="深色工作台，左侧按项目列出会话，输入框上方可以切换对话和工作模式"
              fetchpriority="high">
       </a>
       <figcaption>示例对话 · 排查订单金额的精度问题</figcaption>
     </figure>
     <div class="model-strip">
-      <span>连接你常用的模型</span>
-      {% for name, icon in [('DeepSeek', 'deepseek-color'), ('OpenAI', 'openai'), ('Gemini', 'gemini-color'), ('GLM', 'zhipu-color')] %}
-        <strong>
-          <img src="{{ url_for('landing.static', filename='models/' ~ icon ~ '.svg') }}"
-               width="28" height="28" alt="">
-          {{ name }}
-        </strong>
-      {% endfor %}
+      <div class="model-track">
+        {% for copy in range(2) %}
+          <div class="model-group"{% if copy %} aria-hidden="true"{% endif %}>
+            {% for name, icon in [('DeepSeek', 'deepseek-color'), ('OpenAI', 'openai'), ('Gemini', 'gemini-color'), ('GLM', 'zhipu-color')] %}
+              <strong>
+                <img src="{{ url_for('landing.static', filename='models/' ~ icon ~ '.svg') }}"
+                     width="46" height="46" alt="">
+                {{ name }}
+              </strong>
+            {% endfor %}
+          </div>
+        {% endfor %}
+      </div>
     </div>
     <section class="editorial-section">
       <div class="section-label">

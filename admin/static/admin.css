@@ -599,6 +599,68 @@ tbody tr:hover {  /* 鼠标所在的表格行 */
   background: #a9241f  /* 背景用暗红色 */
 }  /* 鼠标指向的危险操作按钮样式结束 */
 
+.card-delete {
+  margin-top: 8px;
+}
+
+.card-delete summary {
+  cursor: pointer;
+  white-space: nowrap;
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.card-delete form {
+  width: 232px;
+  margin: 8px 0;
+  padding: 12px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.card-delete p {
+  color: var(--danger);
+  margin: 6px 0 12px;
+}
+
+.card-delete input[type=text] {
+  width: 100%;
+  margin: 6px 0 10px;
+}
+
+.card-extension {
+  margin-bottom: 8px;
+}
+
+.card-extension summary {
+  color: var(--primary);
+  cursor: pointer;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.card-extension form {
+  padding: 10px 0 2px;
+  white-space: normal;
+}
+
+.card-extension p {
+  margin: 0 0 8px;
+}
+
+.extension-options {
+  display: flex;
+  gap: 6px;
+}
+
+.extension-options .btn {
+  white-space: nowrap;
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+
 .btn.ok:hover {  /* 鼠标指向的确认按钮 */
   background: #226244  /* 背景用深绿色 */
 }  /* 鼠标指向的确认按钮样式结束 */

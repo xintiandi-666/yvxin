@@ -8,6 +8,7 @@
     <link rel="icon" href="/favicon.ico">
     <link rel="stylesheet"
           href="{{ url_for('web_auth.static', filename='auth.css') }}">
+    {% include "_preferences_head.html" %}
   </head>
   <body>
     {% include "_auth_nav.html" %}
@@ -32,7 +33,7 @@
       </div>
       <div class="kv">
         <span>昵称</span>
-        <span>{{ account.username or '—' }}</span>
+        <span translate="no">{{ account.username or '—' }}</span>
       </div>
       <div class="kv">
         <span>账号状态</span>
@@ -52,12 +53,18 @@
     {% if license.status == "active" %}<span class="badge ok">{{ license.plan }} · 剩余 {{ license.days_left }} 天</span>
   {% elif license.status == "banned" %}
     <span class="badge bad">卡密已被封禁</span>
-    <p style="overflow-wrap:anywhere">封禁原因：{{ license.ban_reason }}</p>
+    <p style="overflow-wrap:anywhere">封禁原因：<span translate="no">{{ license.ban_reason }}</span></p>
   {% elif license.status == "expired" %}<span class="badge bad">已过期</span>
   {% elif license.status == "revoked" %}<span class="badge warn">已停用</span>
   {% else %}<span class="badge warn">未绑定（API Key 线路）</span>{% endif %}
 </span>
 </div>
+{% if license.code_tail %}
+  <div class="kv">
+    <span>卡密尾号</span>
+    <span>••••-{{ license.code_tail }}</span>
+  </div>
+{% endif %}
 {% if license.expires_at %}
   <div class="kv">
     <span>到期时间</span>
@@ -67,7 +74,7 @@
 
 <div class="divider"></div>
 <h2>兑换卡密</h2>
-<p class="sub" style="margin-bottom:0;">输入卡密，兑换后将绑定到当前账号。还没有卡密？<a href="/pricing">查看价格和购买方式</a></p>
+<p class="sub" style="margin-bottom:0;">输入卡密，兑换后将绑定到当前账号。还没有卡密？ <a href="/pricing">查看价格和购买方式</a></p>
 {# 表单字段由服务端读取；隐藏的 CSRF 与授权参数需随请求保留。 #}
 <form method="post" action="{{ url_for('web_auth.account_redeem') }}">
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
@@ -89,12 +96,10 @@
             margin-top:0;
             padding:0 18px"
      href="{{ url_for('web_auth.account_password') }}">修改密码</a>
-  <a class="btn ghost"
+  <a class="btn ghost delete-link"
      style="width:auto;
             margin-top:0;
-            padding:0 18px;
-            color:#d92d20;
-            border-color:#fecaca"
+            padding:0 18px"
      href="{{ url_for('web_auth.account_delete_page') }}">注销账号</a>
 </div>
 
@@ -113,7 +118,7 @@
       {% for d in devices %}
         <tr>
           <td>
-            {{ d.device_name or '未命名设备' }}
+            {% if d.device_name %}<bdi translate="no">{{ d.device_name }}</bdi>{% else %}未命名设备{% endif %}
             <br>
             <span style="color:var(--muted);font-size:11px;">{{ d.device_id[:12] }}…</span>
           </td>

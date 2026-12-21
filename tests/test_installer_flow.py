@@ -1,15 +1,87 @@
 """安装器行为回归：替换外部启动和系统修改操作，验证成功页按钮、失败重试及安装中关闭限制。"""  # 模拟安装和升级过程中用户能做的操作
 
 import os,sys,tempfile,unittest  # 准备环境、临时目录和单元测试
+import subprocess
+import uuid
 from pathlib import Path  # 用路径对象定位文件
 from unittest.mock import patch  # 临时替换被测代码的依赖
-from contextlib import ExitStack  # 退出时统一撤销所有临时替换
+from contextlib import ExitStack, nullcontext
 os.environ['QT_QPA_PLATFORM']='offscreen'  # 测试期间不在桌面显示安装器
 ROOT=Path(__file__).resolve().parents[1]  # 定位项目根目录
 sys.path.insert(0,str(ROOT/'installer'))  # 优先加载当前项目的安装器
 from PyQt5.QtWidgets import QApplication,QMessageBox  # 创建界面并接管消息框
 import installer_app as ui  # 加载安装器界面
 import common  # 使用安装和卸载共用的操作
+from setup_instance import setup_instance
+
+
+class InstanceTests(unittest.TestCase):
+    def test_distinct_processes_share_one_lock_and_release_on_exit(self):
+        name = "Local\\YvxinAgent-test-" + uuid.uuid4().hex
+        code = ("from setup_instance import setup_instance\n"
+                f"with setup_instance({name!r}) as primary: print(int(primary))")
+        def another_process():
+            return subprocess.check_output([sys.executable, "-B", "-c", code],
+                                           cwd=ROOT/"installer", text=True, timeout=15).strip()
+        with setup_instance(name) as first:
+            self.assertTrue(first)
+            self.assertEqual(another_process(), "0")
+        self.assertEqual(another_process(), "1")
+
+    def test_second_setup_activates_first_without_opening_ui(self):
+        for args in ([], ["--update", "D:/custom", "0.3.29"], ["--silent", "D:/custom"]):
+            with self.subTest(args=args), patch.object(sys, "argv", ["setup"]+args), \
+                    patch.object(ui, "setup_instance", return_value=nullcontext(False)), \
+                    patch.object(ui, "run_setup") as run, patch.object(ui, "activate_setup") as activate:
+                result = ui.main()
+                run.assert_not_called()
+                if "--silent" in args:
+                    activate.assert_not_called()
+                    self.assertNotEqual(result, 0)
+                else:
+                    activate.assert_called_once()
+                    self.assertEqual(result, 0)
+
+
+class InstallationLookupTests(unittest.TestCase):
+    def test_registry_custom_location_and_stale_records(self):
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory())) / "我的应用 1"
+        folder.mkdir()
+        for item in common.PROGRAM_FILES:
+            (folder/item).write_text("0.3.28")
+        reg = common.winreg
+        values = {}
+        def open_key(hive, key, *args):
+            return nullcontext((hive,key))
+        def query(key, name):
+            if name not in values.get(key, {}):
+                raise FileNotFoundError
+            return values[key][name], reg.REG_SZ
+        with patch.object(reg,"OpenKey",side_effect=open_key), \
+                patch.object(reg,"QueryValueEx",side_effect=query), \
+                patch.object(reg,"CreateKeyEx",side_effect=open_key), \
+                patch.object(reg,"SetValueEx",side_effect=lambda k,n,_,t,v: values.setdefault(k,{}).update({n:v})), \
+                patch.object(common,"default_install_dir",return_value=folder/"empty"), \
+                patch.dict(os.environ,{"ProgramFiles":str(folder/"empty")}):
+            common.write_uninstall_entry(folder,"0.3.27")
+            self.assertEqual(common.installed_info()["version"],"0.3.28")
+            values[(reg.HKEY_CURRENT_USER,common.UNINSTALL_KEY)]["InstallLocation"]=str(folder/"gone")
+            self.assertEqual(common.installed_info()["location"],folder)
+            (folder/"Uninstall.exe").unlink()
+            self.assertFalse(common.installed_info()["complete"])
+            (folder/common.EXE_NAME).unlink()
+            self.assertIsNone(common.installed_info())
+
+    def test_install_payload_cannot_downgrade_existing_directory(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            for folder, version in [(root/"old","0.3.9"),(root/"new","0.3.29")]:
+                folder.mkdir()
+                for name in common.PROGRAM_FILES:
+                    (folder/name).write_text(version)
+            with self.assertRaisesRegex(ValueError,"更高版本"):
+                common.install_payload(root/"old",root/"new")
+            self.assertEqual((root/"new"/"version.txt").read_text(),"0.3.29")
 
 class InstallerFlowTests(unittest.TestCase):  # 检查安装器在成功、失败和升级时的表现
     @classmethod  # 让测试类统一管理共用资源
@@ -33,6 +105,85 @@ class InstallerFlowTests(unittest.TestCase):  # 检查安装器在成功、失�
         self.win._installing=False  # 清除安装中的标志，允许关闭
         self.win.close()  # 关掉测试窗口
         self.temp.cleanup()  # 清理本轮产生的临时文件
+
+    def check_installed(self, current, latest, complete=True):
+        info = dict(location=self.folder, exe=self.folder/common.EXE_NAME,
+                    version=current, complete=complete)
+        with patch.object(common,"installed_info",return_value=info), \
+                patch.object(ui,"VERSION","0.3.29"), \
+                patch.object(ui,"latest_version",return_value=latest) as fetch, \
+                patch.object(ui.QThreadPool,"globalInstance") as pool:
+            pool.return_value.start.side_effect=lambda task: task.run()
+            self.win._check_installed()
+            fetch.assert_called_once_with(current)
+        self.assertEqual(self.win.stack.currentIndex(),2)
+        self.assertEqual(Path(self.win.path_input.text()),self.folder)
+
+    def test_current_shows_latest_and_uses_original_path_for_repair(self):
+        self.check_installed("0.3.29.0","0.3.29")
+        self.assertIn("当前安装版本为最新版",self.win.installed_text.text())
+        self.assertEqual(self.win.action,"open")
+        self.win.reinstall_btn.click()
+        self.assertEqual(self.win.stack.currentIndex(),0)
+        self.assertEqual(Path(self.win.path_input.text()),self.folder)
+
+    def test_bundled_update_uses_original_path(self):
+        self.check_installed("0.3.28","0.3.29")
+        with patch.object(ui,"VERSION","0.3.29"), patch.object(common,"client_running",return_value=False), \
+                patch.object(ui,"UpgradeWindow") as update:
+            self.win.installed_action.click()
+            update.assert_called_once_with(self.folder,"0.3.29")
+            update.return_value.show.assert_called_once()
+
+    def test_remote_newer_than_setup_delegates_to_existing_client(self):
+        self.check_installed("0.3.29","0.3.30")
+        with patch.object(common,"client_running",return_value=False), patch.object(common,"launch_client") as launch:
+            self.win.installed_action.click()
+            launch.assert_called_once_with(self.folder/common.EXE_NAME)
+
+    def test_running_application_is_not_forcibly_closed(self):
+        self.check_installed("0.3.28","0.3.29")
+        with patch.object(common,"client_running",return_value=True), patch.object(common,"stop_client") as stop, \
+                patch.object(QMessageBox,"information") as info, patch.object(ui,"UpgradeWindow") as update:
+            self.win.installed_action.click()
+            stop.assert_not_called()
+            info.assert_called_once()
+            update.assert_not_called()
+
+    def test_unverified_version_does_not_claim_latest(self):
+        self.check_installed("0.3.29","")
+        self.assertIn("无法在线确认",self.win.installed_text.text())
+        self.assertNotIn("为最新版",self.win.installed_text.text())
+        self.assertFalse(self.win.retry_btn.isHidden())
+        self.check_installed("0.3.28","")
+        self.assertEqual(self.win.action,"update")
+
+    def test_version_failure_and_retry_on_compact_screen(self):
+        info = dict(location=self.folder, exe=self.folder/common.EXE_NAME,
+                    version="0.3.29", complete=True)
+        self.win.resize(600,440)
+        with patch.object(ui,"VERSION","0.3.29"), patch.object(common,"installed_info",return_value=info), \
+                patch.object(ui,"latest_version",side_effect=[OSError("offline"),"0.3.29"]):
+            for attempt in range(2):
+                if attempt:
+                    self.win.retry_btn.click()
+                else:
+                    self.win._check_installed()
+                self.assertFalse(self.win.installed_action.isEnabled())
+                self.assertTrue(ui.QThreadPool.globalInstance().waitForDone(5000))
+                self.app.processEvents()
+                self.app.processEvents()
+                self.assertTrue(self.win.installed_action.isEnabled())
+                self.assertEqual(self.win.stack.currentWidget().verticalScrollBar().maximum(),0)
+                self.assertIn("为最新版" if attempt else "无法在线确认",self.win.installed_text.text())
+
+    def test_newer_install_and_incomplete_install(self):
+        self.check_installed("0.4.0","0.3.29")
+        self.assertTrue(self.win.reinstall_btn.isHidden())
+        self.assertEqual(self.win.action,"open")
+        self.check_installed("0.3.29","0.3.29",complete=False)
+        self.assertEqual(self.win.action,"repair")
+        self.assertNotIn("为最新版",self.win.installed_text.text())
 
     def test_done_closes_without_launching(self):  # 检查点完成是否只关闭安装器
         with patch.object(common,'launch_client') as launch:  # 拦截启动客户端的操作
@@ -99,8 +250,8 @@ class InstallerFlowTests(unittest.TestCase):  # 检查安装器在成功、失�
             stack.enter_context(patch.object(common, 'client_running', return_value=False))  # 模拟客户端已经退出
             stack.enter_context(patch.object(common, 'resource', return_value=payload))  # 将安装资源切换到新版目录
             stack.enter_context(patch.object(common, 'write_uninstall_entry'))  # 跳过真实的系统卸载信息写入
-            launch = stack.enter_context(patch.object(ui.subprocess, 'Popen'))  # 只记录重启命令，不启动新进程
-            reset = stack.enter_context(patch.object(ui.subprocess, 'run', side_effect=PermissionError('locked')))  # 模拟系统命令因权限不足失败
+            launch = stack.enter_context(patch.object(common.subprocess, 'Popen'))
+            reset = stack.enter_context(patch.object(common.subprocess, 'run', side_effect=PermissionError('locked')))
             worker = ui.UpgradeWorker(self.folder, ui.VERSION)  # 针对旧目录创建升级任务
             worker.run()  # 执行第一次升级
             self.assertTrue(worker.error)  # 任务应记录失败原因

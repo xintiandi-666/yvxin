@@ -8,7 +8,7 @@ from unittest.mock import Mock, patch  # 模拟外部依赖并记录调用
 os.environ['QT_QPA_PLATFORM'] = 'offscreen'  # 无需在桌面上弹出测试窗口
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'client'))  # 从仓库加载客户端代码
 from PyQt5.QtTest import QTest  # 模拟用户操作并等待界面响应
-from PyQt5.QtWidgets import QApplication, QScrollArea  # 创建界面并检查滚动区域
+from PyQt5.QtWidgets import QApplication, QComboBox
 with tempfile.TemporaryDirectory() as folder, patch('app.paths.data_dir', return_value=Path(folder)):  # 加载窗口模块时把数据目录指向临时位置
     from app import settings  # 使用客户端的设置读写逻辑
     from app.ui.settings_dialog import SettingsPanel  # 使用实际的设置面板
@@ -83,7 +83,7 @@ class AppearanceTests(unittest.TestCase):  # 集中检查桌面端的外观表�
             panel.deleteLater()  # 让 Qt 在事件循环中释放面板
 
     def test_same_theme_applies_font_immediately_and_settings_scrolls(self):  # 检查主题不变时字体是否立即更新，设置页能否放下
-        data = dict(settings.DEFAULTS)  # 复制默认值，避免污染其他测试
+        data = dict(settings.DEFAULTS, theme='light')
         with patch('app.settings.load', side_effect=lambda: dict(data)), patch('app.settings.save'), patch('app.keystore.load_keys', return_value={}), patch('app.keystore.get_key', return_value=''), patch('app.sessions.list_sessions', return_value=[]):  # 隔离本地设置、密钥和历史会话
             win = MainWindow(Mock(), {}, dict(data))  # 用模拟接口打开真实主窗口
             win.resize(1000, 700)  # 固定测试窗口的初始大小
@@ -96,7 +96,7 @@ class AppearanceTests(unittest.TestCase):  # 集中检查桌面端的外观表�
             self.assertGreater(win.top_title.font().pixelSize(), before)  # 标题字体应该立刻变大
             self.assertEqual(win.chat.scale, 1.6)  # 聊天区独立使用 1.6 倍
             self.assertEqual(win.input.height(), 132)  # 输入框也应随界面缩放
-            for button in (win.workdir_btn, win.send_btn, win.stop_btn):  # 逐个检查输入区的三个操作按钮
+            for button in (win.attach_btn, win.send_btn, win.stop_btn):
                 self.assertEqual(button.width(), button.height())  # 按钮应当保持正方形
                 self.assertTrue(button.accessibleName())  # 每个按钮都要有可供读屏的名称
             # 等缩放引起的嵌套布局调整完成，再比较两个操作的位置。
@@ -111,9 +111,15 @@ class AppearanceTests(unittest.TestCase):  # 集中检查桌面端的外观表�
             self.assertTrue(win.send_btn.isVisible())  # 发送按钮应重新出现
             win._open_settings()  # 打开主窗口里的设置面板
             self.app.processEvents()  # 处理排队的界面事件
-            for scroll in win.overlay.findChildren(QScrollArea):  # 逐个检查设置面板中的滚动区
-                self.assertEqual(scroll.horizontalScrollBar().maximum(), 0)  # 面板内容不能横向溢出
-            self.assertLessEqual(win.overlay.card.height(), win.centralWidget().height() - 48)  # 面板上下至少要合计留出 48 像素
+            panel = win.settings_panel
+            self.assertFalse(win.overlay.isVisible())
+            self.assertFalse(panel.findChildren(QComboBox))
+            for section, scroll in panel.pages.items():
+                panel.select(section)
+                QTest.qWait(25)
+                self.assertEqual(scroll.horizontalScrollBar().maximum(), 0, section)
+            panel.back.click()
+            self.assertTrue(win.splitter.isVisible())
             win.close()  # 关闭测试窗口
 
 

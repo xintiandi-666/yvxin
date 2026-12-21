@@ -1,9 +1,10 @@
-{% extends "admin_base.html" %}{# 沿用后台的侧栏和顶部布局 #}
+{% extends "admin_base.html" %}
 {# 卡密管理：创建、查询和切换卡密状态。 #}
 {% block title %}卡密管理{% endblock %}{# 在标签页标明卡密管理 #}
 {% block heading %}卡密管理{% endblock %}{# 页内标题标明卡密管理 #}
-{% block sub %}卡密只保存哈希，明文仅在生成时显示一次{% endblock %}{# 提醒管理员只能在生成时看到完整卡密 #}
-{% block content %}{# 把下面的内容放进公共布局的主体 #}
+{% block sub %}卡密明文仅在生成时显示一次，之后可按尾号查找{% endblock %}
+{% block content %}
+  {% if card_error %}<div class="notice err" role="alert">{{ card_error }}</div>{% endif %}
 
   {% if generated %}{# 刚生成卡密时才显示复制区域 #}
     <div class="codes">{# 把本次生成的卡密放在一起 #}
@@ -38,7 +39,7 @@
         <tr>{# 把列名排在同一行 #}
           <th>ID</th>{# 记录编号 #}
           <th>卡号尾号</th>{# 用尾号区分卡密 #}
-          <th>类型</th>{# 记录所属类别 #}
+          <th>类型 / 累计时长</th>
           <th>状态</th>{# 当前状态 #}
           <th>使用账号</th>{# 兑换卡密的账号 #}
           <th>使用时间</th>{# 卡密兑换时间 #}
@@ -51,7 +52,10 @@
           <tr>{# 下面是这条记录的各项数据 #}
             <td class="muted">{{ c.id }}</td>{# 显示卡密记录编号 #}
             <td class="mono">••••-{{ c.code_tail }}</td>{# 只展示尾号，遮住前面的字符 #}
-            <td>{{ {'day':'日卡','month':'月卡','year':'年卡'}[c.plan] }}</td>{# 把卡的期限换成日卡、月卡或年卡 #}
+            <td>
+              {{ {'day':'日卡','month':'月卡','year':'年卡'}[c.plan] }}
+              <div class="muted">{{ c.duration_days }} 天</div>
+            </td>
             <td>{# 这一格展示卡密状态 #}
               {% if c.ban_reason %}{# 有封禁理由时优先显示封禁信息 #}
                 <span class="badge bad">已封禁</span>{# 醒目标明该卡已被封禁 #}
@@ -66,10 +70,38 @@
               {% if c.current_license %}<div class="muted">当前授权卡</div>{# 标出当前授权使用的卡密 #}
               {% elif c.status == "used" %}<div class="muted">历史卡</div>{% endif %}{# 已兑换但不再对应当前授权的标为历史卡 #}
             </td>{# 本格结束 #}
-            <td>{{ c.used_by_email or '—' }}</td>{# 显示兑换人邮箱，没人用过就留横线 #}
+            <td>
+              {{ c.used_by_email or '—' }}
+              {% if c.expires_at %}
+                <div class="muted">{{ '已过期' if c.expires_at <= now else '到期' }} · {{ c.expires_at.strftime('%Y-%m-%d %H:%M') }}</div>
+              {% endif %}
+            </td>
             <td class="muted">{{ c.used_at.strftime('%Y-%m-%d %H:%M') if c.used_at else '—' }}</td>{# 显示兑换时间，未兑换则用横线占位 #}
             <td class="muted">{{ c.created_at.strftime('%Y-%m-%d %H:%M') }}</td>{# 生成时间精确到分钟 #}
             <td>{# 这里放卡密管理操作 #}
+              {% if not c.ban_reason and (c.status == 'unused' or
+                    (c.status == 'used' and c.current_license and c.license_status in ('active', 'expired'))) %}
+                <details class="card-extension">
+                  <summary>增加时长</summary>
+                  <form method="post" action="{{ url_for('admin.extend_card', card_id=c.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="revision" value="{{ c.status }}:{{ c.duration_days }}">
+                    <input type="hidden" name="q" value="{{ keyword }}">
+                    <p class="muted">
+                      {% if c.status == 'unused' %}增加兑换后可用的天数。
+                      {% elif c.expires_at <= now %}已过期，从现在起计算。
+                      {% else %}从当前到期时间顺延。{% endif %}
+                    </p>
+                    <div class="extension-options">
+                      {% for days in extensions %}
+                        <button class="btn sm ghost" type="submit" name="days" value="{{ days }}"
+                                data-confirm="确认给卡密 #{{ c.id }}（尾号 {{ c.code_tail }}）增加 {{ days }} 天？{% if c.current_license %}&#10;绑定账户：{email}{% endif %}"
+                                data-email="{{ c.used_by_email or '' }}">+{{ days }} 天</button>
+                      {% endfor %}
+                    </div>
+                  </form>
+                </details>
+              {% endif %}
               {% if not c.ban_reason and c.status != "used" %}{# 只有未封禁且未兑换的卡才允许切换状态 #}
                 <form class="inline" method="post" action="{{ url_for('admin.toggle_card', card_id=c.id) }}">{# 按卡密编号提交启用或停用请求 #}
                   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">{# 带上防伪令牌，供服务端核对请求 #}
@@ -97,6 +129,28 @@
                   {% endif %}{# 卡密封禁判断结束 #}
                 </form>{# 卡密封禁表单结束 #}
               </details>{# 折叠区结束 #}
+              <details class="card-delete">
+                <summary>删除卡密</summary>
+                <form method="post" action="{{ url_for('admin.delete_card', card_id=c.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <input type="hidden" name="revision" value="{{ c.delete_revision }}">
+                  <input type="hidden" name="q" value="{{ keyword }}">
+                  <strong>卡密 #{{ c.id }} · ••••-{{ c.code_tail }}</strong>
+                  {% if c.current_license %}
+                    <p>删除将立即终止 {{ c.used_by_email }} 的当前卡密授权，剩余天数全部作废。账户和个人密钥不受影响。</p>
+                  {% elif c.status == 'used' %}
+                    <p>删除这张历史卡不会影响当前授权。</p>
+                  {% else %}
+                    <p>删除后这张卡将无法再兑换。</p>
+                  {% endif %}
+                  <label for="delete-tail-{{ c.id }}">操作不可撤销，请输入卡密后四位</label>
+                  <input id="delete-tail-{{ c.id }}" type="text" name="confirm_tail" required
+                         minlength="4" maxlength="4" pattern="[A-Za-z0-9]{4}" autocomplete="off"
+                         placeholder="卡密后四位">
+                  <button class="btn sm danger" type="submit" data-email="{{ c.used_by_email or '' }}"
+                          data-confirm="确认永久删除卡密 #{{ c.id }}（尾号 {{ c.code_tail }}）？{% if c.current_license %}&#10;{email} 的卡密授权将立即终止，剩余天数全部作废。{% endif %}">确认永久删除</button>
+                </form>
+              </details>
             </td>{# 本格结束 #}
           </tr>{# 本行结束 #}
         {% else %}{# 没有卡密记录时走这里 #}

@@ -40,6 +40,28 @@ class EmailLoginTests(unittest.TestCase):  # 模拟网页登录时的邮箱验�
         self.send = self.enterContext(patch.object(mailer, "send_code", return_value=(True, "ok")))  # 只记录发送请求，不发真实邮件
         self.finish = self.enterContext(patch.object(web_auth, "_finish_login", return_value="ok"))  # 监视验证通过后是否完成登录
 
+    def test_delete_confirmation_in_both_languages_still_requires_email_code(self):
+        self.db.get_account.return_value = dict(id=1, email=self.form["email"], status="active")
+        self.db.session_valid.return_value = True
+        for phrase in ("注销", "DELETE"):
+            with self.subTest(phrase=phrase):
+                with self.client.session_transaction() as session:
+                    session["account_id"] = 1
+                    session["web_session_id"] = "test-session"
+                self.db.reset_mock()
+                form = dict(confirm_text=phrase, csrf_token="test", code="012345")
+                for change, status in [({"csrf_token": ""}, 403), ({"confirm_text": "delete"}, 400),
+                                       ({"code": "999999"}, 401)]:
+                    response = self.client.post("/account/delete", data={**form, **change})
+                    self.assertEqual(response.status_code, status)
+                    self.db.delete_account.assert_not_called()
+                self.db.consume_email_code.assert_not_called()
+                response = self.client.post("/account/delete", data=form)
+                self.assertEqual(response.status_code, 302)
+                self.db.get_email_code.assert_called_with(self.form["email"], "delete")
+                self.db.consume_email_code.assert_called_once_with(7)
+                self.db.delete_account.assert_called_once_with(1)
+
     def test_password_needs_code_before_authorization(self):  # 确认只输入正确密码还不够
         with patch.object(web_auth.security, "verify_password", return_value=True):  # 模拟密码已通过校验
             response = self.client.post("/login", data=dict(self.form, password="password"))  # 从网页登录页提交账号密码

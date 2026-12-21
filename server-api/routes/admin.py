@@ -78,7 +78,7 @@ def _end_admin(state):  # 清理当前管理员身份和登录状态
     sid = state.pop("admin_sid", None)  # 取出会话编号，同时从浏览器会话里移除
     if sid:  # 有编号时同步清理服务端记录
         db.revoke_admin_session(_sid_hash(sid))  # 按摘要撤销对应的后台会话
-    for key in ("is_admin", "admin_id", "admin_name", "key_notice", "card_notice"):  # 逐项清理身份信息和仅供后台使用的提示
+    for key in ("is_admin", "admin_id", "admin_name", "key_notice", "card_notice", "card_error"):
         state.pop(key, None)  # 没有这个字段时也能正常退出
 
 
@@ -305,7 +305,36 @@ def cards():  # 管理卡密的生成与查询
     keyword = request.args.get("q", "").strip()  # 读取卡密尾号搜索词
     return render_template("cards.html",  # 使用卡密管理模板
                            **_ctx(active="cards", cards=db.list_cards(keyword), notice=session.pop("card_notice", None),  # 查询匹配卡密，取出上次操作提示后立即清除
-                                  keyword=keyword, generated=generated))  # 保留搜索词，只有刚生成时才能看到完整卡密
+                                  card_error=session.pop("card_error", None), extensions=db.CARD_EXTENSIONS,
+                                  keyword=keyword, generated=generated))
+
+
+@bp.post("/cards/<int:card_id>/extend")
+@admin_required
+def extend_card(card_id: int):
+    if not _csrf_ok():
+        abort(403)
+    days = request.form.get("days", "")
+    revision = request.form.get("revision", "")
+    if days not in {str(n) for n in db.CARD_EXTENSIONS} or not re.fullmatch(r"(unused|used):[0-9]{1,10}", revision):
+        abort(400)
+    ok, message = db.extend_card(card_id, int(days), revision, session["admin_name"], _client_ip())
+    session["card_notice" if ok else "card_error"] = message
+    return redirect(url_for("admin.cards", q=request.form.get("q", "")[-4:]))
+
+
+@bp.post("/cards/<int:card_id>/delete")
+@admin_required
+def delete_card(card_id: int):
+    if not _csrf_ok():
+        abort(403)
+    tail = request.form.get("confirm_tail", "").strip()
+    revision = request.form.get("revision", "")
+    if not re.fullmatch(r"[A-Za-z0-9]{4}", tail) or not revision:
+        abort(400)
+    ok, message = db.delete_card(card_id, tail.upper(), revision, session["admin_name"], _client_ip())
+    session["card_notice" if ok else "card_error"] = message
+    return redirect(url_for("admin.cards", q=request.form.get("q", "")[-4:]))
 
 
 @bp.post("/cards/<int:card_id>/ban")  # 按卡密编号接收封禁或解封请求
