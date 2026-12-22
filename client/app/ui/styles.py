@@ -15,31 +15,31 @@ LIGHT = {  # 浅色模式用这组配色
     "accent_soft": "#e8eee8",  # 用淡绿标出悬停和选中区域
     "user_bubble": "#e0eee6",  # 用户消息气泡用淡绿色
     "control": "#f3f5f2",  # 目录和模型按钮的浅色底
-    "send": "#26251e",
-    "send_hover": "#39382f",
-    "folder_icon": "#315b49",
+    "send": "#26251e",  # 发送按钮用接近黑色的底色
+    "send_hover": "#39382f",  # 鼠标经过时稍微提亮
+    "folder_icon": "#315b49",  # 用绿色标出项目目录
     "assistant_bubble": "#ffffff",  # 助手回复放在白底上
     "danger": "#c2413b",  # 用红色提醒高风险操作
     "ok": "#3f7d4e",  # 用绿色表示操作成功
 }  # 以上颜色供浅色主题共用
 
 DARK = {  # 深色模式沿用同一套颜色名称
-    "bg": "#151517",
-    "panel": "#353b44",
-    "panel_alt": "#25272c",
-    "card": "#2b2b2e",
-    "text": "#efeff1",
-    "muted": "#b2b7c0",
-    "line": "#393a40",
-    "accent": "#e6ecf8",
-    "accent_hover": "#ffffff",
-    "accent_soft": "#444a53",
-    "user_bubble": "#2c2c2f",
-    "control": "#36373b",
-    "send": "#4b6188",
-    "send_hover": "#6079a6",
-    "folder_icon": "#82afff",
-    "assistant_bubble": "#2b2b2e",
+    "bg": "#151517",  # 深色模式下聊天区的背景
+    "panel": "#353b44",  # 侧栏底色比聊天区稍亮
+    "panel_alt": "#25272c",  # 为侧栏的次级区域留出色差
+    "card": "#2b2b2e",  # 设置卡片用独立的底色
+    "text": "#efeff1",  # 正文用接近白色的浅灰
+    "muted": "#b2b7c0",  # 提示文字降低对比度
+    "line": "#393a40",  # 用细灰线区分相邻区域
+    "accent": "#e6ecf8",  # 深色底上突出主要操作
+    "accent_hover": "#ffffff",  # 指针移入时再提亮强调色
+    "accent_soft": "#444a53",  # 选中和悬停状态用柔和的底色
+    "user_bubble": "#2c2c2f",  # 用户发出的消息气泡背景
+    "control": "#36373b",  # 给输入区的控件加上底色
+    "send": "#4b6188",  # 深色模式下发送按钮用蓝色
+    "send_hover": "#6079a6",  # 鼠标移上发送按钮时提亮底色
+    "folder_icon": "#82afff",  # 用浅蓝色区分目录和普通文字
+    "assistant_bubble": "#2b2b2e",  # 助手回复的气泡底色
     "danger": "#e07a74",  # 在深色背景上提亮警告文字
     "ok": "#7fbf8f",  # 用更亮的绿色表示成功
 }  # 以上颜色供深色主题共用
@@ -60,8 +60,8 @@ def scale_css(css: str, scale: float = 1.0) -> str:  # 只更改样式里的文�
 def stylesheet(theme: str, scale: float = 1.0, ui_scale: float = 1.0) -> str:  # 拼出当前主题下整套窗口样式
     c = palette(theme)  # 先取得对应的颜色表
     factor = max(scale, ui_scale)  # 圆角要兼顾文字和控件两种缩放
-    sidebar = ("qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #394251, "
-               "stop:0.55 #343a42, stop:1 #3a404b)" if theme == "dark" else c["panel"])
+    sidebar = ("qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #394251, "  # 准备深色侧栏从上到下的渐变
+               "stop:0.55 #343a42, stop:1 #3a404b)" if theme == "dark" else c["panel"])  # 指定渐变中段和底部的颜色
     css = f"""
     * {{ font-family: "Microsoft YaHei UI", "Segoe UI", sans-serif; font-size: 13px; }}
     QWidget {{ color: {c['text']}; }}
@@ -258,6 +258,7 @@ def stylesheet(theme: str, scale: float = 1.0, ui_scale: float = 1.0) -> str:  #
     QSplitter::handle {{ background: transparent; }}
     QSplitter::handle:hover {{ background: {c['line']}; }}
     """  # 主窗口和弹层的基础样式到这里配好
+    # 下拉列表、滚动条等控件跟着当前主题换色
     css += f"""
     QComboBox::drop-down {{ border: 0; width: 24px; }}
     QComboBox QAbstractItemView {{ background: {c['card']}; color: {c['text']};
@@ -312,8 +313,9 @@ def stylesheet(theme: str, scale: float = 1.0, ui_scale: float = 1.0) -> str:  #
     #NameForm #CloseForm {{ font-size: 20px; padding: 0 6px; }}
     #NameForm QPushButton:hover {{ background: {c['accent_soft']}; }}
     #NameForm #FormError {{ color: {c['danger']}; }}
-    """
-    if theme == "dark":
+    """  # 这组样式用于设置页、会话菜单、附件和输入区
+    if theme == "dark":  # 深色模式还要覆盖一部分控件的默认颜色
+        # 深色模式下单独调整聊天标题和输入框的边框
         css += """
         #ChatHeader { border-bottom: 1px solid #28282b; }
         #ChatHeader #TopTitle { color: #d5d7dc; font-size: 15px; font-weight: 600; }
@@ -321,7 +323,7 @@ def stylesheet(theme: str, scale: float = 1.0, ui_scale: float = 1.0) -> str:  #
         #InputCard QPushButton#Permission, #InputCard QPushButton#ModelButton { background: transparent; }
         #InputCard QPushButton#Permission:hover, #InputCard QPushButton#ModelButton:hover { background: #414248; }
         #Sidebar #Promo { background: #303640; border: 1px solid #484e58; }
-        """
+        """  # 深色输入框、按钮和授权卡片的样式到这里结束
     # 控件尺寸和字体分别缩放，避免高 DPI 下叠加放大文字。
     css = re.sub(r"(padding|margin|spacing|min-height):([^;{}]+)",  # 只挑出内外边距、控件间隔和最小高度
                  lambda m: m[1] + ":" + re.sub(r"([\d.]+)px",  # 保留属性名，逐个查找同一属性里的像素值

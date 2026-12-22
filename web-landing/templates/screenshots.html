@@ -1,102 +1,102 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{# 复用官网的导航和页脚 #}
 {# 界面展示：集中查看工作台截图。 #}
-{% block title %}客户端界面 · Yvxin Agent{% endblock %}
-{% block content %}
-  <div class="download-wrap">
-    <section class="page-heading">
-      <p class="eyeline">
-        <span class="small-rule" aria-hidden="true"></span> 客户端界面
-      </p>
-      <p>以下截图来自 Yvxin Agent 0.4.5，使用示例账号和演示对话。</p>
-    </section>
-    <section class="gallery-entry">
-      <div class="gallery-heading">
-        <div>
-          <span class="eyeline">01 / 工作模式</span>
-          <h2>查看订单金额的修复过程</h2>
-        </div>
-        <p>点目录名或箭头，展开这个项目的会话。输入框里的「＋」可以加文件或文件夹，也可以直接粘贴截图。</p>
-      </div>
-      <figure class="wide-product">
-        <a href="{{ url_for('landing.static', filename='workspace-045.png') }}"
-           target="_blank"
-           rel="noopener"
-           aria-label="查看工作台完整截图（新窗口）">
-          <img src="{{ url_for('landing.static', filename='workspace-045.png') }}"
-               alt="深色工作台中修复订单金额精度、修改文件与运行测试的示例"
-               width="2304"
-               height="1440"
-               fetchpriority="high">
-        </a>
-        <figcaption>深色模式 · 点击图片查看原图</figcaption>
-      </figure>
-    </section>
-    <section class="gallery-entry">
-      <div class="gallery-heading">
-        <div>
-          <span class="eyeline">02 / 对话模式</span>
-          <h2>直接提问，随时切换模型</h2>
-        </div>
-        <p>对话模式下，模型不会自行读取电脑里的文件。点输入框右下角的模型名称，就能查看和切换可用模型。</p>
-      </div>
-      <figure class="wide-product">
-        <a href="{{ url_for('landing.static', filename='models-045.png') }}"
-           target="_blank"
-           rel="noopener"
-           aria-label="查看模型选择完整截图（新窗口）">
-          <img src="{{ url_for('landing.static', filename='models-045.png') }}"
-               alt="深色工作台中的模型选择面板，列出四家厂商的八个模型"
-               width="2304"
-               height="1440"
-               loading="lazy">
-        </a>
-        <figcaption>深色模式 · 实际可用模型取决于密钥与授权状态</figcaption>
-      </figure>
-    </section>
-    <section class="gallery-entry">
-      <div class="gallery-heading">
-        <div>
-          <span class="eyeline">03 / 创建项目</span>
-          <h2>新建项目，或添加已有文件夹</h2>
-        </div>
-        <p>点工作目录旁的「＋」，填入名称，默认在你的 Windows 用户文件夹下新建项目。已有项目可以直接选「添加文件夹」。</p>
-      </div>
-      <figure class="wide-product">
-        <a href="{{ url_for('landing.static', filename='project-045.png') }}"
-           target="_blank" rel="noopener" aria-label="查看创建项目完整截图（新窗口）">
-          <img src="{{ url_for('landing.static', filename='project-045.png') }}"
-               alt="创建项目窗口中显示项目名称、默认保存位置和添加文件夹按钮"
-               width="2304" height="1440" loading="lazy">
-        </a>
-        <figcaption>深色模式 · 添加已有文件夹不会移动原文件</figcaption>
-      </figure>
-    </section>
-    <section class="gallery-entry" id="account-settings">
-      <div class="gallery-heading">
-        <div>
-          <span class="eyeline">04 / 账户设置</span>
-          <h2>查看卡密尾号和到期时间</h2>
-        </div>
-        <p>点左下角头像，选择「用户账户信息」。要兑换新卡，点「管理卡密」，核对邮箱后输入卡密即可。</p>
-      </div>
-      <figure class="wide-product">
-        <a href="{{ url_for('landing.static', filename='account-045.png') }}"
-           target="_blank" rel="noopener" aria-label="查看账户设置完整截图（新窗口）">
-          <img src="{{ url_for('landing.static', filename='account-045.png') }}"
-               alt="账户页显示注册姓名、电子邮箱、卡密套餐、卡密尾号、到期时间和返回应用按钮"
-               width="2304" height="1440" loading="lazy">
-        </a>
-        <figcaption>深色模式 · 点击「返回应用」可继续之前的对话</figcaption>
-      </figure>
-    </section>
-    <section class="site-cta">
-      <div>
-        <p class="eyeline">Windows 10 / 11 · 64 位</p>
-        <h2>Yvxin Agent 桌面版</h2>
-      </div>
-      <a class="download-button"
-         href="{{ url_for('landing.download_page') }}">下载 Windows 版 <span aria-hidden="true">↗</span>
-      </a>
-    </section>
-  </div>
-{% endblock %}
+{% block title %}客户端界面 · Yvxin Agent{% endblock %}{# 标签页标明客户端界面展示 #}
+{% block content %}{# 把下面的内容放进公共布局的主体 #}
+  <div class="download-wrap">{# 让内容宽度与页面其他区域对齐 #}
+    <section class="page-heading">{# 页面开头放栏目名、标题和简介 #}
+      <p class="eyeline">{# 在标题上方标明栏目 #}
+        <span class="small-rule" aria-hidden="true"></span> 客户端界面{# 标明下面展示客户端截图 #}
+      </p>{# 说明文字结束 #}
+      <p>以下截图来自 Yvxin Agent 0.4.5，使用示例账号和演示对话。</p>{# 说明图片来自哪个版本，账号和对话都是示例 #}
+    </section>{# 页面简介结束 #}
+    <section class="gallery-entry">{# 每组截图和说明单独成节 #}
+      <div class="gallery-heading">{# 在截图前放标题和介绍 #}
+        <div>{# 把名称和说明文字放在图标旁 #}
+          <span class="eyeline">01 / 工作模式</span>{# 用小标题标出这一节展示的内容 #}
+          <h2>查看订单金额的修复过程</h2>{# 用标题概括下方内容 #}
+        </div>{# 这组内容结束 #}
+        <p>点目录名或箭头，展开这个项目的会话。输入框里的「＋」可以加文件或文件夹，也可以直接粘贴截图。</p>{# 说明怎么展开项目和添加附件 #}
+      </div>{# 截图标题和说明结束 #}
+      <figure class="wide-product">{# 用宽图展示客户端工作台 #}
+        <a href="{{ url_for('landing.static', filename='workspace-045.png') }}"{# 点击后查看原尺寸的工作台截图 #}
+           target="_blank"{# 在新标签页或窗口中打开 #}
+           rel="noopener"{# 阻止新页面操作原页面 #}
+           aria-label="查看工作台完整截图（新窗口）">{# 让读屏用户知道会在新窗口看工作台原图 #}
+          <img src="{{ url_for('landing.static', filename='workspace-045.png') }}"{# 展示工作台截图 #}
+               alt="深色工作台中修复订单金额精度、修改文件与运行测试的示例"{# 图片打不开时也能看懂这张截图展示的内容 #}
+               width="2304"{# 预留原图宽度，避免加载时跳动 #}
+               height="1440"{# 配合宽度保留原始比例 #}
+               fetchpriority="high">{# 让浏览器优先加载这张图 #}
+        </a>{# 链接在这里结束 #}
+        <figcaption>深色模式 · 点击图片查看原图</figcaption>{# 说明截图中的操作和显示效果 #}
+      </figure>{# 截图和说明到这里结束 #}
+    </section>{# 本组截图结束 #}
+    <section class="gallery-entry">{# 每组截图和说明单独成节 #}
+      <div class="gallery-heading">{# 在截图前放标题和介绍 #}
+        <div>{# 把名称和说明文字放在图标旁 #}
+          <span class="eyeline">02 / 对话模式</span>{# 用小标题标出这一节展示的内容 #}
+          <h2>直接提问，随时切换模型</h2>{# 用标题概括下方内容 #}
+        </div>{# 这组内容结束 #}
+        <p>对话模式下，模型不会自行读取电脑里的文件。点输入框右下角的模型名称，就能查看和切换可用模型。</p>{# 介绍对话模式的文件权限和模型入口 #}
+      </div>{# 截图标题和说明结束 #}
+      <figure class="wide-product">{# 用宽图展示客户端工作台 #}
+        <a href="{{ url_for('landing.static', filename='models-045.png') }}"{# 点击后查看原尺寸的模型选择截图 #}
+           target="_blank"{# 在新标签页或窗口中打开 #}
+           rel="noopener"{# 阻止新页面操作原页面 #}
+           aria-label="查看模型选择完整截图（新窗口）">{# 提示原图会在新窗口打开 #}
+          <img src="{{ url_for('landing.static', filename='models-045.png') }}"{# 展示模型选择截图 #}
+               alt="深色工作台中的模型选择面板，列出四家厂商的八个模型"{# 说明深色截图中的厂商和模型数量 #}
+               width="2304"{# 预留原图宽度，避免加载时跳动 #}
+               height="1440"{# 配合宽度保留原始比例 #}
+               loading="lazy">{# 接近可视区域时再请求图片 #}
+        </a>{# 链接在这里结束 #}
+        <figcaption>深色模式 · 实际可用模型取决于密钥与授权状态</figcaption>{# 说明实际模型列表受密钥和授权影响 #}
+      </figure>{# 截图和说明到这里结束 #}
+    </section>{# 本组截图结束 #}
+    <section class="gallery-entry">{# 每组截图和说明单独成节 #}
+      <div class="gallery-heading">{# 在截图前放标题和介绍 #}
+        <div>{# 把名称和说明文字放在图标旁 #}
+          <span class="eyeline">03 / 创建项目</span>{# 用小标题标出这一节展示的内容 #}
+          <h2>新建项目，或添加已有文件夹</h2>{# 用标题概括下方内容 #}
+        </div>{# 这组内容结束 #}
+        <p>点工作目录旁的「＋」，填入名称，默认在你的 Windows 用户文件夹下新建项目。已有项目可以直接选「添加文件夹」。</p>{# 说明新项目目录默认建在哪里 #}
+      </div>{# 截图标题和说明结束 #}
+      <figure class="wide-product">{# 用宽图展示客户端工作台 #}
+        <a href="{{ url_for('landing.static', filename='project-045.png') }}"{# 点击后查看原尺寸的创建项目截图 #}
+           target="_blank" rel="noopener" aria-label="查看创建项目完整截图（新窗口）">{# 另开标签页，保留当前页面 #}
+          <img src="{{ url_for('landing.static', filename='project-045.png') }}"{# 展示创建项目截图 #}
+               alt="创建项目窗口中显示项目名称、默认保存位置和添加文件夹按钮"{# 图片打不开时也能看懂这张截图展示的内容 #}
+               width="2304" height="1440" loading="lazy">{# 先预留图片尺寸，加载时页面不会上下跳动 #}
+        </a>{# 链接在这里结束 #}
+        <figcaption>深色模式 · 添加已有文件夹不会移动原文件</figcaption>{# 说明截图中的操作和显示效果 #}
+      </figure>{# 截图和说明到这里结束 #}
+    </section>{# 本组截图结束 #}
+    <section class="gallery-entry" id="account-settings">{# 给这一组界面预览单独留出位置 #}
+      <div class="gallery-heading">{# 在截图前放标题和介绍 #}
+        <div>{# 把名称和说明文字放在图标旁 #}
+          <span class="eyeline">04 / 账户设置</span>{# 用小标题标出这一节展示的内容 #}
+          <h2>查看卡密尾号和到期时间</h2>{# 用标题概括下方内容 #}
+        </div>{# 这组内容结束 #}
+        <p>点左下角头像，选择「用户账户信息」。要兑换新卡，点「管理卡密」，核对邮箱后输入卡密即可。</p>{# 介绍查看账号资料和兑换卡密的入口 #}
+      </div>{# 截图标题和说明结束 #}
+      <figure class="wide-product">{# 用宽图展示客户端工作台 #}
+        <a href="{{ url_for('landing.static', filename='account-045.png') }}"{# 点击后查看原尺寸的账户资料截图 #}
+           target="_blank" rel="noopener" aria-label="查看账户设置完整截图（新窗口）">{# 另开标签页，保留当前页面 #}
+          <img src="{{ url_for('landing.static', filename='account-045.png') }}"{# 展示账户资料截图 #}
+               alt="账户页显示注册姓名、电子邮箱、卡密套餐、卡密尾号、到期时间和返回应用按钮"{# 图片打不开时也能看懂这张截图展示的内容 #}
+               width="2304" height="1440" loading="lazy">{# 先预留图片尺寸，加载时页面不会上下跳动 #}
+        </a>{# 链接在这里结束 #}
+        <figcaption>深色模式 · 点击「返回应用」可继续之前的对话</figcaption>{# 说明截图中的操作和显示效果 #}
+      </figure>{# 截图和说明到这里结束 #}
+    </section>{# 本组截图结束 #}
+    <section class="site-cta">{# 在页尾放下一步操作入口 #}
+      <div>{# 把名称和说明文字放在图标旁 #}
+        <p class="eyeline">Windows 10 / 11 · 64 位</p>{# 用小标题标出这一节展示的内容 #}
+        <h2>Yvxin Agent 桌面版</h2>{# 用标题概括下方内容 #}
+      </div>{# 这组内容结束 #}
+      <a class="download-button"{# 把下载入口做成醒目的按钮 #}
+         href="{{ url_for('landing.download_page') }}">下载 Windows 版 <span aria-hidden="true">↗</span>{# 前往 Windows 版下载页 #}
+      </a>{# 链接在这里结束 #}
+    </section>{# 下载提示结束 #}
+  </div>{# 页面内容区结束 #}
+{% endblock %}{# 这一段模板内容到此结束 #}

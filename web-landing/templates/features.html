@@ -1,83 +1,83 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{# 复用官网的导航和页脚 #}
 {# 功能介绍：展示工作方式与文件处理能力。 #}
-{% block title %}功能介绍 · Yvxin Agent{% endblock %}
-{% block content %}
-  <div class="download-wrap">
-    <section class="page-heading">
-      <p class="eyeline">
-        <span class="small-rule" aria-hidden="true"></span> 功能介绍
-      </p>
-      <h1>先聊思路，再动手改</h1>
-      <p>在对话模式里问清楚报错的原因。要查项目代码时，点输入框上方的「选择目录」进入工作模式，继续同一条对话。</p>
-    </section>
-    <section class="editorial-section first-section">
-      <div class="section-label">
-        <span>01 / 文件工具</span>
-        <h2>能对文件做哪些操作？</h2>
-      </div>
-      <dl class="capability-list">
-        <div>
-          <dt>查看目录</dt>
-          <dd>
-            浏览项目中的文件与子目录，了解代码如何组织。
-          </dd>
-        </div>
-        <div>
-          <dt>读取文件</dt>
-          <dd>
-            可以指定只读某几行，比如报错位置的前后 20 行。
-          </dd>
-        </div>
-        <div>
-          <dt>搜索内容</dt>
-          <dd>
-            按文件名查找，或在多个文件里搜索函数名、报错信息等内容。
-          </dd>
-        </div>
-        <div>
-          <dt>创建与修改</dt>
-          <dd>
-            新建文件或替换一段代码。默认每次写入前都会询问你，也可以在设置里开启自动批准。
-          </dd>
-        </div>
-      </dl>
-    </section>
-    <section class="editorial-section">
-      <div class="section-label">
-        <span>02 / 模型与会话</span>
-        <h2>选模型，查看执行记录</h2>
-      </div>
-      <div class="prose">
-        <h3>在哪儿切换模型？</h3>
-        <p>点击输入框右下角的模型名，就能查看和切换可用模型。客户端支持 DeepSeek、OpenAI、Gemini 和 GLM。</p>
-        <p>有卡密时，客户端优先使用平台已开通的模型。其他模型可用自己的 API Key，卡密到期后个人密钥仍可使用。</p>
-        <h3>上次的会话在哪儿？</h3>
-        <p>普通聊天在「对话」下，工作会话跟着项目走。点目录名展开列表，右键点会话可以置顶、重命名或复制聊天内容。</p>
-        <h3>怎么知道它改了什么？</h3>
-        <p>对话里会显示它读了哪些文件、执行了哪些操作。你可以随时停止任务，下次在这台电脑上打开原来的对话接着做。</p>
-        <a class="text-action" href="{{ url_for('landing.pricing') }}">查看卡密价格 →</a>
-      </div>
-    </section>
-    <section class="editorial-section">
-      <div class="section-label">
-        <span>03 / 文件与隐私</span>
-        <h2>哪些内容会发给模型？</h2>
-      </div>
-      <div class="prose">
-        <h3>对话和相关文件片段</h3>
-        <p>对话模式只会使用消息和你主动添加的附件。工作模式还可以读取所选目录里的文件，将相关片段发给模型。运行命令前会单独询问，命令可能访问目录外的文件。</p>
-        <h3>本机保存的数据</h3>
-        <p>对话记录和设置保存在当前 Windows 用户的数据目录里。客户端会在本机加密保存 API Key 和登录令牌。</p>
-      </div>
-    </section>
-    <section class="site-cta">
-      <div>
-        <p class="eyeline">Windows 10 / 11 · 64 位</p>
-        <h2>Yvxin Agent 桌面版</h2>
-      </div>
-      <a class="download-button"
-         href="{{ url_for('landing.download_page') }}">下载客户端 <span aria-hidden="true">↗</span>
-      </a>
-    </section>
-  </div>
-{% endblock %}
+{% block title %}功能介绍 · Yvxin Agent{% endblock %}{# 标签页标明功能介绍 #}
+{% block content %}{# 把下面的内容放进公共布局的主体 #}
+  <div class="download-wrap">{# 让内容宽度与页面其他区域对齐 #}
+    <section class="page-heading">{# 页面开头放栏目名、标题和简介 #}
+      <p class="eyeline">{# 在标题上方标明栏目 #}
+        <span class="small-rule" aria-hidden="true"></span> 功能介绍{# 标出功能栏目，短线仅作装饰 #}
+      </p>{# 说明文字结束 #}
+      <h1>先聊思路，再动手改</h1>{# 用标题概括下方内容 #}
+      <p>在对话模式里问清楚报错的原因。要查项目代码时，点输入框上方的「选择目录」进入工作模式，继续同一条对话。</p>{# 说明什么时候需要切换到工作模式 #}
+    </section>{# 页面简介结束 #}
+    <section class="editorial-section first-section">{# 第一个介绍区使用单独的间距 #}
+      <div class="section-label">{# 把栏目名称和小标题放在一起 #}
+        <span>01 / 文件工具</span>{# 第一节介绍文件操作 #}
+        <h2>能对文件做哪些操作？</h2>{# 用标题概括下方内容 #}
+      </div>{# 小节标题结束 #}
+      <dl class="capability-list">{# 按功能名称和说明成对列出 #}
+        <div>{# 把名称和说明文字放在图标旁 #}
+          <dt>查看目录</dt>{# 第一项是浏览项目结构 #}
+          <dd>{# 给出这项功能的用法 #}
+            浏览项目中的文件与子目录，了解代码如何组织。{# 说明如何了解目录组织 #}
+          </dd>{# 这项功能说明到这里结束 #}
+        </div>{# 这组内容结束 #}
+        <div>{# 把名称和说明文字放在图标旁 #}
+          <dt>读取文件</dt>{# 下一项是查看文件内容 #}
+          <dd>{# 给出这项功能的用法 #}
+            可以指定只读某几行，比如报错位置的前后 20 行。{# 举例说明可以只读报错附近的几行 #}
+          </dd>{# 这项功能说明到这里结束 #}
+        </div>{# 这组内容结束 #}
+        <div>{# 把名称和说明文字放在图标旁 #}
+          <dt>搜索内容</dt>{# 介绍项目内搜索 #}
+          <dd>{# 给出这项功能的用法 #}
+            按文件名查找，或在多个文件里搜索函数名、报错信息等内容。{# 解释按文件名和按正文搜索的区别 #}
+          </dd>{# 这项功能说明到这里结束 #}
+        </div>{# 这组内容结束 #}
+        <div>{# 把名称和说明文字放在图标旁 #}
+          <dt>创建与修改</dt>{# 介绍写入文件 #}
+          <dd>{# 给出这项功能的用法 #}
+            新建文件或替换一段代码。默认每次写入前都会询问你，也可以在设置里开启自动批准。{# 说明写入文件前的确认规则 #}
+          </dd>{# 这项功能说明到这里结束 #}
+        </div>{# 这组内容结束 #}
+      </dl>{# 文件工具列表到这里结束 #}
+    </section>{# 本节内容结束 #}
+    <section class="editorial-section">{# 另起一节介绍相关功能 #}
+      <div class="section-label">{# 把栏目名称和小标题放在一起 #}
+        <span>02 / 模型与会话</span>{# 第二节介绍模型和对话 #}
+        <h2>选模型，查看执行记录</h2>{# 用标题概括下方内容 #}
+      </div>{# 小节标题结束 #}
+      <div class="prose">{# 把详细说明放在同一栏 #}
+        <h3>在哪儿切换模型？</h3>{# 用标题概括下方内容 #}
+        <p>点击输入框右下角的模型名，就能查看和切换可用模型。客户端支持 DeepSeek、OpenAI、Gemini 和 GLM。</p>{# 指出切换模型的入口 #}
+        <p>有卡密时，客户端优先使用平台已开通的模型。其他模型可用自己的 API Key，卡密到期后个人密钥仍可使用。</p>{# 说明卡密与个人密钥如何选用 #}
+        <h3>上次的会话在哪儿？</h3>{# 用标题概括下方内容 #}
+        <p>普通聊天在「对话」下，工作会话跟着项目走。点目录名展开列表，右键点会话可以置顶、重命名或复制聊天内容。</p>{# 介绍会话跟项目的分组关系 #}
+        <h3>怎么知道它改了什么？</h3>{# 用标题概括下方内容 #}
+        <p>对话里会显示它读了哪些文件、执行了哪些操作。你可以随时停止任务，下次在这台电脑上打开原来的对话接着做。</p>{# 说明从哪里查看工具执行过程 #}
+        <a class="text-action" href="{{ url_for('landing.pricing') }}">查看卡密价格 →</a>{# 把需要买卡的用户带到价格和购买说明 #}
+      </div>{# 本节正文结束 #}
+    </section>{# 本节内容结束 #}
+    <section class="editorial-section">{# 另起一节介绍相关功能 #}
+      <div class="section-label">{# 把栏目名称和小标题放在一起 #}
+        <span>03 / 文件与隐私</span>{# 这节讲文件访问和隐私 #}
+        <h2>哪些内容会发给模型？</h2>{# 用标题概括下方内容 #}
+      </div>{# 小节标题结束 #}
+      <div class="prose">{# 把详细说明放在同一栏 #}
+        <h3>对话和相关文件片段</h3>{# 用标题概括下方内容 #}
+        <p>对话模式只会使用消息和你主动添加的附件。工作模式还可以读取所选目录里的文件，将相关片段发给模型。运行命令前会单独询问，命令可能访问目录外的文件。</p>{# 区分两种模式能读到的内容 #}
+        <h3>本机保存的数据</h3>{# 用标题概括下方内容 #}
+        <p>对话记录和设置保存在当前 Windows 用户的数据目录里。客户端会在本机加密保存 API Key 和登录令牌。</p>{# 说明聊天记录和设置保存在哪里 #}
+      </div>{# 本节正文结束 #}
+    </section>{# 本节内容结束 #}
+    <section class="site-cta">{# 在页尾放下一步操作入口 #}
+      <div>{# 把名称和说明文字放在图标旁 #}
+        <p class="eyeline">Windows 10 / 11 · 64 位</p>{# 用小标题标出这一节展示的内容 #}
+        <h2>Yvxin Agent 桌面版</h2>{# 用标题概括下方内容 #}
+      </div>{# 这组内容结束 #}
+      <a class="download-button"{# 把下载入口做成醒目的按钮 #}
+         href="{{ url_for('landing.download_page') }}">下载客户端 <span aria-hidden="true">↗</span>{# 前往客户端下载页，箭头只作装饰 #}
+      </a>{# 链接在这里结束 #}
+    </section>{# 下载提示结束 #}
+  </div>{# 页面内容区结束 #}
+{% endblock %}{# 这一段模板内容到此结束 #}

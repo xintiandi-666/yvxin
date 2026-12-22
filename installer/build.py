@@ -151,8 +151,8 @@ def main(*, preview=False):  # 按开关生成预览包或官网安装包
     # 4. 安装程序（onefile，单个 Setup.exe，无 _internal）
     pyinstaller([  # 把前面准备的文件封装成安装程序
         "--onefile", "--windowed", "--uac-admin", "--name", "YvxinAgent-Setup",  # 生成单文件图形安装器，启动时请求管理员权限
-        "--paths", str(CLIENT),
-        "--add-data", f"{endpoint};.",
+        "--paths", str(CLIENT),  # 让安装器打包时也能找到客户端模块
+        "--add-data", f"{endpoint};.",  # 把服务地址文件一起放进安装包
         "--icon", str(ICON),  # 设置安装器图标
         "--add-data", f"{ICON};.",  # 带上安装窗口需要的图标
         "--add-data", f"{payload};payload",  # 把待安装文件整个放进安装包

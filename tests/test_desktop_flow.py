@@ -246,19 +246,19 @@ class DesktopFlowTests(unittest.TestCase):  # 检查弹层、会话结束和窗�
         cls.app = QApplication.instance() or QApplication([])  # 复用已有的 Qt 应用，避免重复创建
         cls.app.setQuitOnLastWindowClosed(False)  # 关闭最后一个窗口后仍保留测试进程
 
-    def test_message_buttons_removed_before_form_shown(self):
+    def test_message_buttons_removed_before_form_shown(self):  # 检查弹窗切换到表单前已经移除原来的按钮
         parent = QWidget()  # 建立承载弹层的父窗口
         parent.resize(1200, 900)  # 提供足够的布局空间
         overlay = Overlay(parent)  # 把弹层放进父窗口
         overlay.open_message('提示', '测试消息')  # 先显示带按钮的普通提示
         old = overlay.card.findChildren(QPushButton)[0]  # 保存旧按钮引用，方便切换后检查
-        from app.ui.workspace import NameForm
-        panel = NameForm("dark", "rename", "示例")
-        overlay.open_form(panel)
+        from app.ui.workspace import NameForm  # 复用项目目录和会话菜单组件
+        panel = NameForm("dark", "rename", "示例")  # 准备填写名称和选择位置的表单
+        overlay.open_form(panel)  # 用同一个弹层从提示框切换到名称表单
         # 不等待 DeferredDelete，也必须立刻看不到、点不到旧按钮。
         self.assertTrue(old.isHidden())  # 原按钮应立即隐藏
         self.assertIsNone(old.parent())  # 它也不再挂在原父控件下
-        self.assertNotIn(old, overlay.card.findChildren(QPushButton))
+        self.assertNotIn(old, overlay.card.findChildren(QPushButton))  # 旧按钮应从浮层的按钮列表里移除
         self.assertEqual(overlay.card_layout.count(), 1)  # 布局中只应剩下新面板
         overlay.close_overlay()  # 关闭设置弹层
         self.assertEqual(overlay.card_layout.count(), 0)  # 关闭后布局应完全清空
@@ -291,7 +291,7 @@ class DesktopFlowTests(unittest.TestCase):  # 检查弹层、会话结束和窗�
 
     def test_heartbeat_ignores_network_failure_and_rotated_token(self):  # 检查心跳不会误用旧令牌对应的检查结果
         window = Mock()  # 准备一个已登录的主窗口
-        window._account_busy.return_value = False
+        window._account_busy.return_value = False  # 模拟账号操作已经结束
         window.api.refresh_token = "current"  # 标明客户端当前使用的令牌
         MainWindow._handle_session_check(window, "current", "")  # 模拟没有明确错误信息的检查结果
         MainWindow._handle_session_check(window, "previous", "登录状态已失效")  # 再让上一份令牌的失效提示迟到

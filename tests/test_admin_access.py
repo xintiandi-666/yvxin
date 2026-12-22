@@ -37,6 +37,8 @@ class AdminAccessTests(unittest.TestCase):  # 检查后台访问范围和管理�
     def test_model_log_navigation(self):  # 检查模型日志和操作日志是否分开展示
         with self.client.session_transaction() as cookie:  # 直接访问测试浏览器的会话
             admin._begin_admin(cookie, 1, "tester")  # 先登录后台
+        # 准备测试用的模型调用记录
+        # 准备管理页要显示的操作日志
         with patch.object(admin.db, "list_model_logs", return_value=[]) as models, \
                 patch.object(admin.db, "list_admin_logs", return_value=[]) as operations, \
                 patch.object(admin.db, "recent_events", return_value=[]) as events:  # 也记录账号事件查询
@@ -54,47 +56,50 @@ class AdminAccessTests(unittest.TestCase):  # 检查后台访问范围和管理�
             operations.assert_called_once_with(200)  # 操作日志同样只查询一次
             events.assert_called_once_with(200)  # 核对账号事件查询次数和上限
 
-    def test_card_extension_requires_admin_token_and_preset(self):
-        path = '/admin/cards/12/extend'
-        with patch.object(admin.db, 'extend_card', return_value=(True, '加时成功')) as extend:
-            self.assertEqual(self.client.post(path).status_code, 404)
-            with self.client.session_transaction() as state:
-                admin._begin_admin(state, 1, 'tester')
-                token = state['csrf_token']
-            self.assertEqual(self.client.post(path).status_code, 403)
-            form = dict(csrf_token=token, revision='used:30', days='30')
-            self.assertEqual(self.client.post(path, data=form, **self.lan).status_code, 404)
-            for days in ('', '-1', '0', '2', '31', '366', '30.0'):
-                self.assertEqual(self.client.post(path, data=dict(form, days=days)).status_code, 400)
-            self.assertEqual(self.client.post(path, data=dict(form, revision='')).status_code, 400)
-            extend.assert_not_called()
-            for days in (1, 30, 365):
-                self.assertEqual(self.client.post(path, data=dict(form, days=days)).status_code, 302)
-                extend.assert_called_with(12, days, 'used:30', 'tester', '127.0.0.1')
+    def test_card_extension_requires_admin_token_and_preset(self):  # 验证加时接口要求管理员身份、表单令牌和规定天数
+        path = '/admin/cards/12/extend'  # 以编号十二的测试卡为加时对象
+        with patch.object(admin.db, 'extend_card', return_value=(True, '加时成功')) as extend:  # 检查后台实际收到的加时请求
+            self.assertEqual(self.client.post(path).status_code, 404)  # 未登录时隐藏加时入口
+            with self.client.session_transaction() as state:  # 在临时浏览器会话里建立管理员身份
+                admin._begin_admin(state, 1, 'tester')  # 模拟管理员刚完成登录
+                token = state['csrf_token']  # 取出本次会话能使用的表单令牌
+            self.assertEqual(self.client.post(path).status_code, 403)  # 没有防伪令牌时拒绝加时
+            form = dict(csrf_token=token, revision='used:30', days='30')  # 准备一份带防伪令牌的加时表单
+            self.assertEqual(self.client.post(path, data=form, **self.lan).status_code, 404)  # 局域网请求也不能访问本机管理入口
+            for days in ('', '-1', '0', '2', '31', '366', '30.0'):  # 空值、负数和不支持的天数都不应提交成功
+                self.assertEqual(self.client.post(path, data=dict(form, days=days)).status_code, 400)  # 只接受页面预设的加时天数
+            self.assertEqual(self.client.post(path, data=dict(form, revision='')).status_code, 400)  # 缺少卡片版本时拒绝加时
+            extend.assert_not_called()  # 上面的无效请求都不能写入数据库
+            for days in (1, 30, 365):  # 依次检查允许提交的三种时长
+                self.assertEqual(self.client.post(path, data=dict(form, days=days)).status_code, 302)  # 表单有效时跳转回管理页
+                extend.assert_called_with(12, days, 'used:30', 'tester', '127.0.0.1')  # 核对加时的卡号、天数和管理员信息
 
-    def test_card_delete_requires_local_admin_csrf_and_confirmation(self):
-        url = '/admin/cards/12/delete'
-        with patch.object(admin.db, 'delete_card', return_value=(True, '已删除')) as delete:
-            self.assertEqual(self.client.post(url).status_code, 404)
-            with self.client.session_transaction() as state:
-                admin._begin_admin(state, 1, 'tester')
-                token = state['csrf_token']
-            form = dict(csrf_token=token, confirm_tail='a7k9', revision='unused:30:0:0:0', q='A7K9')
-            self.assertEqual(self.client.get(url).status_code, 405)
-            self.assertEqual(self.client.post(url, data=form, **self.lan).status_code, 404)
-            self.assertEqual(self.client.post(url, data=dict(form, csrf_token='')).status_code, 403)
-            for tail in ('', 'A7K', 'A7K99', '----'):
-                self.assertEqual(self.client.post(url, data=dict(form, confirm_tail=tail)).status_code, 400)
-            self.assertEqual(self.client.post(url, data=dict(form, revision='')).status_code, 400)
-            delete.assert_not_called()
-            self.assertEqual(self.client.post(url, data=form).location, '/admin/cards?q=A7K9')
-            delete.assert_called_once_with(12, 'A7K9', form['revision'], 'tester', '127.0.0.1')
+    def test_card_delete_requires_local_admin_csrf_and_confirmation(self):  # 验证删卡需要从本机登录后台、带令牌并确认尾号
+        url = '/admin/cards/12/delete'  # 为删除操作准备单独的测试地址
+        with patch.object(admin.db, 'delete_card', return_value=(True, '已删除')) as delete:  # 记录请求删除的是哪张卡
+            self.assertEqual(self.client.post(url).status_code, 404)  # 未登录时隐藏删除入口
+            with self.client.session_transaction() as state:  # 只在本次测试会话里保存管理员状态
+                admin._begin_admin(state, 1, 'tester')  # 建立测试用的后台登录记录
+                token = state['csrf_token']  # 删除请求必须带上同一会话的令牌
+            form = dict(csrf_token=token, confirm_tail='a7k9', revision='unused:30:0:0:0', q='A7K9')  # 用小写尾号确认删除，保留原搜索条件
+            self.assertEqual(self.client.get(url).status_code, 405)  # 直接打开链接不能删除卡密
+            self.assertEqual(self.client.post(url, data=form, **self.lan).status_code, 404)  # 从局域网提交也不能删除
+            self.assertEqual(self.client.post(url, data=dict(form, csrf_token='')).status_code, 403)  # 防伪令牌不对时拒绝请求
+            for tail in ('', 'A7K', 'A7K99', '----'):  # 检查空尾号、长度错误和非法字符
+                self.assertEqual(self.client.post(url, data=dict(form, confirm_tail=tail)).status_code, 400)  # 手动输入的尾号必须和要删的卡一致
+            self.assertEqual(self.client.post(url, data=dict(form, revision='')).status_code, 400)  # 缺少记录版本时拒绝删除
+            delete.assert_not_called()  # 校验没通过时不能删除任何卡
+            self.assertEqual(self.client.post(url, data=form).location, '/admin/cards?q=A7K9')  # 成功后回到原来的尾号搜索结果
+            delete.assert_called_once_with(12, 'A7K9', form['revision'], 'tester', '127.0.0.1')  # 核对实际删除的卡号、尾号和版本
 
     def test_admin_login_rotation(self):  # 检查登录后换令牌、撤销旧会话的行为
         self.client.get("/admin/login")  # 先访问登录页建立匿名会话
         with self.client.session_transaction() as state:  # 检查或设置测试浏览器的会话
             token = state["csrf_token"]  # 保存登录前的防伪令牌
         mock_admin = dict(id=42, username="tester", password_hash="test")  # 准备一个已有管理员
+        # 用测试管理员资料检查登录流程
+        # 指定这次管理员密码检查的结果
+        # 记录测试产生的管理员操作
         with patch.object(admin.db, "get_admin", return_value=mock_admin), \
                 patch.object(admin.security, "verify_password", return_value=True), \
                 patch.object(admin.db, "add_admin_log"), \
@@ -117,6 +122,8 @@ class AdminAccessTests(unittest.TestCase):  # 检查后台访问范围和管理�
             return self.client.post("/admin/login", base_url=base, data=data,  # 向同一登录地址提交指定表单
                                     headers={"Origin": origin, "Sec-Fetch-Site": site})  # 模拟浏览器实际发送的两个来源头
         with patch.object(admin.db, "get_admin", return_value=dict(  # 模拟查询管理员记录
+                # 用虚构的管理员资料模拟认证结果
+                # 指定这次管理员密码检查的结果
                 id=11, username="tester", password_hash="mock")) as lookup, \
                 patch.object(admin.security, "verify_password", return_value=True), \
                 patch.object(admin.db, "add_admin_log"):  # 阻止真实的管理日志写入

@@ -4,8 +4,8 @@ import secrets  # 生成随机的测试标识
 import sys  # 访问 Python 的运行参数和模块路径
 import tempfile  # 把测试文件放在临时目录
 import unittest  # 使用标准库的测试用例和断言
-from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timedelta
+from concurrent.futures import ThreadPoolExecutor  # 并行提交请求，检查同时操作的结果
+from datetime import datetime, timedelta  # 计算授权期限和时间差
 from pathlib import Path  # 用路径对象定位文件
 from unittest.mock import patch  # 临时替换被测代码的依赖
 
@@ -20,17 +20,17 @@ from app.api import _verify_envelope  # 用客户端的验签函数检查响应
 
 
 class AdminIntegration(unittest.TestCase):  # 把涉及真实事务的检查放在一起
-    def setUp(self):
+    def setUp(self):  # 每次用例从独立的测试环境开始
         # 每个用例独占一个临时库，避免其他用例留下的卡密或审计日志影响断言。
         name = "yvxin_test_" + secrets.token_hex(10)  # 随机命名，避免碰到已有数据库
         conn = db._connect(with_database=False)  # 先连接 MySQL 实例，不指定数据库
-        self.addCleanup(conn.close)
-        cur = conn.cursor()
-        self.addCleanup(cur.close)
+        self.addCleanup(conn.close)  # 用例结束时自动清理conn
+        cur = conn.cursor()  # 从测试连接取得执行建库语句的游标
+        self.addCleanup(cur.close)  # 用例结束时自动清理cur
         # 只有 CREATE 成功后才注册清理，绝不复用已有库。
-        cur.execute(f"CREATE DATABASE `{name}` CHARACTER SET utf8mb4")
-        self.addCleanup(cur.execute, f"DROP DATABASE `{name}`")
-        self.enterContext(patch.dict(db.config.DB_CONFIG, database=name))
+        cur.execute(f"CREATE DATABASE `{name}` CHARACTER SET utf8mb4")  # 给本次用例单独创建数据库
+        self.addCleanup(cur.execute, f"DROP DATABASE `{name}`")  # 用例结束时自动清理cur
+        self.enterContext(patch.dict(db.config.DB_CONFIG, database=name))  # 用临时设置代替真实环境
         db.init_schema()  # 创建所需表结构
         db.ensure_admin("tester", "mock")  # 准备一个后台测试账号
 
@@ -197,7 +197,7 @@ class AdminIntegration(unittest.TestCase):  # 把涉及真实事务的检查放�
         headers["Authorization"] = "Bearer " + tokens["access_token"]  # 用访问令牌证明客户端身份
         me = signed(desktop.get("/api/v1/me", headers=headers, **options))  # 请求当前账号并校验签名
         self.assertEqual(me["account"]["email"], email)  # 应返回刚刚完成验证的邮箱
-        self.assertIsNone(me["license"]["code_tail"])
+        self.assertIsNone(me["license"]["code_tail"])  # 没有绑定卡密时，个人信息里也没有尾号
         # 已登录状态下封禁，验证网页、签名授权、模型预检和实际代理均同步。
         app.config["TESTING"] = True  # 开启 Flask 测试模式
         code = db.create_cards("month", 30, 1, "tester")[0]  # 给后续封卡测试准备一张月卡
@@ -213,17 +213,17 @@ class AdminIntegration(unittest.TestCase):  # 把涉及真实事务的检查放�
         self.assertIn(form["reason"], db.redeem_card(code, uid)["message"])  # 兑换失败时应该告诉用户原因
         self.assertEqual(manager.post(url, data=dict(form, action="unban")).status_code, 302)  # 在后台解除封禁
         self.assertTrue(db.redeem_card(code, uid)["ok"])  # 解封后应能正常兑换
-        page = browser.get("/account", **options).text
-        self.assertIn("••••-" + code[-4:], page)
-        self.assertNotIn(code, page)
+        page = browser.get("/account", **options).text  # 读取“/account”的当前值
+        self.assertIn("••••-" + code[-4:], page)  # 账号页只显示掩码和最后四位
+        self.assertNotIn(code, page)  # 完整卡密不能出现在页面上
         self.assertEqual(manager.post(url, data=form).status_code, 302)  # 卡密兑换后再封一次
         self.assertIn("异常使用 &lt;test&gt;", manager.get("/admin/cards").text)  # 卡密列表要转义原因里的尖括号
         self.assertIn("异常使用 &lt;test&gt;", manager.get("/admin/licenses").text)  # 授权列表也要安全显示原因
         self.assertIn("异常使用 &lt;test&gt;", browser.get("/account", **options).text)  # 用户自己的账号页同样需要转义
         lic = signed(desktop.get("/api/v1/license", headers=headers, **options))  # 客户端重新获取带签名的授权
         self.assertEqual(lic["status"], "banned")  # 检查授权已标为封禁
-        self.assertEqual(lic["code_tail"], code[-4:])
-        self.assertNotIn(code, json.dumps(lic))
+        self.assertEqual(lic["code_tail"], code[-4:])  # 接口给出的尾号应和原卡密末四位一致
+        self.assertNotIn(code, json.dumps(lic))  # 序列化后也不能带出完整卡密
         self.assertEqual(lic["card_providers"], [])  # 此时不能再使用卡密渠道
         self.assertEqual(lic["ban_reason"], form["reason"])  # 接口应保留未做网页转义的原始原因
         model = dict(model="deepseek-v4-pro", messages=[{"role":"user","content":"test"}])  # 准备一条简单的对话请求
@@ -243,148 +243,148 @@ class AdminIntegration(unittest.TestCase):  # 把涉及真实事务的检查放�
         new_card = db.create_cards("day", 1, 1, "tester")[0]  # 创建一张新的日卡
         self.assertTrue(db.redeem_card(new_card, uid)["ok"])  # 允许账号改用另一张可用的卡
         self.assertEqual(db.license_payload(uid)["days_left"], 1)  # 只应剩新卡提供的一天
-        self.assertEqual(db.license_payload(uid)["code_tail"], new_card[-4:])
-        self.assertIn("••••-" + new_card[-4:], browser.get("/account", **options).text)
-        current = db.get_license(uid)
-        url = f"/admin/cards/{current['card_id']}/extend"
-        extension = dict(csrf_token="csrf", revision="used:1", days="30", q=new_card[-4:])
-        page = manager.get("/admin/cards").text
-        self.assertIn(f'action="{url}"', page)
-        self.assertIn('name="revision" value="used:1"', page)
-        self.assertNotIn(f'action="/admin/cards/{card_id}/extend"', page)
-        for days in (1, 30, 365):
-            self.assertIn(f'name="days" value="{days}"', page)
-        result = manager.post(url, data=extension, follow_redirects=True)
-        self.assertIn("已增加 30 天", result.text)
-        self.assertIn("31 天", result.text)
-        updated = signed(desktop.get("/api/v1/auth/status?license=1", headers=headers, **options))["license"]
-        self.assertEqual(updated["days_left"], 31)
-        self.assertEqual(updated["code_tail"], new_card[-4:])
-        self.assertEqual(updated["expires_at"], (current["expires_at"] + timedelta(days=30)).isoformat(" "))
-        self.assertIn(updated["expires_at"], browser.get("/account", **options).text)
-        self.assertIn("31 天", manager.get("/admin/licenses").text)
-        self.assertIn("本次未加时", manager.post(url, data=extension, follow_redirects=True).text)
-        self.assertEqual(db.license_payload(uid), updated)
+        self.assertEqual(db.license_payload(uid)["code_tail"], new_card[-4:])  # 换卡后授权信息要显示新卡尾号
+        self.assertIn("••••-" + new_card[-4:], browser.get("/account", **options).text)  # 账号页也要同步换成新尾号
+        current = db.get_license(uid)  # 读取加时前的授权，作为比较起点
+        url = f"/admin/cards/{current['card_id']}/extend"  # 准备给刚兑换的卡提交加时请求
+        extension = dict(csrf_token="csrf", revision="used:1", days="30", q=new_card[-4:])  # 带上当前记录版本，申请给新卡增加 30 天
+        page = manager.get("/admin/cards").text  # 读取“/admin/cards”的当前值
+        self.assertIn(f'action="{url}"', page)  # 当前使用的卡应提供加时入口
+        self.assertIn('name="revision" value="used:1"', page)  # 表单带上当前卡的状态和天数，方便识别重复提交
+        self.assertNotIn(f'action="/admin/cards/{card_id}/extend"', page)  # 换下来的旧卡不能再加时
+        for days in (1, 30, 365):  # 把日卡、月卡和年卡对应的时长都试一遍
+            self.assertIn(f'name="days" value="{days}"', page)  # 逐个检查可选的加时天数
+        result = manager.post(url, data=extension, follow_redirects=True)  # 提交一份测试表单，记下返回结果
+        self.assertIn("已增加 30 天", result.text)  # 页面要告知这次增加了 30 天
+        self.assertIn("31 天", result.text)  # 加上原有的一天，现在共剩 31 天
+        updated = signed(desktop.get("/api/v1/auth/status?license=1", headers=headers, **options))["license"]  # 从桌面接口取回加时后的授权状态
+        self.assertEqual(updated["days_left"], 31)  # 核对实际保存的剩余天数
+        self.assertEqual(updated["code_tail"], new_card[-4:])  # 加时不应改变卡密尾号
+        self.assertEqual(updated["expires_at"], (current["expires_at"] + timedelta(days=30)).isoformat(" "))  # 从原到期时间往后顺延
+        self.assertIn(updated["expires_at"], browser.get("/account", **options).text)  # 账号页也要显示新的到期时间
+        self.assertIn("31 天", manager.get("/admin/licenses").text)  # 后台授权列表同步显示剩余天数
+        self.assertIn("本次未加时", manager.post(url, data=extension, follow_redirects=True).text)  # 再次提交同一份表单要提示未加时
+        self.assertEqual(db.license_payload(uid), updated)  # 重复提交不能改变授权信息
         # 删除历史卡不动当前授权。删除当前卡后，客户端下次轮询立即清空授权和尾号。
-        for target in (card_id, current["card_id"]):
-            card = next(row for row in db.list_cards() if row["id"] == target)
-            path = f"/admin/cards/{target}/delete"
-            page = manager.get("/admin/cards").text
-            self.assertIn(f'action="{path}"', page)
-            self.assertIn(f'name="revision" value="{card["delete_revision"]}"', page)
-            self.assertIn("剩余天数全部作废", page)
-            args = dict(csrf_token="csrf", revision=card["delete_revision"], confirm_tail=card["code_tail"])
-            response = manager.post(path, data=args, follow_redirects=True)
-            self.assertIn(f"卡密 #{target}（尾号 {card['code_tail']}）已删除", response.text)
-            self.assertNotIn(f'action="{path}"', response.text)
-            if target == card_id:
-                self.assertEqual(db.license_payload(uid), updated)
-        empty = signed(desktop.get("/api/v1/auth/status?license=1", headers=headers, **options))["license"]
-        self.assertEqual(empty["status"], "none")
-        self.assertIsNone(empty["code_tail"])
-        self.assertEqual(empty["card_providers"], [])
-        self.assertFalse(db.redeem_card(new_card, uid)["ok"])
+        for target in (card_id, current["card_id"]):  # 同时覆盖正在使用的卡和其他卡
+            card = next(row for row in db.list_cards() if row["id"] == target)  # 找到当前要操作的卡密记录
+            path = f"/admin/cards/{target}/delete"  # 按目标卡编号拼出删除地址
+            page = manager.get("/admin/cards").text  # 读取“/admin/cards”的当前值
+            self.assertIn(f'action="{path}"', page)  # 每张卡的删除按钮都要指向它自己的地址
+            self.assertIn(f'name="revision" value="{card["delete_revision"]}"', page)  # 删除时带上页面加载时的记录版本
+            self.assertIn("剩余天数全部作废", page)  # 删除前要提醒管理员剩余天数会作废
+            args = dict(csrf_token="csrf", revision=card["delete_revision"], confirm_tail=card["code_tail"])  # 用当前版本和卡密尾号组成删除表单
+            response = manager.post(path, data=args, follow_redirects=True)  # 提交一份测试表单，记下返回结果
+            self.assertIn(f"卡密 #{target}（尾号 {card['code_tail']}）已删除", response.text)  # 成功提示要写明删掉的是哪张卡
+            self.assertNotIn(f'action="{path}"', response.text)  # 刷新后不应再看到这张卡的删除按钮
+            if target == card_id:  # 当前卡被删时还要检查账号是否失去授权
+                self.assertEqual(db.license_payload(uid), updated)  # 删除旧卡不能影响当前授权
+        empty = signed(desktop.get("/api/v1/auth/status?license=1", headers=headers, **options))["license"]  # 再次查询桌面端，看是否已回到未授权状态
+        self.assertEqual(empty["status"], "none")  # 删掉当前卡后账号回到未授权状态
+        self.assertIsNone(empty["code_tail"])  # 清除账号上的卡密尾号
+        self.assertEqual(empty["card_providers"], [])  # 不再保留这张卡开放的模型渠道
+        self.assertFalse(db.redeem_card(new_card, uid)["ok"])  # 已删除的卡密不能再次兑换
         refreshed = signed(desktop.post("/api/v1/auth/refresh", headers=headers, **options))  # 验证刷新令牌仍然可以续期
         self.assertTrue(refreshed["access_token"])  # 检查是否签发了新的访问令牌
         db.delete_account(uid)  # 删除本用例创建的账号
 
-    def test_card_delete_guards_and_atomicity(self):
-        uid = db.create_account("delete-card@example.invalid", "test")
-        code = db.create_cards("month", 30, 1, "tester")[0]
-        row = db.list_cards()[0]
-        card_id = row["id"]
+    def test_card_delete_guards_and_atomicity(self):  # 检查删卡前的限制和多条数据库操作能否一起回滚
+        uid = db.create_account("delete-card@example.invalid", "test")  # 给删卡测试单独建一个账号
+        code = db.create_cards("month", 30, 1, "tester")[0]  # 生成一张还没使用的测试卡
+        row = db.list_cards()[0]  # 取出管理列表中最新的记录
+        card_id = row["id"]  # 后面用编号定位，不依赖列表顺序
 
-        def remove(snapshot):
-            return db.delete_card(card_id, snapshot["code_tail"], snapshot["delete_revision"],
-                                  "tester", "127.0.0.1")[0]
+        def remove(snapshot):  # 提交指定卡密的删除请求
+            return db.delete_card(card_id, snapshot["code_tail"], snapshot["delete_revision"],  # 调用实际的事务方法删除指定卡密
+                                  "tester", "127.0.0.1")[0]  # 模拟本机管理员操作，只取是否成功的标志
 
-        self.assertFalse(remove(dict(row, code_tail="0000")))
-        self.assertTrue(db.redeem_card(code, uid)["ok"])
-        self.assertFalse(remove(row))
-        before = db.list_cards()[0]
-        self.assertTrue(db.extend_card(card_id, 1, "used:30", "tester", "127.0.0.1")[0])
-        self.assertFalse(remove(before))
-        before = db.list_cards()[0]
-        replacement = db.create_cards("day", 1, 1, "tester")[0]
-        self.assertTrue(db.redeem_card(replacement, uid)["ok"])
-        self.assertFalse(remove(before))
-        self.assertTrue(db.set_card_ban(card_id, "test", "tester", "127.0.0.1"))
-        history = next(c for c in db.list_cards() if c["id"] == card_id)
-        self.assertTrue(remove(history))
-        self.assertFalse(remove(history))
-        self.assertEqual(db.license_payload(uid)["code_tail"], replacement[-4:])
+        self.assertFalse(remove(dict(row, code_tail="0000")))  # 确认尾号不对时拒绝删除
+        self.assertTrue(db.redeem_card(code, uid)["ok"])  # 先把测试卡绑到这个账号
+        self.assertFalse(remove(row))  # 兑换后旧的删除请求应该失效
+        before = db.list_cards()[0]  # 保存操作前的记录，稍后模拟旧表单
+        self.assertTrue(db.extend_card(card_id, 1, "used:30", "tester", "127.0.0.1")[0])  # 给已经使用的卡增加一天
+        self.assertFalse(remove(before))  # 加时前打开的删除表单不能再用
+        before = db.list_cards()[0]  # 记下换卡之前的授权关系
+        replacement = db.create_cards("day", 1, 1, "tester")[0]  # 再创建一张用于替换旧授权的卡
+        self.assertTrue(db.redeem_card(replacement, uid)["ok"])  # 换一张卡作为当前授权
+        self.assertFalse(remove(before))  # 换卡后也要拒绝之前的删除请求
+        self.assertTrue(db.set_card_ban(card_id, "test", "tester", "127.0.0.1"))  # 给旧卡加上封禁标记
+        history = next(c for c in db.list_cards() if c["id"] == card_id)  # 从列表中找回已经被替换的历史卡
+        self.assertTrue(remove(history))  # 用最新记录删除历史卡
+        self.assertFalse(remove(history))  # 同一张卡只能删一次
+        self.assertEqual(db.license_payload(uid)["code_tail"], replacement[-4:])  # 账号应该仍然绑定替换后的卡
 
         # 在临时库中模拟审计写入失败，卡密和授权必须同时回滚。
-        current = db.list_cards()[0]
-        card_id = current["id"]
-        with db.cursor(commit=True) as cur:
-            cur.execute("CREATE TRIGGER fail_log BEFORE INSERT ON admin_logs FOR EACH ROW "
-                        "SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='test log failure'")
-        with self.assertRaisesRegex(db.mysql.connector.Error, 'test log failure'):
-            remove(current)
-        with db.cursor(commit=True) as cur:
-            cur.execute("DROP TRIGGER fail_log")
-        self.assertEqual(db.get_license(uid)["card_id"], card_id)
-        self.assertEqual(db.list_cards()[0]["id"], card_id)
-        with ThreadPoolExecutor(max_workers=2) as pool:
-            self.assertCountEqual(list(pool.map(remove, [current, current])), [True, False])
-        self.assertIsNone(db.get_license(uid))
-        self.assertIsNotNone(db.get_account(uid))
-        logs = [r for r in db.list_admin_logs() if r["action"] == "delete_card"]
-        self.assertEqual(len(logs), 2)
-        self.assertNotIn(code, str(logs))
-        self.assertNotIn(replacement, str(logs))
-        for status in ("unused", "disabled"):
-            code = db.create_cards("day", 1, 1, "tester")[0]
-            card_id = db.list_cards()[0]["id"]
-            db.set_card_status(card_id, status)
-            self.assertTrue(remove(db.list_cards()[0]))
-            self.assertFalse(db.redeem_card(code, uid)["ok"])
+        current = db.list_cards()[0]  # 取出当前提供授权的卡密记录
+        card_id = current["id"]  # 保存即将删除的卡密编号
+        with db.cursor(commit=True) as cur:  # 在测试库里准备一次可控的写入失败
+            cur.execute("CREATE TRIGGER fail_log BEFORE INSERT ON admin_logs FOR EACH ROW "  # 用临时触发器让审计日志写入报错
+                        "SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='test log failure'")  # 故意中断这次写入，检查删除能否一起回滚
+        with self.assertRaisesRegex(db.mysql.connector.Error, 'test log failure'):  # 这里预期抛出异常，防止错误输入被当成成功处理
+            remove(current)  # 尝试删除刚才选中的现用卡
+        with db.cursor(commit=True) as cur:  # 回滚检查后恢复测试库的正常写入
+            cur.execute("DROP TRIGGER fail_log")  # 移除专门用来模拟报错的触发器
+        self.assertEqual(db.get_license(uid)["card_id"], card_id)  # 写日志失败时，授权关系要一起回滚
+        self.assertEqual(db.list_cards()[0]["id"], card_id)  # 回滚后卡密列表里仍能查到这张卡
+        with ThreadPoolExecutor(max_workers=2) as pool:  # 同时提交两份删除请求
+            self.assertCountEqual(list(pool.map(remove, [current, current])), [True, False])  # 同时删除两次，只允许其中一次成功
+        self.assertIsNone(db.get_license(uid))  # 删除当前卡后清掉对应授权
+        self.assertIsNotNone(db.get_account(uid))  # 保留用户账号
+        logs = [r for r in db.list_admin_logs() if r["action"] == "delete_card"]  # 筛出本轮删卡产生的审计记录
+        self.assertEqual(len(logs), 2)  # 两次成功删除各留一条操作记录
+        self.assertNotIn(code, str(logs))  # 日志中不能出现旧卡的完整卡密
+        self.assertNotIn(replacement, str(logs))  # 新卡的完整卡密也不能写进日志
+        for status in ("unused", "disabled"):  # 换不同的卡密状态继续检查删除规则
+            code = db.create_cards("day", 1, 1, "tester")[0]  # 为每种状态单独创建测试卡
+            card_id = db.list_cards()[0]["id"]  # 记下新卡的编号
+            db.set_card_status(card_id, status)  # 把卡调整到当前用例需要的状态
+            self.assertTrue(remove(db.list_cards()[0]))  # 没有兑换过的卡也可以删除
+            self.assertFalse(db.redeem_card(code, uid)["ok"])  # 删除后拿原卡密也不能兑换
 
-    def test_card_extension(self):
-        uid = db.create_account("extend@example.invalid", "test")
-        def issue():
-            code = db.create_cards("month", 30, 1, "tester")[0]
-            return code, db.list_cards(code[-4:])[0]["id"]
+    def test_card_extension(self):  # 核对不同状态下的加时规则和并发提交结果
+        uid = db.create_account("extend@example.invalid", "test")  # 创建独立账号，避免和删卡用例共用授权
+        def issue():  # 准备一张供本轮测试使用的卡密
+            code = db.create_cards("month", 30, 1, "tester")[0]  # 生成一张测试卡并保留兑换用的完整卡密
+            return code, db.list_cards(code[-4:])[0]["id"]  # 同时返回管理页中对应的记录
 
-        def extend(card, days, revision):
-            return db.extend_card(card, days, revision, "tester", "127.0.0.1")[0]
+        def extend(card, days, revision):  # 按页面上的状态标记申请加时
+            return db.extend_card(card, days, revision, "tester", "127.0.0.1")[0]  # 模拟管理员使用当前看到的状态申请加时
 
-        code, card = issue()
-        db.set_card_status(card, "disabled")
-        self.assertFalse(extend(card, 1, "unused:30"))
-        db.set_card_status(card, "unused")
-        with ThreadPoolExecutor(max_workers=2) as pool:
-            results = list(pool.map(lambda _: extend(card, 1, "unused:30"), range(2)))
-        self.assertCountEqual(results, [True, False])
-        self.assertTrue(db.redeem_card(code, uid)["ok"])
-        self.assertEqual(db.license_payload(uid)["days_left"], 31)
-        self.assertFalse(extend(card, 1, "unused:31"))
-        db.set_card_ban(card, "test", "tester", "127.0.0.1")
-        self.assertFalse(extend(card, 1, "used:31"))
-        db.set_card_ban(card, None, "tester", "127.0.0.1")
-        with db.cursor(commit=True) as cur:
-            cur.execute("UPDATE licenses SET expires_at=NOW()-INTERVAL 15 DAY WHERE account_id=%s", (uid,))
-        self.assertEqual(db.license_payload(uid)["status"], "expired")
-        now = datetime.now().replace(microsecond=0)
-        with patch.object(db, "_now", return_value=now):
-            self.assertTrue(extend(card, 365, "used:31"))
-            self.assertEqual(db.get_license(uid)["expires_at"], now + timedelta(days=365))
-            self.assertEqual(db.license_payload(uid)["status"], "active")
-        self.assertTrue(extend(card, 1, "used:396"))
-        self.assertEqual(db.get_license(uid)["expires_at"], now + timedelta(days=366))
-        replacement, other = issue()
-        self.assertTrue(db.redeem_card(replacement, uid)["ok"])
-        after = db.get_license(uid)
-        self.assertFalse(extend(card, 30, "used:397"))
-        self.assertEqual(db.get_license(uid), after)
-        with db.cursor(commit=True) as cur:
-            cur.execute("UPDATE licenses SET status='revoked' WHERE account_id=%s", (uid,))
-        self.assertFalse(extend(other, 30, "used:30"))
-        logs = [r for r in db.list_admin_logs() if r["target"] == str(card) and r["action"] == "extend_card"]
-        self.assertEqual(len(logs), 3)
-        db.delete_account(uid)
-        self.assertFalse(extend(other, 30, "used:30"))
+        code, card = issue()  # 取出兑换码和后台记录
+        db.set_card_status(card, "disabled")  # 先把卡调到限制使用的状态
+        self.assertFalse(extend(card, 1, "unused:30"))  # 已停用的卡不能加时
+        db.set_card_status(card, "unused")  # 再恢复卡密，准备并发提交
+        with ThreadPoolExecutor(max_workers=2) as pool:  # 让两个线程拿相同的状态标记同时加时
+            results = list(pool.map(lambda _: extend(card, 1, "unused:30"), range(2)))  # 单独复制一份results，方便后面修改
+        self.assertCountEqual(results, [True, False])  # 同时提交相同的加时请求，只生效一次
+        self.assertTrue(db.redeem_card(code, uid)["ok"])  # 加时后仍能正常兑换
+        self.assertEqual(db.license_payload(uid)["days_left"], 31)  # 兑换时要算上刚加的那一天
+        self.assertFalse(extend(card, 1, "unused:31"))  # 兑换后不能沿用未使用时的表单
+        db.set_card_ban(card, "test", "tester", "127.0.0.1")  # 设定封禁原因，检查封禁卡不能加时
+        self.assertFalse(extend(card, 1, "used:31"))  # 已封禁的卡也不能加时
+        db.set_card_ban(card, None, "tester", "127.0.0.1")  # 解除测试封禁，继续检查过期授权
+        with db.cursor(commit=True) as cur:  # 在测试库里模拟卡密已过期
+            cur.execute("UPDATE licenses SET expires_at=NOW()-INTERVAL 15 DAY WHERE account_id=%s", (uid,))  # 把授权到期时间改到过去
+        self.assertEqual(db.license_payload(uid)["status"], "expired")  # 先确认这份授权已经过期
+        now = datetime.now().replace(microsecond=0)  # 固定当前时刻，便于核对重新计时的结果
+        with patch.object(db, "_now", return_value=now):  # 固定当前时间，方便核对续费后的到期日
+            self.assertTrue(extend(card, 365, "used:31"))  # 给过期的卡续上一年
+            self.assertEqual(db.get_license(uid)["expires_at"], now + timedelta(days=365))  # 过期后续费从当前时间开始算
+            self.assertEqual(db.license_payload(uid)["status"], "active")  # 续费后恢复授权
+        self.assertTrue(extend(card, 1, "used:396"))  # 有效期内再加一天
+        self.assertEqual(db.get_license(uid)["expires_at"], now + timedelta(days=366))  # 这一天应接在刚续的一年后面
+        replacement, other = issue()  # 用另一张卡接替当前授权
+        self.assertTrue(db.redeem_card(replacement, uid)["ok"])  # 换一张卡接管授权
+        after = db.get_license(uid)  # 读取续卡后的授权，避免误改旧卡
+        self.assertFalse(extend(card, 30, "used:397"))  # 旧卡不能再给账号续费
+        self.assertEqual(db.get_license(uid), after)  # 旧卡的请求不能改动新授权
+        with db.cursor(commit=True) as cur:  # 准备一条不能继续加时的授权记录
+            cur.execute("UPDATE licenses SET status='revoked' WHERE account_id=%s", (uid,))  # 修改授权状态来模拟失效场景
+        self.assertFalse(extend(other, 30, "used:30"))  # 被撤销的授权不能靠加时恢复
+        logs = [r for r in db.list_admin_logs() if r["target"] == str(card) and r["action"] == "extend_card"]  # 只统计真正写入的加时日志
+        self.assertEqual(len(logs), 3)  # 只有成功的三次加时才记入日志
+        db.delete_account(uid)  # 删除本次用例创建的账号
+        self.assertFalse(extend(other, 30, "used:30"))  # 账号删除后不能再给原卡加时
 
     def test_history(self):  # 检查历史版本同步是否会重复或倒退
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))  # 创建用完自动清理的发行目录

@@ -599,67 +599,67 @@ tbody tr:hover {  /* 鼠标所在的表格行 */
   background: #a9241f  /* 背景用暗红色 */
 }  /* 鼠标指向的危险操作按钮样式结束 */
 
-.card-delete {
-  margin-top: 8px;
-}
+.card-delete {  /* 删除卡密的展开区域 */
+  margin-top: 8px;  /* 上边距设为 8px */
+}  /* 删除卡密的展开区域结束 */
 
-.card-delete summary {
-  cursor: pointer;
-  white-space: nowrap;
-  color: var(--danger);
-  font-weight: 600;
-}
+.card-delete summary {  /* 删卡展开按钮 */
+  cursor: pointer;  /* 指针变成手形，表示可以点击 */
+  white-space: nowrap;  /* 保持在一行内显示 */
+  color: var(--danger);  /* 文字颜色用 警示红 */
+  font-weight: 600;  /* 字重用 600 */
+}  /* 删卡展开按钮结束 */
 
-.card-delete form {
-  width: 232px;
-  margin: 8px 0;
-  padding: 12px;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-}
+.card-delete form {  /* 删卡表单 */
+  width: 232px;  /* 宽度设为 232px */
+  margin: 8px 0;  /* 外边距设为 8px 0 */
+  padding: 12px;  /* 内边距设为 12px */
+  white-space: normal;  /* 文字太长时允许折行 */
+  overflow-wrap: anywhere;  /* 长串文字放不下就从中间换行 */
+  border: 1px solid var(--line);  /* 设置边框，使用 1px solid var(--line) */
+  border-radius: 8px;  /* 圆角半径设为 8px */
+}  /* 删卡表单结束 */
 
-.card-delete p {
-  color: var(--danger);
-  margin: 6px 0 12px;
-}
+.card-delete p {  /* 删卡提示 */
+  color: var(--danger);  /* 文字颜色用 警示红 */
+  margin: 6px 0 12px;  /* 外边距设为 6px 0 12px */
+}  /* 删卡提示结束 */
 
-.card-delete input[type=text] {
-  width: 100%;
-  margin: 6px 0 10px;
-}
+.card-delete input[type=text] {  /* 删卡尾号输入框 */
+  width: 100%;  /* 宽度设为 100% */
+  margin: 6px 0 10px;  /* 外边距设为 6px 0 10px */
+}  /* 删卡尾号输入框结束 */
 
-.card-extension {
-  margin-bottom: 8px;
-}
+.card-extension {  /* 给卡密加时的展开区域 */
+  margin-bottom: 8px;  /* 下边距设为 8px */
+}  /* 给卡密加时的展开区域结束 */
 
-.card-extension summary {
-  color: var(--primary);
-  cursor: pointer;
-  font-weight: 600;
-  white-space: nowrap;
-}
+.card-extension summary {  /* 加时展开按钮 */
+  color: var(--primary);  /* 文字颜色用 主题色 */
+  cursor: pointer;  /* 指针变成手形，表示可以点击 */
+  font-weight: 600;  /* 字重用 600 */
+  white-space: nowrap;  /* 保持在一行内显示 */
+}  /* 加时展开按钮结束 */
 
-.card-extension form {
-  padding: 10px 0 2px;
-  white-space: normal;
-}
+.card-extension form {  /* 加时表单 */
+  padding: 10px 0 2px;  /* 内边距设为 10px 0 2px */
+  white-space: normal;  /* 文字太长时允许折行 */
+}  /* 加时表单结束 */
 
-.card-extension p {
-  margin: 0 0 8px;
-}
+.card-extension p {  /* 加时提示 */
+  margin: 0 0 8px;  /* 外边距设为 0 0 8px */
+}  /* 加时提示结束 */
 
-.extension-options {
-  display: flex;
-  gap: 6px;
-}
+.extension-options {  /* 加时天数选项 */
+  display: flex;  /* 让里面的元素按顺序排开 */
+  gap: 6px;  /* 元素间距设为 6px */
+}  /* 加时天数选项结束 */
 
-.extension-options .btn {
-  white-space: nowrap;
-  color: var(--primary);
-  background: var(--primary-soft);
-}
+.extension-options .btn {  /* 每个加时按钮 */
+  white-space: nowrap;  /* 保持在一行内显示 */
+  color: var(--primary);  /* 文字颜色用 主题色 */
+  background: var(--primary-soft);  /* 背景用 浅绿色 */
+}  /* 每个加时按钮结束 */
 
 .btn.ok:hover {  /* 鼠标指向的确认按钮 */
   background: #226244  /* 背景用深绿色 */

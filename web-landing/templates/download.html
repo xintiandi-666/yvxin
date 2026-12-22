@@ -1,190 +1,190 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{# 复用官网的导航和页脚 #}
 {# 客户端下载：平台说明、安装包链接与安装步骤。 #}
-{% block title %}下载 Windows 客户端 · Yvxin Agent{% endblock %}
-{% block extra_head %}
-  <meta name="description"
-        content="下载 Yvxin Agent Windows 客户端，查看系统要求、安装步骤与版本说明。">
-{% endblock %}
+{% block title %}下载 Windows 客户端 · Yvxin Agent{% endblock %}{# 标签页标明下载平台和产品名 #}
+{% block extra_head %}{# 补充本页的页面信息 #}
+  <meta name="description"{# 为搜索结果提供页面摘要 #}
+        content="下载 Yvxin Agent Windows 客户端，查看系统要求、安装步骤与版本说明。">{# 概括下载、安装和版本信息 #}
+{% endblock %}{# 这一段模板内容到此结束 #}
 
-{% block content %}
-  <div class="download-wrap" id="download-main">
-    <section class="download-intro" aria-labelledby="download-title">
-      <div class="download-copy">
-        <p class="eyeline">
-          <span class="small-rule" aria-hidden="true"></span> 桌面客户端 / WINDOWS
-        </p>
-        <h1 id="download-title">
-          Yvxin Agent<span>Windows 版</span>
-        </h1>
-        <p class="intro-text">
-          可以直接聊天，也可以选一个项目文件夹，切到工作模式查代码、排查报错或修改文件。
-        </p>
-        {% if download_available %}
-          <a class="download-button"
-             href="{{ release.download_url }}"
-             download>
-            <svg viewBox="0 0 24 24"
-                 width="20"
-                 height="20"
-                 fill="none"
-                 stroke="currentColor"
-                 stroke-width="1.7"
-                 aria-hidden="true">
-              <path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5" />
-            </svg>
-            下载 Windows 版 <span aria-hidden="true">↗</span>
-          </a>
-          <p class="download-meta">v{{ release.version }}<span>·</span>{% if size_mb %}{{ size_mb }} MB<span>·</span>{% endif %}64 位安装包</p>
-        {% else %}
-          <button class="download-button" disabled>安装包准备中</button>
-          <p class="download-meta">请稍后再试，或通过页面底部联系我们。</p>
-        {% endif %}
-        <p class="platform-note">适用于 Windows 10 / 11。</p>
-      </div>
-      <figure class="product-preview">
-        <div class="preview-label">
-          <span>客户端工作台</span>
-          <span aria-hidden="true">01 / DESKTOP</span>
-        </div>
-        <video id="agent-demo" width="1920" height="1200"
-               src="{{ url_for('landing.static', filename='agent-demo-045.mp4') }}"
-               poster="{{ url_for('landing.static', filename='agent-demo-045.png') }}"
-               muted loop playsinline controls preload="metadata"
-               aria-label="示例对话。用户输入金额相加的问题，Yvxin Agent 解释浮点误差，改用十进制计算，订单金额显示为 0.30 元。">
-          <a href="{{ url_for('landing.static', filename='agent-demo-045.mp4') }}">观看演示视频</a>
-        </video>
-        <figcaption>
-          <span>深色模式 · 工作演示</span>
-          <button type="button" hidden aria-controls="agent-demo" id="demo-toggle" aria-label="播放演示"></button>
-          <a href="{{ url_for('landing.screenshots') }}">查看界面 <span aria-hidden="true">↗</span>
-          </a>
-        </figcaption>
-      </figure>
-      <script>
-        const demo = document.getElementById('agent-demo');
-        const toggle = document.getElementById('demo-toggle');
-        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-        function syncPlayback() {
-          const english = document.documentElement.lang === 'en';
-          toggle.title = demo.paused ? (english ? 'Play demo' : '播放演示') : (english ? 'Pause demo' : '暂停演示');
-          toggle.setAttribute('aria-label', toggle.title);
-          toggle.classList.toggle('is-playing', !demo.paused);
-        }
-        function togglePlayback() {
-          if (demo.paused) demo.play().catch(syncPlayback);
-          else demo.pause();
-        }
-        demo.controls = false;
-        toggle.hidden = false;
-        syncPlayback();
-        demo.addEventListener('play', syncPlayback);
-        demo.addEventListener('pause', syncPlayback);
-        document.addEventListener('languagechange', syncPlayback);
-        demo.addEventListener('click', togglePlayback);
-        toggle.addEventListener('click', togglePlayback);
-        document.addEventListener('DOMContentLoaded', () => {
-          if (!reducedMotion.matches) demo.play().catch(syncPlayback);
-        });
-        reducedMotion.addEventListener('change', e => {
-          if (e.matches) demo.pause();
-        });
-      </script>
-    </section>
+{% block content %}{# 把下面的内容放进公共布局的主体 #}
+  <div class="download-wrap" id="download-main">{# 让链接能直接定位到下载区 #}
+    <section class="download-intro" aria-labelledby="download-title">{# 用下载标题给介绍区命名 #}
+      <div class="download-copy">{# 把产品简介和下载入口放在一起 #}
+        <p class="eyeline">{# 在标题上方标明栏目 #}
+          <span class="small-rule" aria-hidden="true"></span> 桌面客户端 / WINDOWS{# 标明适用平台，读屏时略过装饰短线 #}
+        </p>{# 说明文字结束 #}
+        <h1 id="download-title">{# 供介绍区引用的主标题 #}
+          Yvxin Agent<span>Windows 版</span>{# 把系统名称放到产品名下方 #}
+        </h1>{# 主标题结束 #}
+        <p class="intro-text">{# 简述客户端能做什么 #}
+          可以直接聊天，也可以选一个项目文件夹，切到工作模式查代码、排查报错或修改文件。{# 解释普通对话和处理项目时的区别 #}
+        </p>{# 说明文字结束 #}
+        {% if download_available %}{# 有可用的安装包才放下载链接 #}
+          <a class="download-button"{# 把下载入口做成醒目的按钮 #}
+             href="{{ release.download_url }}"{# 使用当前发行版的安装包地址 #}
+             download>{# 提示浏览器将目标保存为文件 #}
+            <svg viewBox="0 0 24 24"{# 用 24 格见方的坐标绘制下载图标 #}
+                 width="20"{# 显示宽度为 20 像素 #}
+                 height="20"{# 高度与宽度相同 #}
+                 fill="none"{# 图形内部留空 #}
+                 stroke="currentColor"{# 描边跟随文字颜色 #}
+                 stroke-width="1.7"{# 线宽设为 1.7 个图形单位 #}
+                 aria-hidden="true">{# 图标只作装饰，读屏时跳过 #}
+              <path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5" />{# 画出向下的箭头和托盘 #}
+            </svg>{# 图标轮廓到这里画完 #}
+            下载 Windows 版 <span aria-hidden="true">↗</span>{# 说明下载的是 Windows 版，箭头只作装饰 #}
+          </a>{# 链接在这里结束 #}
+          <p class="download-meta">v{{ release.version }}<span>·</span>{% if size_mb %}{{ size_mb }} MB<span>·</span>{% endif %}64 位安装包</p>{# 列出版本和架构，能取到大小时再显示兆字节数 #}
+        {% else %}{# 其他情况显示下面的内容 #}
+          <button class="download-button" disabled>安装包准备中</button>{# 安装包未就绪就禁用下载按钮 #}
+          <p class="download-meta">请稍后再试，或通过页面底部联系我们。</p>{# 给出稍后重试和联系帮助两种办法 #}
+        {% endif %}{# 这段条件显示到这里结束 #}
+        <p class="platform-note">适用于 Windows 10 / 11。</p>{# 列出安装包支持的 Windows 版本 #}
+      </div>{# 这组内容结束 #}
+      <figure class="product-preview">{# 把客户端预览图和图注放在一起 #}
+        <div class="preview-label">{# 预览图上方放说明和编号 #}
+          <span>客户端工作台</span>{# 标出下方演示的是客户端 #}
+          <span aria-hidden="true">01 / DESKTOP</span>{# 截图编号只作装饰 #}
+        </div>{# 预览说明结束 #}
+        <video id="agent-demo" width="1920" height="1200"{# 先预留图片尺寸，加载时页面不会上下跳动 #}
+               src="{{ url_for('landing.static', filename='agent-demo-045.mp4') }}"{# 视频地址指向本地演示文件 #}
+               poster="{{ url_for('landing.static', filename='agent-demo-045.png') }}"{# 视频开始播放前先显示预览图 #}
+               muted loop playsinline controls preload="metadata"{# 视频静音循环，手机上可以原地播放 #}
+               aria-label="示例对话。用户输入金额相加的问题，Yvxin Agent 解释浮点误差，改用十进制计算，订单金额显示为 0.30 元。">{# 为读屏用户说明这个入口的用途 #}
+          <a href="{{ url_for('landing.static', filename='agent-demo-045.mp4') }}">观看演示视频</a>{# 浏览器不能直接播放时可点链接看演示 #}
+        </video>{# 不支持视频的浏览器也能看到上面的链接 #}
+        <figcaption>{# 给上面的截图配说明 #}
+          <span>深色模式 · 工作演示</span>{# 标出演示采用的主题和模式 #}
+          <button type="button" hidden aria-controls="agent-demo" id="demo-toggle" aria-label="播放演示"></button>{# 为读屏用户说明这个入口的用途 #}
+          <a href="{{ url_for('landing.screenshots') }}">查看界面 <span aria-hidden="true">↗</span>{# 打开客户端界面预览页 #}
+          </a>{# 链接在这里结束 #}
+        </figcaption>{# 图注到这里结束 #}
+      </figure>{# 截图和说明到这里结束 #}
+      <script>{# 处理演示视频的播放、暂停和语言切换 #}
+        const demo = document.getElementById('agent-demo');{# 找到演示视频 #}
+        const toggle = document.getElementById('demo-toggle');{# 取得视频旁边的播放按钮 #}
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');{# 查看系统是否希望减少动态效果 #}
+        {# 让按钮图案和文字跟着播放状态变化 #}function syncPlayback() {
+          const english = document.documentElement.lang === 'en';{# 按当前网页语言选择提示 #}
+          toggle.title = demo.paused ? (english ? 'Play demo' : '播放演示') : (english ? 'Pause demo' : '暂停演示');{# 暂停时提示播放，播放时提示暂停 #}
+          toggle.setAttribute('aria-label', toggle.title);{# 为读屏用户说明这个入口的用途 #}
+          toggle.classList.toggle('is-playing', !demo.paused);{# 用样式区分播放和暂停两种状态 #}
+        }{# 播放按钮的状态已同步 #}
+        {# 点击视频和按钮都调用这个方法 #}function togglePlayback() {
+          if (demo.paused) demo.play().catch(syncPlayback);{# 尝试恢复播放，浏览器阻止时刷新按钮 #}
+          else demo.pause();{# 正在播放就暂停 #}
+        }{# 视频切换操作到此结束 #}
+        demo.controls = false;{# 脚本可用时换成页面自己的控制按钮 #}
+        toggle.hidden = false;{# 按钮准备好以后再显示 #}
+        syncPlayback();{# 首次显示就校准按钮状态 #}
+        demo.addEventListener('play', syncPlayback);{# 开始播放后切到暂停图标 #}
+        demo.addEventListener('pause', syncPlayback);{# 暂停后切回播放图标 #}
+        document.addEventListener('languagechange', syncPlayback);{# 换语言时同时更新视频按钮 #}
+        demo.addEventListener('click', togglePlayback);{# 点视频本身也能暂停或继续 #}
+        toggle.addEventListener('click', togglePlayback);{# 按钮和视频共用同一套操作 #}
+        {# 页面就绪后决定是否自动播放 #}document.addEventListener('DOMContentLoaded', () => {
+          if (!reducedMotion.matches) demo.play().catch(syncPlayback);{# 用户没有要求减少动画才尝试播放 #}
+        });{# 首次播放处理结束 #}
+        {# 系统偏好改变后立即响应 #}reducedMotion.addEventListener('change', e => {
+          if (e.matches) demo.pause();{# 用户打开减少动画选项就暂停演示 #}
+        });{# 动态效果监听设置完成 #}
+      </script>{# 视频控件初始化完毕 #}
+    </section>{# 下载介绍结束 #}
 
-    <div class="download-facts" aria-label="使用前了解">
-      <div>
-        <span class="fact-label">运行环境</span>
-        <strong>Windows 10 / 11 · x64</strong>
-      </div>
-      <div>
-        <span class="fact-label">模型接入</span>
-        <strong>自带 API Key 或使用卡密</strong>
-      </div>
-      <div>
-        <span class="fact-label">文件修改</span>
-        <strong>默认逐次确认，可设置自动批准</strong>
-      </div>
-    </div>
+    <div class="download-facts" aria-label="使用前了解">{# 汇总使用前应了解的事项 #}
+      <div>{# 把名称和说明文字放在图标旁 #}
+        <span class="fact-label">运行环境</span>{# 提示查看系统要求 #}
+        <strong>Windows 10 / 11 · x64</strong>{# 列出系统版本和处理器架构 #}
+      </div>{# 这组内容结束 #}
+      <div>{# 把名称和说明文字放在图标旁 #}
+        <span class="fact-label">模型接入</span>{# 说明如何连接模型 #}
+        <strong>自带 API Key 或使用卡密</strong>{# 列出个人密钥和卡密两种选项 #}
+      </div>{# 这组内容结束 #}
+      <div>{# 把名称和说明文字放在图标旁 #}
+        <span class="fact-label">文件修改</span>{# 提示关注文件修改权限 #}
+        <strong>默认逐次确认，可设置自动批准</strong>{# 说明默认要确认，也能开启自动批准 #}
+      </div>{# 这组内容结束 #}
+    </div>{# 这组内容结束 #}
 
-    <section class="setup-guide" aria-labelledby="setup-title">
-      <div class="section-label">
-        <span>开始使用</span>
-        <h2 id="setup-title">安装与首次登录</h2>
-        <p>首次使用需要联网并登录账号。</p>
-      </div>
-      <ol class="setup-steps">
-        <li>
-          <span class="step-no" aria-hidden="true">01</span>
-          <div>
-            <h3>安装客户端</h3>
-            <p>打开下载的安装包，确认系统权限提示。默认安装到 <code>C:\Program Files\YvxinAgent</code>。</p>
-          </div>
-        </li>
-        <li>
-          <span class="step-no" aria-hidden="true">02</span>
-          <div>
-            <h3>登录并连接模型</h3>
-            <p>在浏览器中登录后，回到客户端。打开「模型与密钥」填写 API Key，或在「卡密与授权」里兑换卡密。</p>
-          </div>
-        </li>
-        <li>
-          <span class="step-no" aria-hidden="true">03</span>
-          <div>
-            <h3>开始对话或选择项目</h3>
-            <p>新对话默认使用对话模式。要处理项目文件，点输入框上方的「选择目录」，选好文件夹后就会进入工作模式。</p>
-          </div>
-        </li>
-      </ol>
-    </section>
+    <section class="setup-guide" aria-labelledby="setup-title">{# 用安装标题标识新手指南 #}
+      <div class="section-label">{# 把栏目名称和小标题放在一起 #}
+        <span>开始使用</span>{# 标明下面是入门步骤 #}
+        <h2 id="setup-title">安装与首次登录</h2>{# 用标题概括下方内容 #}
+        <p>首次使用需要联网并登录账号。</p>{# 提醒首次使用的联网和账号要求 #}
+      </div>{# 小节标题结束 #}
+      <ol class="setup-steps">{# 按先后顺序列出上手步骤 #}
+        <li>{# 单独列出一步 #}
+          <span class="step-no" aria-hidden="true">01</span>{# 显示第一步编号，读屏时避免重复 #}
+          <div>{# 把名称和说明文字放在图标旁 #}
+            <h3>安装客户端</h3>{# 第一步先安装程序 #}
+            <p>打开下载的安装包，确认系统权限提示。默认安装到 <code>C:\Program Files\YvxinAgent</code>。</p>{# 说明权限提示和默认安装位置 #}
+          </div>{# 这组内容结束 #}
+        </li>{# 这一步到这里结束 #}
+        <li>{# 单独列出一步 #}
+          <span class="step-no" aria-hidden="true">02</span>{# 显示第二步编号，读屏时避免重复 #}
+          <div>{# 把名称和说明文字放在图标旁 #}
+            <h3>登录并连接模型</h3>{# 第二步登录并设置模型 #}
+            <p>在浏览器中登录后，回到客户端。打开「模型与密钥」填写 API Key，或在「卡密与授权」里兑换卡密。</p>{# 说明从网页登录到模型配置的顺序 #}
+          </div>{# 这组内容结束 #}
+        </li>{# 这一步到这里结束 #}
+        <li>{# 单独列出一步 #}
+          <span class="step-no" aria-hidden="true">03</span>{# 显示第三步编号，读屏时避免重复 #}
+          <div>{# 把名称和说明文字放在图标旁 #}
+            <h3>开始对话或选择项目</h3>{# 用标题概括下方内容 #}
+            <p>新对话默认使用对话模式。要处理项目文件，点输入框上方的「选择目录」，选好文件夹后就会进入工作模式。</p>{# 第一次选项目目录时切到工作模式 #}
+          </div>{# 这组内容结束 #}
+        </li>{# 这一步到这里结束 #}
+      </ol>{# 入门步骤到这里结束 #}
+    </section>{# 本节内容结束 #}
 
-    <section class="download-help" aria-labelledby="help-title">
-      <div class="section-label">
-        <span>下载与安装</span>
-        <h2 id="help-title">常见问题</h2>
-      </div>
-      <div class="help-list">
-        <details>
-          <summary>
-            浏览器或安全软件提示风险，怎么办？<span aria-hidden="true">+</span>
-          </summary>
-          <div class="answer">
-            <p>先确认安装包来自本站。当前构建尚未使用代码签名证书，浏览器可能因文件缺少下载信誉而提示确认。若安全软件报毒，请先暂停安装，保留检测名称与文件信息，联系我们核查。</p>
-            <p>不建议关闭安全防护或直接忽略检测结果。{% if checksums_available %} <a href="/download/SHA256SUMS.txt">下载 SHA-256 校验信息</a>。{% endif %}</p>
-          </div>
-        </details>
-        <details>
-          <summary>
-            已有旧版本，需要先卸载吗？<span aria-hidden="true">+</span>
-          </summary>
-          <div class="answer">
-            <p>通常不需要。从 v0.3.22 起，点击“立即更新”并确认 Windows 安装授权，更新完成后会自动打开应用。更早版本可下载本页安装包覆盖安装，保留对话和设置。</p>
-          </div>
-        </details>
-        <details>
-          <summary>
-            如何卸载？为什么目录暂时删不掉？<span aria-hidden="true">+</span>
-          </summary>
-          <div class="answer">
-            <p>打开 Windows「设置 → 应用」，找到 Yvxin Agent 并卸载。完成后关闭卸载窗口，清理程序会在进程退出后自动删除程序文件；被占用时会重试。</p>
-            <p>如果选择保留本地数据，或安装目录里有你自己的文件，相应文件会保留。{% if uninstaller_available %}系统卸载入口不可用时，可 <a href="/download/YvxinAgent-Uninstall.exe" download>下载独立卸载工具</a>。{% endif %}</p>
-          </div>
-        </details>
-        <details>
-          <summary>
-            下载客户端后，还需要付费吗？<span aria-hidden="true">+</span>
-          </summary>
-          <div class="answer">
-            <p>客户端免费下载。用自己的 API Key，费用由模型厂商收取。也可以购买卡密使用平台提供的模型。 <a href="{{ url_for('landing.pricing') }}">查看卡密价格</a></p>
-          </div>
-        </details>
-      </div>
-    </section>
-    <aside class="download-contact">
-      <p>
-        没找到答案？<span>把遇到的问题告诉我们。</span>
-      </p>
-      <a href="mailto:huangyvxinhuang@gmail.com">huangyvxinhuang@gmail.com <span aria-hidden="true">↗</span>
-      </a>
-    </aside>
-  </div>
-{% endblock %}
+    <section class="download-help" aria-labelledby="help-title">{# 让读屏用户用问题标题定位帮助区 #}
+      <div class="section-label">{# 把栏目名称和小标题放在一起 #}
+        <span>下载与安装</span>{# 标明是安装相关的问题 #}
+        <h2 id="help-title">常见问题</h2>{# 用标题概括下方内容 #}
+      </div>{# 小节标题结束 #}
+      <div class="help-list">{# 把可展开的问题集中排列 #}
+        <details>{# 每个问题可以单独展开 #}
+          <summary>{# 点击问题可以查看或收起答案 #}
+            浏览器或安全软件提示风险，怎么办？<span aria-hidden="true">+</span>{# 询问安装包风险提示，跳过装饰加号 #}
+          </summary>{# 问题标题到这里结束 #}
+          <div class="answer">{# 下方放对应的解答 #}
+            <p>先确认安装包来自本站。当前构建尚未使用代码签名证书，浏览器可能因文件缺少下载信誉而提示确认。若安全软件报毒，请先暂停安装，保留检测名称与文件信息，联系我们核查。</p>{# 说明下载警告的原因和收到报毒后的处理方法 #}
+            <p>不建议关闭安全防护或直接忽略检测结果。{% if checksums_available %} <a href="/download/SHA256SUMS.txt">下载 SHA-256 校验信息</a>。{% endif %}</p>{# 带用户到 Windows 客户端下载页 #}
+          </div>{# 问题解答结束 #}
+        </details>{# 折叠区结束 #}
+        <details>{# 每个问题可以单独展开 #}
+          <summary>{# 点击问题可以查看或收起答案 #}
+            已有旧版本，需要先卸载吗？<span aria-hidden="true">+</span>{# 询问旧版本能否直接更新 #}
+          </summary>{# 问题标题到这里结束 #}
+          <div class="answer">{# 下方放对应的解答 #}
+            <p>通常不需要。从 v0.3.22 起，点击“立即更新”并确认 Windows 安装授权，更新完成后会自动打开应用。更早版本可下载本页安装包覆盖安装，保留对话和设置。</p>{# 按旧版版本号分别介绍自动更新和覆盖安装 #}
+          </div>{# 问题解答结束 #}
+        </details>{# 折叠区结束 #}
+        <details>{# 每个问题可以单独展开 #}
+          <summary>{# 点击问题可以查看或收起答案 #}
+            如何卸载？为什么目录暂时删不掉？<span aria-hidden="true">+</span>{# 询问卸载和目录占用问题 #}
+          </summary>{# 问题标题到这里结束 #}
+          <div class="answer">{# 下方放对应的解答 #}
+            <p>打开 Windows「设置 → 应用」，找到 Yvxin Agent 并卸载。完成后关闭卸载窗口，清理程序会在进程退出后自动删除程序文件；被占用时会重试。</p>{# 说明卸载入口以及为什么要等窗口关闭 #}
+            <p>如果选择保留本地数据，或安装目录里有你自己的文件，相应文件会保留。{% if uninstaller_available %}系统卸载入口不可用时，可 <a href="/download/YvxinAgent-Uninstall.exe" download>下载独立卸载工具</a>。{% endif %}</p>{# 带用户到 Windows 客户端下载页 #}
+          </div>{# 问题解答结束 #}
+        </details>{# 折叠区结束 #}
+        <details>{# 每个问题可以单独展开 #}
+          <summary>{# 点击问题可以查看或收起答案 #}
+            下载客户端后，还需要付费吗？<span aria-hidden="true">+</span>{# 询问客户端和模型的费用 #}
+          </summary>{# 问题标题到这里结束 #}
+          <div class="answer">{# 下方放对应的解答 #}
+            <p>客户端免费下载。用自己的 API Key，费用由模型厂商收取。也可以购买卡密使用平台提供的模型。 <a href="{{ url_for('landing.pricing') }}">查看卡密价格</a></p>{# 把需要买卡的用户带到价格和购买说明 #}
+          </div>{# 问题解答结束 #}
+        </details>{# 折叠区结束 #}
+      </div>{# 常见问题列表结束 #}
+    </section>{# 下载帮助结束 #}
+    <aside class="download-contact">{# 常见问题下方放联系入口 #}
+      <p>{# 另起一段说明 #}
+        没找到答案？<span>把遇到的问题告诉我们。</span>{# 邀请用户反馈其他问题 #}
+      </p>{# 说明文字结束 #}
+      <a href="mailto:huangyvxinhuang@gmail.com">huangyvxinhuang@gmail.com <span aria-hidden="true">↗</span>{# 点击地址即可写邮件，读屏时略过箭头 #}
+      </a>{# 链接在这里结束 #}
+    </aside>{# 联系信息结束 #}
+  </div>{# 页面内容区结束 #}
+{% endblock %}{# 这一段模板内容到此结束 #}

@@ -4,8 +4,8 @@ import re  # 检查服务端返回的版本号格式
 import secrets  # 为每次登录生成独立的随机串
 from urllib.parse import quote  # 把设备名等内容转成能放进网址的形式
 
-from ..i18n import set_language, tr
-from .language import bind_shell, language_buttons
+from ..i18n import set_language, tr  # 让登录窗口使用客户端选中的语言
+from .language import bind_shell, language_buttons  # 准备语言切换按钮和固定文案的刷新方法
 from PyQt5.QtCore import Qt, QThreadPool, QUrl, pyqtSignal  # 使用 Qt 的线程池、网址和窗口信号
 from PyQt5.QtGui import QDesktopServices, QIcon, QKeySequence, QPixmap  # 通过桌面服务打开链接，并加载图标和快捷键
 from PyQt5.QtWidgets import (QApplication, QFrame, QHBoxLayout, QInputDialog,  # 准备应用窗口、面板布局和输入对话框
@@ -54,6 +54,7 @@ QProgressBar::chunk { background: #1d1d1b; border-radius: 3px; }
 """  # 登录页会在使用时按当前字号设置缩放
 
 
+# 深色模式下，登录面板和左侧品牌区分开配色
 DARK_QSS = """
 #LoginRoot, #RightPanel { background: #151517; }
 #LoginRoot QWidget { color: #efeff1; }
@@ -67,7 +68,7 @@ DARK_QSS = """
 #LoginRoot #PrimaryBtn:hover { background: #ffffff; }
 #LoginRoot #PrimaryBtn:disabled { background: #444a53; color: #b2b7c0; }
 QProgressBar::chunk { background: #82afff; }
-"""
+"""  # 深色模式下单独调整登录卡片和输入控件的颜色
 
 
 class LoginWindow(QWidget):  # 让登录窗口统一接收各个后台任务的结果
@@ -76,7 +77,7 @@ class LoginWindow(QWidget):  # 让登录窗口统一接收各个后台任务的�
     def __init__(self, app_settings: dict):  # 按本地设置准备登录窗口
         super().__init__()  # 先初始化 Qt 窗口
         self.settings = app_settings  # 保留启动时加载的设置
-        set_language(self.settings.get("language"))
+        set_language(self.settings.get("language"))  # 先读上次保存的语言，再创建界面
         self.scale = settings.font_scale(app_settings)  # 读取用户选择的字号倍率
         self.poll_worker = None  # 还没开始等待网页登录
         self.version_data = None  # 暂时没有可用的发行信息
@@ -90,34 +91,34 @@ class LoginWindow(QWidget):  # 让登录窗口统一接收各个后台任务的�
         self.setWindowTitle("Yvxin Agent · 登录")  # 设置任务栏和标题栏显示的名称
         self.setWindowIcon(QIcon(str(ICON_PATH)))  # 使用程序自带图标
         self.setObjectName("LoginRoot")  # 对应样式表里的窗口背景
-        dark = self.settings.get("theme", "dark") == "dark"
-        self.setStyleSheet(scale_css(QSS + (DARK_QSS if dark else ""), self.scale))
+        dark = self.settings.get("theme", "dark") == "dark"  # 检查上次是否使用深色外观
+        self.setStyleSheet(scale_css(QSS + (DARK_QSS if dark else ""), self.scale))  # 按当前主题和缩放比例应用登录页样式
         self._apply_size()  # 按可用屏幕大小调整窗口
         self._build_ui()  # 摆放左右两块内容
-        self.dynamic = (self.title, self.login_btn, self.update_btn, self.update_label, self.status)
-        self.refresh_copy = bind_shell(self, self.dynamic)
-        for widget in self.dynamic:
-            self._copy(widget, widget.text())
-        self.setWindowTitle(tr("Yvxin Agent · 登录"))
+        self.dynamic = (self.title, self.login_btn, self.update_btn, self.update_label, self.status)  # 记下登录和检查更新时会反复变化的控件
+        self.refresh_copy = bind_shell(self, self.dynamic)  # 固定文字只需登记一次，动态提示另外处理
+        for widget in self.dynamic:  # 逐个保存当前状态对应的提示语
+            self._copy(widget, widget.text())  # 保留中文原文，切换语言时可以重新翻译
+        self.setWindowTitle(tr("Yvxin Agent · 登录"))  # 窗口标题也跟着界面语言变化
         # 服务器地址默认隐藏，仅内网调试时用快捷键打开
         self._server_shortcut = QShortcut(QKeySequence("Ctrl+Shift+S"), self)  # 为修改服务地址保留快捷键
         self._server_shortcut.activated.connect(self._server_settings)  # 触发快捷键时打开地址设置
         self._startup_check()  # 开始检查版本并尝试恢复登录
 
     # ------------------------------------------------------------------
-    @staticmethod
-    def _copy(widget, source):
-        widget.setProperty("sourceCopy", source)
-        widget.setText(tr(source))
+    @staticmethod  # 更新文案不依赖窗口里的其他设置
+    def _copy(widget, source):  # 记住提示原文，再显示当前语言的版本
+        widget.setProperty("sourceCopy", source)  # 把原文放到控件自己的属性里
+        widget.setText(tr(source))  # 用选中的语言显示这条提示
 
-    def _set_language(self, code):
-        self.settings["language"] = code
-        settings.save(self.settings)
-        set_language(code)
-        self.setWindowTitle(tr("Yvxin Agent · 登录"))
-        self.refresh_copy()
-        for widget in self.dynamic:
-            widget.setText(tr(widget.property("sourceCopy")))
+    def _set_language(self, code):  # 切换登录窗口的显示语言
+        self.settings["language"] = code  # 把新选项写到当前设置里
+        settings.save(self.settings)  # 下次打开登录页继续用这个语言
+        set_language(code)  # 让其他控件也按新语言取文案
+        self.setWindowTitle(tr("Yvxin Agent · 登录"))  # 刷新窗口标题
+        self.refresh_copy()  # 先更新固定的按钮和标签
+        for widget in self.dynamic:  # 再处理登录进度等动态文字
+            widget.setText(tr(widget.property("sourceCopy")))  # 从原文重新翻译，不打断当前登录或更新流程
 
     def _apply_size(self):  # 让登录窗口尽量居中且不超出屏幕
         screen = QApplication.primaryScreen()  # 查看系统主屏幕
@@ -197,10 +198,10 @@ class LoginWindow(QWidget):  # 让登录窗口统一接收各个后台任务的�
 
         eyebrow = QLabel("ACCOUNT")  # 在主标题上方加上账号分区标记
         eyebrow.setObjectName("Eyebrow")  # 使用小号字和较宽的字距
-        line = QHBoxLayout()
-        line.addWidget(eyebrow, 1)
-        self.languages = language_buttons(wrapper, line, self._set_language)
-        outer.addLayout(line)
+        line = QHBoxLayout()  # 把小标题和语言按钮放在同一行
+        line.addWidget(eyebrow, 1)  # 给小标题留出剩余宽度
+        self.languages = language_buttons(wrapper, line, self._set_language)  # 点击语言选项时立即更新当前窗口
+        outer.addLayout(line)  # 把这一行放到登录卡片中
         outer.addSpacing(8)  # 给主标题留一点间隔
 
         title = QLabel("登录")  # 初始标题显示登录
@@ -323,13 +324,13 @@ class LoginWindow(QWidget):  # 让登录窗口统一接收各个后台任务的�
         self.version_verified = False  # 检查完成之前暂时禁止登录
         self.update_box.hide()  # 收起旧的更新提示
         self.progress.hide()  # 隐藏可能残留的下载进度
-        self._copy(self.title, "检查版本")
+        self._copy(self.title, "检查版本")  # 按当前语言更新标题上的文字
         self.subtitle.hide()  # 先收起手动登录说明
         self.steps.hide()  # 还没到需要展示登录步骤的时候
         self.login_btn.show()  # 借用登录按钮显示检查状态
         self.login_btn.setEnabled(False)  # 检查时不能点击登录
-        self._copy(self.login_btn, "正在检查版本…")
-        self._copy(self.status, "")
+        self._copy(self.login_btn, "正在检查版本…")  # 按当前语言更新登录窗口按钮上的文字
+        self._copy(self.status, "")  # 按当前语言更新状态上的文字
         self.worker_version = VersionWorker(self._api())  # 准备向当前服务查询版本
         self.worker_version.signals.result.connect(self._on_version)  # 拿到发行数据后判断是否需要更新
         self.worker_version.signals.failed.connect(self._on_version_failed)  # 出错时显示重新检查入口
@@ -349,15 +350,15 @@ class LoginWindow(QWidget):  # 让登录窗口统一接收各个后台任务的�
         if data.get("force") or data.get("update_available") or number(latest) > number(APP_VERSION):  # 服务端要求更新或本地落后时进入升级流程
             self.version_data = data  # 保留下载和校验所需的发行信息
             self.login_btn.hide()  # 更新完成前隐藏登录按钮
-            self._copy(self.title, "应用更新")
-            self._copy(self.update_label,
-                f"v{APP_VERSION}  →  v{latest}\n\n更新后即可继续使用。安装完成后将自动打开应用。")
-            self._copy(self.update_btn, "立即更新")
+            self._copy(self.title, "应用更新")  # 按当前语言更新标题上的文字
+            self._copy(self.update_label,  # 按当前语言更新update_label上的文字
+                f"v{APP_VERSION}  →  v{latest}\n\n更新后即可继续使用。安装完成后将自动打开应用。")  # 并列当前版本和可更新的版本，方便核对
+            self._copy(self.update_btn, "立即更新")  # 按当前语言更新update_btn上的文字
             self.update_box.show()  # 把更新提示呈现给用户
             return  # 停在这里等待用户更新
         self.version_data = data  # 记下已经确认可用的发行版本
         self.version_verified = True  # 允许继续登录流程
-        self._copy(self.title, "登录")
+        self._copy(self.title, "登录")  # 按当前语言更新标题上的文字
         self.subtitle.show()  # 重新显示浏览器登录说明
         self.steps.show()  # 展开登录流程卡片
         self.progress.setRange(0, 0)  # 把进度条重置为等待模式
@@ -366,10 +367,10 @@ class LoginWindow(QWidget):  # 让登录窗口统一接收各个后台任务的�
     def _on_version_failed(self, message: str):  # 查询版本失败时显示重试入口
         self.worker_version = None  # 标记本轮查询已经结束
         self.login_btn.hide()  # 版本未确认时不显示登录入口
-        self._copy(self.update_label,
+        self._copy(self.update_label,  # 按当前语言更新update_label上的文字
             f"无法验证发行版本。请检查网络和服务地址。\n{self.server_url}\n"  # 显示实际请求的服务器，方便核对
             "按 Ctrl+Shift+S 修改服务器地址。")  # 说明怎样打开服务地址设置
-        self._copy(self.update_btn, "重新检查版本")
+        self._copy(self.update_btn, "重新检查版本")  # 按当前语言更新update_btn上的文字
         self.update_box.show()  # 显示包含重试按钮的面板
 
     def _update_action(self):  # 根据版本信息决定重查还是开始下载
@@ -379,7 +380,7 @@ class LoginWindow(QWidget):  # 让登录窗口统一接收各个后台任务的�
             self._check_version()  # 重新向服务器查询
             return  # 先等查询结束再下载
         self.update_btn.setEnabled(False)  # 开始更新后防止连续点击
-        self._copy(self.update_btn, "正在更新…")
+        self._copy(self.update_btn, "正在更新…")  # 按当前语言更新update_btn上的文字
         self.progress.show()  # 显示下载进度条
         self._download_progress(-1, "正在准备更新…")  # 还不知道总大小时先显示等待动画
         self.download = UpdateDownload(self.server_url, self.version_data)  # 创建与当前发行版本对应的下载任务
@@ -391,14 +392,14 @@ class LoginWindow(QWidget):  # 让登录窗口统一接收各个后台任务的�
     def _download_progress(self, percent, message):  # 把下载任务的状态显示在窗口里
         self.progress.setRange(0, 100 if percent >= 0 else 0)  # 知道百分比时显示进度，否则显示等待动画
         self.progress.setValue(max(0, percent))  # 避免把表示未知进度的负数显示出来
-        self._copy(self.status, message)
+        self._copy(self.status, message)  # 按当前语言更新状态上的文字
 
     def _update_failed(self, message):  # 处理下载、校验或启动更新时的失败
         self.download = None  # 释放本次下载任务的引用
         self.version_data = None  # 下次重试时重新获取发行信息
         self.progress.hide()  # 收起未完成的进度条
-        self._copy(self.status, message)
-        self._copy(self.update_btn, "重新检查版本")
+        self._copy(self.status, message)  # 按当前语言更新状态上的文字
+        self._copy(self.update_btn, "重新检查版本")  # 按当前语言更新update_btn上的文字
         self.update_btn.setEnabled(True)  # 允许用户再试一次
 
     def _install_update(self, setup):  # 启动校验过的安装包
@@ -415,9 +416,9 @@ class LoginWindow(QWidget):  # 让登录窗口统一接收各个后台任务的�
 
     def _restore_ui(self):  # 恢复到可以发起新登录的状态
         self.progress.hide()  # 关闭等待动画
-        self._copy(self.login_btn, "打开浏览器登录")
-        self.login_btn.setEnabled(True)
-        self._copy(self.status, "")
+        self._copy(self.login_btn, "打开浏览器登录")  # 按当前语言更新登录窗口按钮上的文字
+        self.login_btn.setEnabled(True)  # 控制登录窗口按钮是否可以操作
+        self._copy(self.status, "")  # 按当前语言更新状态上的文字
 
     def _on_silent_login(self, payload: dict):  # 后台已经恢复出上次登录的账号
         self._restored = payload  # 先保留账号结果，等待版本检查
@@ -433,7 +434,7 @@ class LoginWindow(QWidget):  # 让登录窗口统一接收各个后台任务的�
         if self._closed or not self.version_verified:  # 关窗或版本尚未通过时都不进入主窗口
             return  # 等待有效的版本结果
         if self.worker_me:  # 账号查询还在进行时
-            self._copy(self.login_btn, "正在恢复上次登录…")
+            self._copy(self.login_btn, "正在恢复上次登录…")  # 按当前语言更新登录窗口按钮上的文字
         elif self._restored:  # 已有恢复成功的账号资料时
             self.login_success.emit(self._restored, self._api())  # 把资料和可用的客户端交给主窗口
         else:  # 本机没有可恢复的登录时
@@ -445,12 +446,12 @@ class LoginWindow(QWidget):  # 让登录窗口统一接收各个后台任务的�
         if self.worker_version or self.worker_me or self.download:  # 正在查询或下载时暂时不能切换地址
             return  # 避免同一任务混用两台服务器
         url, ok = QInputDialog.getText(  # 弹出地址输入框
-            self, tr("服务器设置"), tr("服务器地址（仅内网调试使用）："), text=self.server_url)
+            self, tr("服务器设置"), tr("服务器地址（仅内网调试使用）："), text=self.server_url)  # 打开服务地址输入框，沿用当前语言
         if not ok:  # 用户取消输入时
             return  # 保留原来地址
         url = url.strip().rstrip("/")  # 去掉首尾空白和末尾多余斜杠
         if not url.startswith(("http://", "https://")):  # 检查是否带有支持的协议前缀
-            QMessageBox.warning(self, tr("地址错误"), tr("服务器地址必须以 http:// 或 https:// 开头"))
+            QMessageBox.warning(self, tr("地址错误"), tr("服务器地址必须以 http:// 或 https:// 开头"))  # 用弹窗说明地址不符合要求的原因
             return  # 格式不符时不写设置
         self._discard_poll()  # 终止旧服务器上的登录轮询
         self._restore_ui()  # 清除旧的等待状态
@@ -458,7 +459,7 @@ class LoginWindow(QWidget):  # 让登录窗口统一接收各个后台任务的�
         self.settings["server_url"] = url  # 将新地址写入待保存的设置
         self.settings["server_override"] = url != settings.DEFAULTS["server_url"]  # 记住用户是否覆盖了打包时的默认地址
         settings.save(self.settings)  # 保存到本机供下次启动使用
-        self._copy(self.status, "服务器地址已更新")
+        self._copy(self.status, "服务器地址已更新")  # 按当前语言更新状态上的文字
         self._startup_check()  # 更换服务器后要重新核对版本和登录态
 
     # 打开带设备挑战参数的网页登录页，同时启动票据轮询。
@@ -477,13 +478,13 @@ class LoginWindow(QWidget):  # 让登录窗口统一接收各个后台任务的�
             f"&device_name={quote(device_name)}"  # 设备名可能包含中文和空格，也要编码
         )  # 登录链接到这里组装完成
         if not QDesktopServices.openUrl(QUrl(login_url)):  # 请系统默认浏览器打开链接并检查结果
-            self._copy(self.status, "无法打开默认浏览器，请重试。")
+            self._copy(self.status, "无法打开默认浏览器，请重试。")  # 按当前语言更新状态上的文字
             return  # 网页没打开就不启动后台轮询
 
-        self._copy(self.login_btn, "等待登录…")
+        self._copy(self.login_btn, "等待登录…")  # 按当前语言更新登录窗口按钮上的文字
         self.login_btn.setEnabled(False)  # 防止同时打开多个登录流程
         self.progress.show()  # 显示等待动画
-        self._copy(self.status, "请在浏览器中完成登录。")
+        self._copy(self.status, "请在浏览器中完成登录。")  # 按当前语言更新状态上的文字
         self.poll_worker = PollWorker(self._api(), challenge, device_name)  # 让后台任务轮询并兑换本次登录票据
         signals = self.poll_worker.signals  # 集中取得这个任务发出的信号
         signals.update_required.connect(self._on_release_changed)  # 登录期间有新版本就重新检查
@@ -502,8 +503,8 @@ class LoginWindow(QWidget):  # 让登录窗口统一接收各个后台任务的�
 
     def _on_redeeming(self, message):  # 在网页验证通过后展示票据兑换进度
         if self._is_current_poll():  # 只更新当前轮次的界面
-            self._copy(self.login_btn, "正在授权…")
-            self._copy(self.status, message)
+            self._copy(self.login_btn, "正在授权…")  # 按当前语言更新登录窗口按钮上的文字
+            self._copy(self.status, message)  # 按当前语言更新状态上的文字
 
     # 收到可兑换登录结果后通知应用控制器切换主窗口。
     def _on_poll_success(self, data: dict):  # 处理浏览器授权完成后的账号数据
@@ -520,7 +521,7 @@ class LoginWindow(QWidget):  # 让登录窗口统一接收各个后台任务的�
             return  # 旧请求不能干扰新一轮登录
         self.poll_worker = None  # 结束当前轮询状态
         self._restore_ui()  # 让登录按钮恢复可用
-        self._copy(self.status, message)
+        self._copy(self.status, message)  # 按当前语言更新状态上的文字
 
     def _on_release_changed(self):  # 登录过程中发现服务器发布了新版本
         # 在用户填写网页表单期间可能发布了新版本。

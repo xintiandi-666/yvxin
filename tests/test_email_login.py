@@ -40,27 +40,27 @@ class EmailLoginTests(unittest.TestCase):  # 模拟网页登录时的邮箱验�
         self.send = self.enterContext(patch.object(mailer, "send_code", return_value=(True, "ok")))  # 只记录发送请求，不发真实邮件
         self.finish = self.enterContext(patch.object(web_auth, "_finish_login", return_value="ok"))  # 监视验证通过后是否完成登录
 
-    def test_delete_confirmation_in_both_languages_still_requires_email_code(self):
-        self.db.get_account.return_value = dict(id=1, email=self.form["email"], status="active")
-        self.db.session_valid.return_value = True
-        for phrase in ("注销", "DELETE"):
-            with self.subTest(phrase=phrase):
-                with self.client.session_transaction() as session:
-                    session["account_id"] = 1
-                    session["web_session_id"] = "test-session"
-                self.db.reset_mock()
-                form = dict(confirm_text=phrase, csrf_token="test", code="012345")
-                for change, status in [({"csrf_token": ""}, 403), ({"confirm_text": "delete"}, 400),
-                                       ({"code": "999999"}, 401)]:
-                    response = self.client.post("/account/delete", data={**form, **change})
-                    self.assertEqual(response.status_code, status)
-                    self.db.delete_account.assert_not_called()
-                self.db.consume_email_code.assert_not_called()
-                response = self.client.post("/account/delete", data=form)
-                self.assertEqual(response.status_code, 302)
-                self.db.get_email_code.assert_called_with(self.form["email"], "delete")
-                self.db.consume_email_code.assert_called_once_with(7)
-                self.db.delete_account.assert_called_once_with(1)
+    def test_delete_confirmation_in_both_languages_still_requires_email_code(self):  # 中文或英文确认文字都不能代替邮箱验证码
+        self.db.get_account.return_value = dict(id=1, email=self.form["email"], status="active")  # 模拟当前邮箱对应的正常账号
+        self.db.session_valid.return_value = True  # 让测试会话通过登录检查
+        for phrase in ("注销", "DELETE"):  # 中文和英文确认语都单独验证
+            with self.subTest(phrase=phrase):  # 失败时在报告里标出具体语言
+                with self.client.session_transaction() as session:  # 准备当前测试用户的网页会话
+                    session["account_id"] = 1  # 只允许操作当前登录的账号
+                    session["web_session_id"] = "test-session"  # 补上服务端检查登录状态需要的会话编号
+                self.db.reset_mock()  # 每轮单独统计数据库调用，避免沿用上次结果
+                form = dict(confirm_text=phrase, csrf_token="test", code="012345")  # 把本轮确认词和验证码一起交给注销表单
+                for change, status in [({"csrf_token": ""}, 403), ({"confirm_text": "delete"}, 400),  # 逐项修改确认信息并核对返回状态
+                                       ({"code": "999999"}, 401)]:  # 即使手动确认语正确，验证码错误也要被拒绝
+                    response = self.client.post("/account/delete", data={**form, **change})  # 提交一份测试表单，记下返回结果
+                    self.assertEqual(response.status_code, status)  # 逐个核对无效注销请求的返回状态
+                    self.db.delete_account.assert_not_called()  # 确认不完整时不能删除账号
+                self.db.consume_email_code.assert_not_called()  # 也不能提前用掉验证码
+                response = self.client.post("/account/delete", data=form)  # 提交一份测试表单，记下返回结果
+                self.assertEqual(response.status_code, 302)  # 注销成功后页面应跳转
+                self.db.get_email_code.assert_called_with(self.form["email"], "delete")  # 核对查找的是当前账号的注销验证码
+                self.db.consume_email_code.assert_called_once_with(7)  # 验证码只消费一次
+                self.db.delete_account.assert_called_once_with(1)  # 账号也只删除一次
 
     def test_password_needs_code_before_authorization(self):  # 确认只输入正确密码还不够
         with patch.object(web_auth.security, "verify_password", return_value=True):  # 模拟密码已通过校验

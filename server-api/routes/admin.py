@@ -78,7 +78,7 @@ def _end_admin(state):  # 清理当前管理员身份和登录状态
     sid = state.pop("admin_sid", None)  # 取出会话编号，同时从浏览器会话里移除
     if sid:  # 有编号时同步清理服务端记录
         db.revoke_admin_session(_sid_hash(sid))  # 按摘要撤销对应的后台会话
-    for key in ("is_admin", "admin_id", "admin_name", "key_notice", "card_notice", "card_error"):
+    for key in ("is_admin", "admin_id", "admin_name", "key_notice", "card_notice", "card_error"):  # 退出管理员状态时只移除后台相关的标记
         state.pop(key, None)  # 没有这个字段时也能正常退出
 
 
@@ -305,36 +305,36 @@ def cards():  # 管理卡密的生成与查询
     keyword = request.args.get("q", "").strip()  # 读取卡密尾号搜索词
     return render_template("cards.html",  # 使用卡密管理模板
                            **_ctx(active="cards", cards=db.list_cards(keyword), notice=session.pop("card_notice", None),  # 查询匹配卡密，取出上次操作提示后立即清除
-                                  card_error=session.pop("card_error", None), extensions=db.CARD_EXTENSIONS,
-                                  keyword=keyword, generated=generated))
+                                  card_error=session.pop("card_error", None), extensions=db.CARD_EXTENSIONS,  # 只在这次打开列表时显示上次操作失败的原因
+                                  keyword=keyword, generated=generated))  # 保留筛选条件、生成结果和可以选择的加时档位
 
 
-@bp.post("/cards/<int:card_id>/extend")
-@admin_required
-def extend_card(card_id: int):
-    if not _csrf_ok():
-        abort(403)
-    days = request.form.get("days", "")
-    revision = request.form.get("revision", "")
-    if days not in {str(n) for n in db.CARD_EXTENSIONS} or not re.fullmatch(r"(unused|used):[0-9]{1,10}", revision):
-        abort(400)
-    ok, message = db.extend_card(card_id, int(days), revision, session["admin_name"], _client_ip())
-    session["card_notice" if ok else "card_error"] = message
-    return redirect(url_for("admin.cards", q=request.form.get("q", "")[-4:]))
+@bp.post("/cards/<int:card_id>/extend")  # 只接受针对指定卡密的加时表单
+@admin_required  # 先确认当前会话已经登录后台
+def extend_card(card_id: int):  # 处理管理员提交的卡密加时申请
+    if not _csrf_ok():  # 确认这张表单确实来自当前后台会话
+        abort(403)  # 表单令牌不对就拒绝操作
+    days = request.form.get("days", "")  # 取出管理员选中的时长
+    revision = request.form.get("revision", "")  # 读取页面打开时记录的卡密状态
+    if days not in {str(n) for n in db.CARD_EXTENSIONS} or not re.fullmatch(r"(unused|used):[0-9]{1,10}", revision):  # 只允许预设天数，并要求提交原始状态
+        abort(400)  # 表单缺项或数值不合法就停止
+    ok, message = db.extend_card(card_id, int(days), revision, session["admin_name"], _client_ip())  # 数据库里核对状态、延长授权并记录操作人
+    session["card_notice" if ok else "card_error"] = message  # 把成功提示和错误提示分开保存
+    return redirect(url_for("admin.cards", q=request.form.get("q", "")[-4:]))  # 返回原来的筛选列表，避免刷新时重复提交
 
 
-@bp.post("/cards/<int:card_id>/delete")
-@admin_required
-def delete_card(card_id: int):
-    if not _csrf_ok():
-        abort(403)
-    tail = request.form.get("confirm_tail", "").strip()
-    revision = request.form.get("revision", "")
-    if not re.fullmatch(r"[A-Za-z0-9]{4}", tail) or not revision:
-        abort(400)
-    ok, message = db.delete_card(card_id, tail.upper(), revision, session["admin_name"], _client_ip())
-    session["card_notice" if ok else "card_error"] = message
-    return redirect(url_for("admin.cards", q=request.form.get("q", "")[-4:]))
+@bp.post("/cards/<int:card_id>/delete")  # 用单独的提交地址处理卡密删除
+@admin_required  # 删除前也要检查管理员身份
+def delete_card(card_id: int):  # 核对管理员提交的卡密编号和确认信息再删除
+    if not _csrf_ok():  # 检查删除表单的防伪令牌
+        abort(403)  # 来源不对就拒绝删除
+    tail = request.form.get("confirm_tail", "").strip()  # 读取手动输入的卡密尾号
+    revision = request.form.get("revision", "")  # 同时取回页面加载时的状态
+    if not re.fullmatch(r"[A-Za-z0-9]{4}", tail) or not revision:  # 核对尾号格式和状态标记是否齐全
+        abort(400)  # 输入不符合要求就拒绝处理
+    ok, message = db.delete_card(card_id, tail.upper(), revision, session["admin_name"], _client_ip())  # 把编号、尾号和状态交给数据库再次核对
+    session["card_notice" if ok else "card_error"] = message  # 保留删除结果供列表页显示
+    return redirect(url_for("admin.cards", q=request.form.get("q", "")[-4:]))  # 回到刚才查看的卡密列表
 
 
 @bp.post("/cards/<int:card_id>/ban")  # 按卡密编号接收封禁或解封请求

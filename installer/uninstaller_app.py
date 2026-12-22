@@ -262,7 +262,7 @@ class UninstallWindow(QWidget):  # 卸载程序的主窗口
             self.uninstall_btn.setEnabled(True)  # 允许用户再次尝试卸载
             self.cancel_btn.setEnabled(True)  # 也允许用户取消退出
             return  # 保留当前页面，不显示成功
-        common.remove_uninstall_entry(INSTALL_DIR)
+        common.remove_uninstall_entry(INSTALL_DIR)  # 只清理指向本次卸载目录的安装记录
         self.progress.setValue(100)  # 标记窗口内的操作已经结束
         self.stack.setCurrentIndex(1)  # 切到完成页，提示用户关闭窗口
 

@@ -7,7 +7,7 @@
     <title>{% block title %}后台管理{% endblock %} · Yvxin Agent</title>{# 各页可换标题，末尾统一带产品名 #}
     <link rel="icon" href="/favicon.ico">{# 用站点图标标识浏览器标签页 #}
     <link rel="stylesheet"{# 引入外部样式表 #}
-          href="{{ url_for('admin.static', filename='admin.css', v='044-2') }}">
+          href="{{ url_for('admin.static', filename='admin.css', v='044-2') }}">{# 加载带版本号的样式，避免沿用浏览器旧缓存 #}
     <script defer src="{{ url_for('admin.static', filename='confirm.js') }}"></script>{# 等页面解析完再绑定操作确认弹窗 #}
   </head>{# 页面信息设置完毕 #}
   <body>{# 下面是用户能看到的页面内容 #}

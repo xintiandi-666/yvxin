@@ -7,7 +7,7 @@
     <a href="/">首页</a>{# 回到官网首页 #}
     <a href="/download">下载</a>{# 进入下载页 #}
   </nav>{# 导航链接结束 #}
-  {% if not request.path.startswith('/admin') %}
-    <div class="site-preferences"></div>
-  {% endif %}
-</header>
+  {% if not request.path.startswith('/admin') %}{# 符合条件时才显示下面的内容 #}
+    <div class="site-preferences"></div>{# 给导航栏里的语言和外观开关留位置 #}
+  {% endif %}{# 这段条件显示到这里结束 #}
+</header>{# 页面顶栏结束 #}

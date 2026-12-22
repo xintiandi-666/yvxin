@@ -1,77 +1,77 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{# 复用官网的导航和页脚 #}
 {# 定价说明：对比 API Key 与卡密使用方式。 #}
-{% block title %}卡密价格与购买方式 · Yvxin Agent{% endblock %}
-{% block content %}
-  <div class="download-wrap">
-    <section class="page-heading">
-      <p class="eyeline">
-        <span class="small-rule" aria-hidden="true"></span> 定价
-      </p>
-      <h1>卡密价格</h1>
-      <p>客户端免费下载。用自己的 API Key 无需买卡，费用由模型厂商收取。使用平台提供的模型，请先购买并兑换卡密。</p>
-    </section>
-    <section class="plan-section" aria-labelledby="plans-title">
-      <div class="section-line">
-        <h2 id="plans-title">选购卡密</h2>
-        <p>已有卡密？ {% if session.get('account_id') %}<a href="/account" class="text-action">去账号中心兑换 →</a>{% else %}<a href="{{ url_for('landing.screenshots') }}#account-settings" class="text-action">查看客户端兑换步骤 →</a>{% endif %}</p>
-      </div>
-      <div class="plan-grid">
-        {% for name,price,days in [('日卡',8,1),('月卡',150,30),('年卡',1580,365)] %}
-          <article class="plan-option">
-            <h3>{{ name }}</h3>
-            <p class="plan-price">¥{{ price }}</p>
-            <p class="plan-description">有效期 {{ days }} 天</p>
-            <a class="outline-action"
-               href="mailto:huangyvxinhuang@gmail.com?subject=购买{{ name }}">联系管理员购买 <span aria-hidden="true">↗</span>
-            </a>
-          </article>
-        {% endfor %}
-      </div>
-      <p class="plan-footnote">购买前请向客服确认可用模型和调用额度。收到卡密后，在客户端打开「卡密与授权」，核对邮箱后兑换。</p>
-    </section>
-    <section class="key-option">
-      <div>
-        <h2>已有 API Key？</h2>
-        <p>打开客户端的「设置」，在对应模型厂商下填入你的 API Key。</p>
-      </div>
-      <a class="text-action" href="{{ url_for('landing.download_page') }}">下载客户端 →</a>
-    </section>
-    <section class="download-help">
-      <div class="section-label">
-        <h2>常见问题</h2>
-      </div>
-      <div class="help-list">
-        <details>
-          <summary>
-            买了卡，还需要填 API Key 吗？<span aria-hidden="true">+</span>
-          </summary>
-          <div class="answer">
-            <p>卡密有效期内，客户端会优先使用平台已开通的模型。要用其他模型，需要填写对应厂商的个人 API Key。</p>
-          </div>
-        </details>
-        <details>
-          <summary>
-            卡密到期后，还能用自己的 Key 吗？<span aria-hidden="true">+</span>
-          </summary>
-          <div class="answer">
-            <p>可以。到期后仍可使用自己的 API Key。想继续用平台提供的模型，再兑换一张卡即可。</p>
-          </div>
-        </details>
-        <details>
-          <summary>
-            更换电脑时，需要做什么？<span aria-hidden="true">+</span>
-          </summary>
-          <div class="answer">
-            <p>账号有设备绑定限制。更换电脑前请联系客服处理设备解绑，避免反复尝试登录触发限制。</p>
-          </div>
-        </details>
-      </div>
-    </section>
-    <aside class="download-contact">
-      <p>
-        购买或兑换遇到问题？<span>发邮件联系客服</span>
-      </p>
-      <a href="mailto:huangyvxinhuang@gmail.com">huangyvxinhuang@gmail.com ↗</a>
-    </aside>
-  </div>
-{% endblock %}
+{% block title %}卡密价格与购买方式 · Yvxin Agent{% endblock %}{# 设置浏览器标签页显示的名称 #}
+{% block content %}{# 把下面的内容放进公共布局的主体 #}
+  <div class="download-wrap">{# 让内容宽度与页面其他区域对齐 #}
+    <section class="page-heading">{# 页面开头放栏目名、标题和简介 #}
+      <p class="eyeline">{# 在标题上方标明栏目 #}
+        <span class="small-rule" aria-hidden="true"></span> 定价{# 箭头只提示跳转方向，读屏时不重复念 #}
+      </p>{# 说明文字结束 #}
+      <h1>卡密价格</h1>{# 用标题概括下方内容 #}
+      <p>客户端免费下载。用自己的 API Key 无需买卡，费用由模型厂商收取。使用平台提供的模型，请先购买并兑换卡密。</p>{# 区分客户端费用和模型调用费用 #}
+    </section>{# 页面简介结束 #}
+    <section class="plan-section" aria-labelledby="plans-title">{# 用卡密标题给方案区命名 #}
+      <div class="section-line">{# 将标题和咨询提示排在一起 #}
+        <h2 id="plans-title">选购卡密</h2>{# 用标题概括下方内容 #}
+        <p>已有卡密？ {% if session.get('account_id') %}<a href="/account" class="text-action">去账号中心兑换 →</a>{% else %}<a href="{{ url_for('landing.screenshots') }}#account-settings" class="text-action">查看客户端兑换步骤 →</a>{% endif %}</p>{# 点击后查看原尺寸的账户资料截图 #}
+      </div>{# 这组内容结束 #}
+      <div class="plan-grid">{# 把各期限方案排成网格 #}
+        {% for name,price,days in [('日卡',8,1),('月卡',150,30),('年卡',1580,365)] %}{# 逐个展示列表中的选项 #}
+          <article class="plan-option">{# 为每种卡单独放一张介绍卡片 #}
+            <h3>{{ name }}</h3>{# 把卡种名称作为标题 #}
+            <p class="plan-price">¥{{ price }}</p>{# 使用套餐里填写的人民币价格 #}
+            <p class="plan-description">有效期 {{ days }} 天</p>{# 显示购买后能用多少天 #}
+            <a class="outline-action"{# 把咨询入口做成描边按钮 #}
+               href="mailto:huangyvxinhuang@gmail.com?subject=购买{{ name }}">联系管理员购买 <span aria-hidden="true">↗</span>{# 箭头只提示跳转方向，读屏时不重复念 #}
+            </a>{# 链接在这里结束 #}
+          </article>{# 当前套餐结束 #}
+        {% endfor %}{# 列表结束 #}
+      </div>{# 套餐列表结束 #}
+      <p class="plan-footnote">购买前请向客服确认可用模型和调用额度。收到卡密后，在客户端打开「卡密与授权」，核对邮箱后兑换。</p>{# 提醒购买前确认模型和额度 #}
+    </section>{# 套餐介绍结束 #}
+    <section class="key-option">{# 单独介绍自带密钥的方案 #}
+      <div>{# 把名称和说明文字放在图标旁 #}
+        <h2>已有 API Key？</h2>{# 用标题概括下方内容 #}
+        <p>打开客户端的「设置」，在对应模型厂商下填入你的 API Key。</p>{# 指出自带密钥的填写位置 #}
+      </div>{# 这组内容结束 #}
+      <a class="text-action" href="{{ url_for('landing.download_page') }}">下载客户端 →</a>{# 带用户到 Windows 客户端下载页 #}
+    </section>{# 自带密钥的说明结束 #}
+    <section class="download-help">{# 用问答形式补充开通说明 #}
+      <div class="section-label">{# 把栏目名称和小标题放在一起 #}
+        <h2>常见问题</h2>{# 用标题概括下方内容 #}
+      </div>{# 小节标题结束 #}
+      <div class="help-list">{# 把可展开的问题集中排列 #}
+        <details>{# 每个问题可以单独展开 #}
+          <summary>{# 点击问题可以查看或收起答案 #}
+            买了卡，还需要填 API Key 吗？<span aria-hidden="true">+</span>{# 箭头只提示跳转方向，读屏时不重复念 #}
+          </summary>{# 问题标题到这里结束 #}
+          <div class="answer">{# 下方放对应的解答 #}
+            <p>卡密有效期内，客户端会优先使用平台已开通的模型。要用其他模型，需要填写对应厂商的个人 API Key。</p>{# 说明卡密生效时的模型选择顺序 #}
+          </div>{# 问题解答结束 #}
+        </details>{# 折叠区结束 #}
+        <details>{# 每个问题可以单独展开 #}
+          <summary>{# 点击问题可以查看或收起答案 #}
+            卡密到期后，还能用自己的 Key 吗？<span aria-hidden="true">+</span>{# 询问过期后个人密钥能否使用 #}
+          </summary>{# 问题标题到这里结束 #}
+          <div class="answer">{# 下方放对应的解答 #}
+            <p>可以。到期后仍可使用自己的 API Key。想继续用平台提供的模型，再兑换一张卡即可。</p>{# 说明卡密到期后的其他用法 #}
+          </div>{# 问题解答结束 #}
+        </details>{# 折叠区结束 #}
+        <details>{# 每个问题可以单独展开 #}
+          <summary>{# 点击问题可以查看或收起答案 #}
+            更换电脑时，需要做什么？<span aria-hidden="true">+</span>{# 询问如何换设备 #}
+          </summary>{# 问题标题到这里结束 #}
+          <div class="answer">{# 下方放对应的解答 #}
+            <p>账号有设备绑定限制。更换电脑前请联系客服处理设备解绑，避免反复尝试登录触发限制。</p>{# 提醒换机前联系解绑，避免触发登录限制 #}
+          </div>{# 问题解答结束 #}
+        </details>{# 折叠区结束 #}
+      </div>{# 常见问题列表结束 #}
+    </section>{# 下载帮助结束 #}
+    <aside class="download-contact">{# 常见问题下方放联系入口 #}
+      <p>{# 另起一段说明 #}
+        购买或兑换遇到问题？<span>发邮件联系客服</span>{# 购买或兑换有问题时给出联系入口 #}
+      </p>{# 说明文字结束 #}
+      <a href="mailto:huangyvxinhuang@gmail.com">huangyvxinhuang@gmail.com ↗</a>{# 点击邮箱地址即可发信 #}
+    </aside>{# 联系信息结束 #}
+  </div>{# 页面内容区结束 #}
+{% endblock %}{# 这一段模板内容到此结束 #}

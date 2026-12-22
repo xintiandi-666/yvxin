@@ -165,16 +165,16 @@ class ServerAPI:  # 把桌面端用到的接口集中在一起
     def license(self):  # 查询卡密是否有效
         return self.request("GET", "/api/v1/license")  # 取授权状态和到期信息
 
-    def redeem_card(self, code):
-        return self.request("POST", "/api/v1/license/redeem", json_body={"code": code})
+    def redeem_card(self, code):  # 用当前登录身份兑换卡密
+        return self.request("POST", "/api/v1/license/redeem", json_body={"code": code})  # 将卡密交给服务端校验
 
-    def send_delete_code(self):
-        return self.request("POST", "/api/v1/account/delete-code", json_body={})
+    def send_delete_code(self):  # 申请注销专用的邮箱验证码
+        return self.request("POST", "/api/v1/account/delete-code", json_body={})  # 发给登录账号绑定的邮箱
 
-    def delete_account(self, code, confirm_text):
-        return self.request("POST", "/api/v1/account/delete", json_body={
-            "code": code, "confirm_text": confirm_text, "confirmed": True,
-        })
+    def delete_account(self, code, confirm_text):  # 用验证码和手动确认文字提交注销
+        return self.request("POST", "/api/v1/account/delete", json_body={  # 让服务端同时核对两项确认信息
+            "code": code, "confirm_text": confirm_text, "confirmed": True,  # 同时带上验证码和用户手动输入的确认语
+        })  # 提交前面准备好的注销资料
 
     def models(self):  # 读取可选模型
         return self.request("GET", "/api/v1/models")  # 跟服务端同步模型清单

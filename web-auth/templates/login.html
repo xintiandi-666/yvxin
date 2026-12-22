@@ -11,7 +11,7 @@
     <link rel="stylesheet"{# 引入外部样式表 #}
           href="{{ url_for('web_auth.static', filename='login.css', v='20261210-1') }}">{# 再加载登录页专用样式 #}
     {% include "_login_presence.html" %}{# 按需跟踪客户端打开的登录页 #}
-    {% include "_preferences_head.html" %}
+    {% include "_preferences_head.html" %}{# 账号页和官网共用语言与主题设置 #}
   </head>{# 页面信息设置完毕 #}
   <body class="login-page">{# 使用登录页专属布局 #}
     {% include "_auth_nav.html" %}{# 复用账号页顶部导航 #}
@@ -101,7 +101,7 @@
             </p>{# 登录方式切换入口结束 #}
           {% else %}{# 使用密码登录时走这里 #}
             {% if captcha_question %}{# 需要额外验证时才展示 #}
-              <div class="notice challenge">
+              <div class="notice challenge">{# 把这部分相关信息放在同一区域 #}
                 最近登录失败次数较多，请输入下方验证码。{# 说明为什么还要回答验证题 #}
               </div>{# 这一组内容结束 #}
             {% endif %}{# 额外的安全验证结束 #}
@@ -168,7 +168,7 @@
 
     <footer class="login-footer">{# 页面底部放帮助和版权信息 #}
       <p>{# 另起一段说明 #}
-        需要帮助？ <a href="mailto:{{ contact_email }}">联系客服</a>
+        需要帮助？ <a href="mailto:{{ contact_email }}">联系客服</a>{# 打开邮件客户端联系管理员 #}
       </p>{# 说明文字结束 #}
       <p>© 2026 广州市 · 南沙区 · huangyvxin个人版权所有</p>{# 页脚标明版权归属 #}
     </footer>{# 页脚结束 #}

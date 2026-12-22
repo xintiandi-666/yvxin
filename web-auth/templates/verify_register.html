@@ -9,7 +9,7 @@
     <link rel="stylesheet"{# 引入外部样式表 #}
           href="{{ url_for('web_auth.static', filename='auth.css') }}">{# 加载账号页共用样式 #}
     {% include "_login_presence.html" %}{# 按需跟踪客户端打开的登录页 #}
-    {% include "_preferences_head.html" %}
+    {% include "_preferences_head.html" %}{# 账号页和官网共用语言与主题设置 #}
   </head>{# 页面信息设置完毕 #}
   <body>{# 下面是用户能看到的页面内容 #}
     {% include "_auth_nav.html" %}{# 复用账号页顶部导航 #}

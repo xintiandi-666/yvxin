@@ -643,7 +643,7 @@ def redeem_card(code: str, account_id: int) -> dict:  # 将一张卡兑换到指
 
 def get_license(account_id: int) -> dict | None:  # 获取当前授权，并根据时间和来源卡修正状态
     with cursor(commit=True) as cur:  # 读取时可能需要把到期状态写回数据库
-        cur.execute("SELECT l.*, c.ban_reason, c.code_tail, c.id AS source_card FROM licenses l "
+        cur.execute("SELECT l.*, c.ban_reason, c.code_tail, c.id AS source_card FROM licenses l "  # 授权查询同时带出当前绑定卡的尾号
                     "LEFT JOIN license_cards c ON c.id=l.card_id AND c.used_by=l.account_id "  # 卡号和兑换账号都一致才算找到来源卡
                     "AND c.status='used' WHERE l.account_id=%s", (account_id,))  # 来源卡必须已兑换，只查询指定账号
         lic = cur.fetchone()  # 每个账号最多有一份授权
@@ -663,8 +663,8 @@ def get_license(account_id: int) -> dict | None:  # 获取当前授权，并根�
 def license_payload(account_id: int) -> dict:  # 整理给客户端看的授权状态和提示
     lic = get_license(account_id)  # 先取得按当前时间核对过的授权
     if not lic:  # 处理没有绑定卡密的账号
-        return {"status": "none", "card_providers": [], "plan": None, "code_tail": None,
-                "expires_at": None, "days_left": None,
+        return {"status": "none", "card_providers": [], "plan": None, "code_tail": None,  # 未绑定授权时保留统一的返回结构
+                "expires_at": None, "days_left": None,  # 没有到期时间，剩余天数也按零处理
                 "expiring_soon": False, "message": "未绑定卡密，当前使用自带 API Key 线路"}  # 提示可使用个人密钥，无需临期提醒
     seconds_left = int((lic["expires_at"] - _now()).total_seconds())  # 把剩余有效期换成整秒
     days_left = max(0, (seconds_left + 86399) // 86400)  # 剩余不足一天也算一天，过期后按零天算
@@ -676,7 +676,7 @@ def license_payload(account_id: int) -> dict:  # 整理给客户端看的授权�
         "card_providers": [p for p in config.PROVIDER_KEYS if config.provider_key(p)]  # 列出服务端已配置密钥的厂商编号
                           if status == "active" else [],  # 只有授权有效时才给出厂商列表
         "plan": lic["plan"],  # 返回当前卡种
-        "code_tail": lic.get("code_tail") if lic.get("source_card") else None,
+        "code_tail": lic.get("code_tail") if lic.get("source_card") else None,  # 只把卡密尾号交给客户端核对
         "expires_at": lic["expires_at"].strftime("%Y-%m-%d %H:%M:%S"),  # 把到期时间格式化到秒
         "days_left": days_left,  # 提供刚算出的剩余天数
         "expiring_soon": status == "active" and 0 < seconds_left <= 86400,  # 有效期不足或等于一天且尚未过期时提醒
@@ -689,113 +689,113 @@ def license_payload(account_id: int) -> dict:  # 整理给客户端看的授权�
     }  # 授权详情整理完毕
 
 
-def _card_revision(card: dict) -> str:
-    """标记管理员看到的卡密状态，避免在兑换、续卡或加时后沿用旧确认。"""
-    return (f"{card['status']}:{card['duration_days']}:{card['used_by'] or 0}:"
-            f"{card['current_license'] or 0}:{int(bool(card['ban_reason']))}")
+def _card_revision(card: dict) -> str:  # 给当前卡密状态做一个标记
+    """标记管理员看到的卡密状态，避免在兑换、续卡或加时后沿用旧确认。"""  # 管理员开着旧页面时能识别出卡密已经变动
+    return (f"{card['status']}:{card['duration_days']}:{card['used_by'] or 0}:"  # 把卡密状态和已累计天数算进标记
+            f"{card['current_license'] or 0}:{int(bool(card['ban_reason']))}")  # 当前授权发生变化也要让旧表单失效
 
 
 def list_cards(keyword: str = "", limit: int = 200) -> list[dict]:  # 后台查看卡密，可以按尾号筛选
     with cursor() as cur:  # 只读取卡密和关联资料
-        sql = ("SELECT c.*, a.email AS used_by_email, l.id AS current_license, "
-               "l.expires_at, l.status AS license_status FROM license_cards c "
-               "LEFT JOIN licenses l ON l.card_id=c.id AND l.account_id=c.used_by "
-               "LEFT JOIN accounts a ON a.id=c.used_by ")
-        params = []
-        if keyword:
-            sql += "WHERE c.code_tail=%s "
-            params.append(keyword.upper()[-4:])
-        cur.execute(sql + "ORDER BY c.id DESC LIMIT %s", (*params, limit))
-        cards = cur.fetchall()
-        for card in cards:
-            card["delete_revision"] = _card_revision(card)
-        return cards
+        sql = ("SELECT c.*, a.email AS used_by_email, l.id AS current_license, "  # 查卡密时同时带上使用者邮箱
+               "l.expires_at, l.status AS license_status FROM license_cards c "  # 取出当前授权的到期时间和状态
+               "LEFT JOIN licenses l ON l.card_id=c.id AND l.account_id=c.used_by "  # 没兑换过的卡也保留在列表里
+               "LEFT JOIN accounts a ON a.id=c.used_by ")  # 通过使用者编号找到对应账号
+        params = []  # 没有搜索条件时不需要额外参数
+        if keyword:  # 填写了尾号才筛选
+            sql += "WHERE c.code_tail=%s "  # 尾号作为查询参数传入
+            params.append(keyword.upper()[-4:])  # 统一转成大写再比对
+        cur.execute(sql + "ORDER BY c.id DESC LIMIT %s", (*params, limit))  # 最新添加的卡先显示
+        cards = cur.fetchall()  # 取回符合条件的卡密记录
+        for card in cards:  # 每条记录都要随表单带回自己的状态
+            card["delete_revision"] = _card_revision(card)  # 后续加时和删除都用这个标记核对
+        return cards  # 把处理过的记录交给后台列表
 
 
 def list_licenses(limit: int = 200) -> list[dict]:  # 列出后台授权记录，默认最多两百条
     with cursor() as cur:  # 读取授权和账号信息
         cur.execute(  # 把账号、授权和卡密信息放在一起查询
-            "SELECT l.*, a.email, c.ban_reason, c.code_tail FROM licenses l JOIN accounts a ON a.id=l.account_id "
-            "LEFT JOIN license_cards c ON c.id=l.card_id AND c.used_by=l.account_id "
+            "SELECT l.*, a.email, c.ban_reason, c.code_tail FROM licenses l JOIN accounts a ON a.id=l.account_id "  # 把授权、邮箱和卡密信息放在一行里
+            "LEFT JOIN license_cards c ON c.id=l.card_id AND c.used_by=l.account_id "  # 按授权当前关联的卡查找尾号
             "ORDER BY l.expires_at DESC LIMIT %s",  # 截止日期越晚越靠前
             (limit,),  # 传入列表的条数上限
         )  # 授权列表查询结束
         return cur.fetchall()  # 返回查到的所有授权
 
 
-CARD_EXTENSIONS = (1, 30, 365)
+CARD_EXTENSIONS = (1, 30, 365)  # 后台只接受这三档加时天数
 
 
-def _lock_card(cur, card_id: int) -> dict | None:
-    """按兑换和注销时的顺序锁账号、卡密，再核对当前授权。"""
-    cur.execute("SELECT used_by FROM license_cards WHERE id=%s", (card_id,))
-    initial = cur.fetchone()
-    if not initial:
-        return None
-    owner = initial["used_by"]
-    if owner is not None:
-        cur.execute("SELECT id FROM accounts WHERE id=%s FOR UPDATE", (owner,))
-        if not cur.fetchone():
-            return None
-    cur.execute("SELECT status, duration_days, used_by, ban_reason, code_tail "
-                "FROM license_cards WHERE id=%s FOR UPDATE", (card_id,))
-    card = cur.fetchone()
-    if not card or card["used_by"] != owner:
-        return None
-    card["current_license"] = None
-    if owner is not None:
-        cur.execute("SELECT id AS current_license, status AS license_status, expires_at "
-                    "FROM licenses WHERE account_id=%s AND card_id=%s FOR UPDATE", (owner, card_id))
-        card.update(cur.fetchone() or {})
-    return card
+def _lock_card(cur, card_id: int) -> dict | None:  # 修改卡密前先锁定涉及的记录
+    """按兑换和注销时的顺序锁账号、卡密，再核对当前授权。"""  # 和兑换、注销共用同一加锁顺序，减少相互等待
+    cur.execute("SELECT used_by FROM license_cards WHERE id=%s", (card_id,))  # 先查这张卡由哪个账号使用
+    initial = cur.fetchone()  # 读取当前绑定关系
+    if not initial:  # 卡密可能已被另一位管理员删除
+        return None  # 找不到就停止后面的操作
+    owner = initial["used_by"]  # 记住第一次查询时的使用者
+    if owner is not None:  # 未兑换的卡不用锁定账号
+        cur.execute("SELECT id FROM accounts WHERE id=%s FOR UPDATE", (owner,))  # 先锁住正在使用这张卡的账号
+        if not cur.fetchone():  # 账号可能已经注销
+            return None  # 没有对应账号就不能继续
+    cur.execute("SELECT status, duration_days, used_by, ban_reason, code_tail "  # 锁定卡密前重新读取状态和时长
+                "FROM license_cards WHERE id=%s FOR UPDATE", (card_id,))  # 只锁住指定编号的卡
+    card = cur.fetchone()  # 后面都使用加锁后得到的最新记录
+    if not card or card["used_by"] != owner:  # 等待锁时卡可能已被删除或换了使用者
+        return None  # 放弃这次操作，让管理员刷新后再试
+    card["current_license"] = None  # 先按没有当前授权处理
+    if owner is not None:  # 有使用者才继续核对授权
+        cur.execute("SELECT id AS current_license, status AS license_status, expires_at "  # 读取当前授权的编号、状态和到期时间
+                    "FROM licenses WHERE account_id=%s AND card_id=%s FOR UPDATE", (owner, card_id))  # 只取仍然由这张卡提供的授权
+        card.update(cur.fetchone() or {})  # 历史卡找不到对应授权时保留原值
+    return card  # 把核对后的卡密交给当前事务
 
 
-def delete_card(card_id: int, tail: str, revision: str, operator: str, ip: str) -> tuple[bool, str]:
-    """仅清除选中的卡及仍由它提供的授权。审计失败时一起回滚。"""
-    with cursor(commit=True) as cur:
-        card = _lock_card(cur, card_id)
-        if not card or revision != _card_revision(card):
-            return False, "卡密已不存在或状态已变化，本次未删除，请重新核对"
-        if not tail or tail != card["code_tail"]:
-            return False, "卡密尾号不匹配，本次未删除"
-        detail = "删除卡密，未影响其他授权"
-        if card["current_license"]:
-            cur.execute("DELETE FROM licenses WHERE id=%s AND account_id=%s AND card_id=%s",
-                        (card["current_license"], card["used_by"], card_id))
-            detail = "删除卡密并终止当前授权"
-        cur.execute("DELETE FROM license_cards WHERE id=%s", (card_id,))
-        cur.execute("INSERT INTO admin_logs (admin_name, action, target, detail, ip) VALUES (%s,%s,%s,%s,%s)",
-                    (operator, "delete_card", str(card_id), detail, ip))
-        return True, f"卡密 #{card_id}（尾号 {tail}）已删除" + ("，当前授权已终止" if card["current_license"] else "")
+def delete_card(card_id: int, tail: str, revision: str, operator: str, ip: str) -> tuple[bool, str]:  # 管理员删除指定卡密
+    """仅清除选中的卡及仍由它提供的授权。审计失败时一起回滚。"""  # 授权处理、删卡和写日志必须一起成功
+    with cursor(commit=True) as cur:  # 同一个事务里完成所有操作
+        card = _lock_card(cur, card_id)  # 先锁定当前卡和关联账号
+        if not card or revision != _card_revision(card):  # 对照管理员打开页面时看到的状态
+            return False, "卡密已不存在或状态已变化，本次未删除，请重新核对"  # 卡密已变化就让管理员重新核对
+        if not tail or tail != card["code_tail"]:  # 删除前要求手动输入正确尾号
+            return False, "卡密尾号不匹配，本次未删除"  # 防止删错同一账号下的另一张卡
+        detail = "删除卡密，未影响其他授权"  # 默认记录这次没动到其他授权
+        if card["current_license"]:  # 这张卡仍在提供当前授权时才处理授权
+            cur.execute("DELETE FROM licenses WHERE id=%s AND account_id=%s AND card_id=%s",  # 按授权编号和绑定关系删除
+                        (card["current_license"], card["used_by"], card_id))  # 带入刚核对过的授权及卡密编号
+            detail = "删除卡密并终止当前授权"  # 在日志里标明这次还终止了授权
+        cur.execute("DELETE FROM license_cards WHERE id=%s", (card_id,))  # 删除核对过的那条卡密记录
+        cur.execute("INSERT INTO admin_logs (admin_name, action, target, detail, ip) VALUES (%s,%s,%s,%s,%s)",  # 把操作写入管理员日志
+                    (operator, "delete_card", str(card_id), detail, ip))  # 留下操作者、目标编号和实际影响
+        return True, f"卡密 #{card_id}（尾号 {tail}）已删除" + ("，当前授权已终止" if card["current_license"] else "")  # 返回本次删除结果
 
 
-def extend_card(card_id: int, days: int, revision: str, operator: str, ip: str) -> tuple[bool, str]:
-    """用卡状态和累计天数识别过期表单。加时、授权变更和操作日志一起提交。"""
-    if type(days) is not int or days not in CARD_EXTENSIONS:
-        raise ValueError("加时天数无效")
-    with cursor(commit=True) as cur:
-        card = _lock_card(cur, card_id)
-        if not card or revision != f"{card['status']}:{card['duration_days']}":
-            return False, "卡密状态或时长已变化，本次未加时，请核对后再操作"
-        if card["ban_reason"] or card["status"] == "disabled":
-            return False, "卡密已封禁或停用，无法加时"
-        total = card["duration_days"] + days
-        if card["status"] == "unused" and card["used_by"] is None:
-            result = f"兑换后可用 {total} 天"
-        elif card["status"] == "used" and card["used_by"] is not None:
-            if not card["current_license"] or card["license_status"] not in ("active", "expired"):
-                return False, "该卡不是当前有效或已过期的授权卡，无法加时"
-            now = _now().replace(microsecond=0)
-            expires = max(card["expires_at"], now) + timedelta(days=days)
-            cur.execute("UPDATE licenses SET expires_at=%s, status='active' WHERE id=%s",
-                        (expires, card["current_license"]))
-            result = f"新到期时间 {expires:%Y-%m-%d %H:%M:%S}"
-        else:
-            return False, "该卡没有可加时的授权"
-        cur.execute("UPDATE license_cards SET duration_days=%s WHERE id=%s", (total, card_id))
-        cur.execute("INSERT INTO admin_logs (admin_name, action, target, detail, ip) VALUES (%s,%s,%s,%s,%s)",
-                    (operator, "extend_card", str(card_id), f"增加 {days} 天，{result}", ip))
-        return True, f"卡密 #{card_id}（尾号 {card['code_tail']}）已增加 {days} 天，{result}"
+def extend_card(card_id: int, days: int, revision: str, operator: str, ip: str) -> tuple[bool, str]:  # 给指定卡密增加可用天数
+    """用卡状态和累计天数识别过期表单。加时、授权变更和操作日志一起提交。"""  # 通过状态标记防止旧表单重复加时
+    if type(days) is not int or days not in CARD_EXTENSIONS:  # 只接受约定的整数档位
+        raise ValueError("加时天数无效")  # 拒绝表单以外的天数
+    with cursor(commit=True) as cur:  # 卡密、授权和日志一起提交
+        card = _lock_card(cur, card_id)  # 锁住本次操作依赖的记录
+        if not card or revision != f"{card['status']}:{card['duration_days']}":  # 核对页面上的时长是否仍然有效
+            return False, "卡密状态或时长已变化，本次未加时，请核对后再操作"  # 已有人改过就先刷新页面
+        if card["ban_reason"] or card["status"] == "disabled":  # 封禁或已停用的卡不能延长使用期
+            return False, "卡密已封禁或停用，无法加时"  # 把无法加时的原因告诉管理员
+        total = card["duration_days"] + days  # 原有累计时长加上这次的天数
+        if card["status"] == "unused" and card["used_by"] is None:  # 还没兑换就只增加将来能用的天数
+            result = f"兑换后可用 {total} 天"  # 说明兑换之后的总时长
+        elif card["status"] == "used" and card["used_by"] is not None:  # 已经兑换的卡还要更新对应授权
+            if not card["current_license"] or card["license_status"] not in ("active", "expired"):  # 先确认是当前且允许续期的授权
+                return False, "该卡不是当前有效或已过期的授权卡，无法加时"  # 历史卡不能替代用户后来兑换的新卡
+            now = _now().replace(microsecond=0)  # 去掉微秒，跟数据库时间精度对齐
+            expires = max(card["expires_at"], now) + timedelta(days=days)  # 过期从现在算，没过期从到期日顺延
+            cur.execute("UPDATE licenses SET expires_at=%s, status='active' WHERE id=%s",  # 更新到期时间和授权状态
+                        (expires, card["current_license"]))  # 限定为刚才锁住的那条授权
+            result = f"新到期时间 {expires:%Y-%m-%d %H:%M:%S}"  # 把新的截止时间显示给管理员
+        else:  # 其余状态不支持加时
+            return False, "该卡没有可加时的授权"  # 不修改数据库就返回原因
+        cur.execute("UPDATE license_cards SET duration_days=%s WHERE id=%s", (total, card_id))  # 写回累计天数，原套餐类型不变
+        cur.execute("INSERT INTO admin_logs (admin_name, action, target, detail, ip) VALUES (%s,%s,%s,%s,%s)",  # 记录这次加时操作
+                    (operator, "extend_card", str(card_id), f"增加 {days} 天，{result}", ip))  # 写清操作者、卡密编号和变动天数
+        return True, f"卡密 #{card_id}（尾号 {card['code_tail']}）已增加 {days} 天，{result}"  # 返回本次加时后的具体结果
 
 
 def set_card_ban(card_id: int, reason: str | None, operator: str, ip: str) -> bool:  # 有理由就封禁卡密，传入空值则解除封禁

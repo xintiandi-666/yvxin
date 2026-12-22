@@ -3,7 +3,7 @@
 # 安装基础操作：资源定位、目录校验、快捷方式和卸载注册项；文件替换与失败回滚也集中在此。
 
 import os  # 读取 Windows 环境变量和当前进程编号
-import re
+import re  # 检查版本号是否符合约定的数字格式
 import shutil  # 复制安装文件并保留文件属性
 import subprocess  # 调用 Windows 系统工具
 import sys  # 判断当前是源码运行还是打包后的程序
@@ -15,7 +15,7 @@ PUBLISHER = "huangyvxin"  # 系统应用列表里显示的发布者
 EXE_NAME = "YvxinAgent.exe"  # 客户端主程序的文件名
 UNINSTALL_KEY = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\YvxinAgent"  # Windows 从这里读取卸载信息
 APP_KEY = r"Software\YvxinAgent"  # 客户端存放登录状态等信息的位置
-INSTALL_KEY = APP_KEY + r"\Installation"
+INSTALL_KEY = APP_KEY + r"\Installation"  # 把整机共用的安装位置和用户偏好分开记录
 
 
 def resource(name: str) -> Path:  # 找出安装器自带的资源文件
@@ -97,90 +97,90 @@ def write_uninstall_entry(install_dir: Path, version: str) -> None:  # 把客户
             else:  # 其余字段都是文本
                 winreg.SetValueEx(key, name, 0, winreg.REG_SZ, value)  # 按普通注册表字符串保存
     # UAC 可能使用另一位管理员的账号，另存机器级路径供不同账号查找。
-    try:
-        with winreg.CreateKeyEx(winreg.HKEY_LOCAL_MACHINE, INSTALL_KEY, 0,
-                                winreg.KEY_WRITE | winreg.KEY_WOW64_64KEY) as key:
-            winreg.SetValueEx(key, "InstallLocation", 0, winreg.REG_SZ, str(install_dir))
-    except PermissionError:
+    try:  # 尝试给这台电脑的其他用户记录安装位置
+        with winreg.CreateKeyEx(winreg.HKEY_LOCAL_MACHINE, INSTALL_KEY, 0,  # 打开或新建机器范围的安装记录
+                                winreg.KEY_WRITE | winreg.KEY_WOW64_64KEY) as key:  # 写入指定的注册表视图
+            winreg.SetValueEx(key, "InstallLocation", 0, winreg.REG_SZ, str(install_dir))  # 保存以后修复和升级要用的实际目录
+    except PermissionError:  # 当前账号可能没有权限写机器级记录
         # 非提权的开发环境仍可使用当前用户的卸载项。
-        pass
+        pass  # 仍可使用现有的用户级安装记录
 
 
-def remove_uninstall_entry(install_dir: Path) -> None:
-    try:
-        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, INSTALL_KEY, 0,
-                            winreg.KEY_READ | winreg.KEY_WOW64_64KEY) as key:
-            location = winreg.QueryValueEx(key, "InstallLocation")[0]
-        if Path(location) == install_dir:
-            winreg.DeleteKeyEx(winreg.HKEY_LOCAL_MACHINE, INSTALL_KEY, winreg.KEY_WOW64_64KEY)
-    except OSError:
-        pass
-    try:
-        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, UNINSTALL_KEY) as key:
-            location = winreg.QueryValueEx(key, "InstallLocation")[0]
-        if Path(location) == install_dir:
-            winreg.DeleteKey(winreg.HKEY_CURRENT_USER, UNINSTALL_KEY)
+def remove_uninstall_entry(install_dir: Path) -> None:  # 清理 Windows 应用列表里的卸载记录
+    try:  # 先清理机器范围内的安装位置
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, INSTALL_KEY, 0,  # 打开应用自己的安装记录
+                            winreg.KEY_READ | winreg.KEY_WOW64_64KEY) as key:  # 只读查询对应的注册表视图
+            location = winreg.QueryValueEx(key, "InstallLocation")[0]  # 读取登记的安装位置
+        if Path(location) == install_dir:  # 只有路径指向本次卸载目录才清理
+            winreg.DeleteKeyEx(winreg.HKEY_LOCAL_MACHINE, INSTALL_KEY, winreg.KEY_WOW64_64KEY)  # 移除与当前安装对应的记录
+    except OSError:  # 记录可能已被删掉或无法访问
+        pass  # 继续处理用户自己的卸载记录
+    try:  # 再检查当前用户的卸载项
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, UNINSTALL_KEY) as key:  # 打开系统应用列表使用的注册表项
+            location = winreg.QueryValueEx(key, "InstallLocation")[0]  # 核对卸载项指向的路径
+        if Path(location) == install_dir:  # 避免误删其他位置的新安装
+            winreg.DeleteKey(winreg.HKEY_CURRENT_USER, UNINSTALL_KEY)  # 删除当前用户对应的卸载项
     except OSError:  # 记录不存在或系统拒绝删除时
         pass  # 继续其余清理工作
 
 
 def version_tuple(text: str) -> tuple:  # 把版本号转成能按数字比较的形式
-    if not isinstance(text, str) or not re.fullmatch(r"[0-9]{1,9}(?:\.[0-9]{1,9}){1,3}", text):
-        return ()
-    parts = tuple(map(int, text.split(".")))
-    return parts + (0,) * (4 - len(parts))
+    if not isinstance(text, str) or not re.fullmatch(r"[0-9]{1,9}(?:\.[0-9]{1,9}){1,3}", text):  # 先检查版本号是不是规定格式的字符串
+        return ()  # 空元组表示无法比较版本
+    parts = tuple(map(int, text.split(".")))  # 按点拆成数字，避免把十当成比二小
+    return parts + (0,) * (4 - len(parts))  # 不足四段的版本在末尾补零再比较
 
 
 def _read_version_dir(folder: Path) -> str:  # 从程序目录读取版本号
     manifest = folder / "version.txt"  # 版本号保存在这个文本文件里
-    try:
-        value = manifest.read_text(encoding="utf-8-sig").strip()
-        return value if version_tuple(value) else ""
-    except (OSError, UnicodeError):
-        return ""
+    try:  # 版本文件可能不存在，也可能读不出来
+        value = manifest.read_text(encoding="utf-8-sig").strip()  # 按指定编码读取本机版本
+        return value if version_tuple(value) else ""  # 确认能解析才采用这份版本号
+    except (OSError, UnicodeError):  # 读取或解码失败时按版本未知处理
+        return ""  # 不要把损坏的内容当成有效版本
 
 
-def installation_at(folder: Path, registered_version="") -> dict | None:
-    exe = folder / EXE_NAME
-    if not folder.is_absolute() or not exe.is_file() or exe.is_symlink() or not exe.stat().st_size:
-        return None
-    version = _read_version_dir(folder)
-    uninstaller = folder / "Uninstall.exe"
-    return {"version": version or (registered_version if version_tuple(registered_version) else ""),
-            "location": folder, "exe": exe,
-            "complete": bool(version and uninstaller.is_file() and uninstaller.stat().st_size)}
+def installation_at(folder: Path, registered_version="") -> dict | None:  # 检查指定位置是不是真的装过客户端
+    exe = folder / EXE_NAME  # 在候选安装目录里查找主程序
+    if not folder.is_absolute() or not exe.is_file() or exe.is_symlink() or not exe.stat().st_size:  # 排除相对路径和没有程序文件的位置
+        return None  # 这个目录不能当作现有安装
+    version = _read_version_dir(folder)  # 优先读取程序旁边的版本信息
+    uninstaller = folder / "Uninstall.exe"  # 同时检查能否正常卸载
+    return {"version": version or (registered_version if version_tuple(registered_version) else ""),  # 版本文件缺失时再考虑登记的版本
+            "location": folder, "exe": exe,  # 把原目录和主程序路径一起交给安装器
+            "complete": bool(version and uninstaller.is_file() and uninstaller.stat().st_size)}  # 据版本信息和卸载程序判断是否需要修复
 
 
 def installed_info() -> dict | None:  # 寻找电脑上已经安装的客户端
     """检测系统里是否已安装（当前用户 + 所有用户 + 常见目录）。"""  # 先看注册表，再检查常见的安装目录
-    keys = [
-        (winreg.HKEY_CURRENT_USER, UNINSTALL_KEY, 0),
-        (winreg.HKEY_LOCAL_MACHINE, INSTALL_KEY, winreg.KEY_WOW64_64KEY),
-        (winreg.HKEY_LOCAL_MACHINE, UNINSTALL_KEY, winreg.KEY_WOW64_64KEY),
-        (winreg.HKEY_LOCAL_MACHINE, UNINSTALL_KEY, winreg.KEY_WOW64_32KEY),
-    ]
-    for hive, subkey, flag in keys:
-        try:
-            with winreg.OpenKey(hive, subkey, 0,
-                                winreg.KEY_READ | flag) as key:
-                location = winreg.QueryValueEx(key, "InstallLocation")[0]
-                if not isinstance(location, str) or not location:
-                    continue
+    keys = [  # 按顺序列出可能登记安装位置的注册表项
+        (winreg.HKEY_CURRENT_USER, UNINSTALL_KEY, 0),  # 优先检查当前用户的卸载记录
+        (winreg.HKEY_LOCAL_MACHINE, INSTALL_KEY, winreg.KEY_WOW64_64KEY),  # 再查这台电脑共用的安装位置
+        (winreg.HKEY_LOCAL_MACHINE, UNINSTALL_KEY, winreg.KEY_WOW64_64KEY),  # 检查机器级的卸载记录
+        (winreg.HKEY_LOCAL_MACHINE, UNINSTALL_KEY, winreg.KEY_WOW64_32KEY),  # 兼顾另一种注册表视图中的旧记录
+    ]  # 查找顺序到这里列完
+    for hive, subkey, flag in keys:  # 按顺序试每个位置和视图
+        try:  # 单项读取失败不能影响其他位置
+            with winreg.OpenKey(hive, subkey, 0,  # 打开当前候选注册表项
+                                winreg.KEY_READ | flag) as key:  # 只申请查询需要的权限
+                location = winreg.QueryValueEx(key, "InstallLocation")[0]  # 读取登记的安装目录
+                if not isinstance(location, str) or not location:  # 忽略空路径和非字符串字段
+                    continue  # 继续检查下一条记录
                 try:  # 再查记录的版本号
                     version = winreg.QueryValueEx(key, "DisplayVersion")[0]  # 取系统应用列表里的显示版本
                 except OSError:  # 版本号查不到时
                     version = ""  # 稍后尝试读目录里的版本文件
-                info = installation_at(Path(location), version)
-                if info:
-                    return info
-        except (OSError, ValueError):
+                info = installation_at(Path(location), version)  # 拿实际目录里的文件再核实一次
+                if info:  # 确实能找到安装文件时才采用
+                    return info  # 把有效的安装信息交给调用方
+        except (OSError, ValueError):  # 略过已经过期或格式不正确的记录
             continue  # 换下一个位置继续找
 
     program_files = os.environ.get("ProgramFiles", r"C:\Program Files")  # 找出系统的常规程序目录
     for folder in (default_install_dir(), Path(program_files) / "YvxinAgent"):  # 再到两个常用安装位置里检查
-        info = installation_at(folder)
-        if info:
-            return info
+        info = installation_at(folder)  # 查不到注册表记录时也要检查候选目录
+        if info:  # 目录中的安装文件仍然有效
+            return info  # 返回从磁盘找到的安装位置
     return None  # 所有位置都没找到已安装的客户端
 
 
@@ -224,10 +224,10 @@ def install_payload(payload: Path, target: Path, progress=None) -> None:  # 把�
     """先暂存完整文件，再替换；失败时恢复原文件，保留用户数据。"""  # 临时副本和旧文件备份都放在安装目录下
     import tempfile  # 用临时目录保存新旧文件
     target = validate_install_dir(target)  # 动手前先确认安装位置
-    if version_tuple(_read_version_dir(target)) > version_tuple(_read_version_dir(payload)):
-        raise ValueError("本机已安装更高版本，不能用旧安装包覆盖。")
-    for name in PROGRAM_FILES:
-        if not (payload / name).is_file() or not (payload / name).stat().st_size:
+    if version_tuple(_read_version_dir(target)) > version_tuple(_read_version_dir(payload)):  # 覆盖文件前再次比较目标程序和安装包版本
+        raise ValueError("本机已安装更高版本，不能用旧安装包覆盖。")  # 防止旧安装包把已经升级的客户端降级
+    for name in PROGRAM_FILES:  # 逐项检查安装包应当带齐的文件
+        if not (payload / name).is_file() or not (payload / name).stat().st_size:  # 缺少任何一项都不能开始替换
             raise FileNotFoundError(f"安装包缺少 {name}")  # 报告具体缺少哪一个
         if (target / name).is_symlink():  # 目标文件不能指向别处
             raise ValueError("安装文件不能是符号链接")  # 遇到符号链接就停止
@@ -255,10 +255,10 @@ def install_payload(payload: Path, target: Path, progress=None) -> None:  # 把�
                 subprocess.run(["icacls", str(target / name), "/reset"],  # 用 Windows 工具重置文件权限
                                check=True, capture_output=True,  # 命令失败就触发下面的恢复流程
                                creationflags=subprocess.CREATE_NO_WINDOW)  # 不显示控制台窗口
-            if (any((target / name).stat().st_size != (payload / name).stat().st_size
-                    for name in PROGRAM_FILES)
-                    or _read_version_dir(target) != _read_version_dir(payload)):
-                raise OSError("安装文件校验失败，已取消本次安装。")
+            if (any((target / name).stat().st_size != (payload / name).stat().st_size  # 复制完成后对照安装包检查目标文件大小
+                    for name in PROGRAM_FILES)  # 逐个检查所有程序文件
+                    or _read_version_dir(target) != _read_version_dir(payload)):  # 同时确认安装后的版本号符合预期
+                raise OSError("安装文件校验失败，已取消本次安装。")  # 校验失败就交给外层回滚
         except Exception:  # 替换文件或重置权限时出了错
             for name in reversed(replaced):  # 从最后一个动过的文件开始还原
                 dest = target / name  # 找到该文件在安装目录的位置
@@ -275,8 +275,8 @@ def launch_client(exe: Path) -> None:  # 启动指定位置的客户端
         raise FileNotFoundError("找不到客户端主程序。请检查安全软件的检测记录，或重新安装。")  # 找不到时提示检查拦截记录或重新安装
     try:  # 尝试创建客户端进程
         # 交给桌面外壳启动，客户端不继承安装器的管理员权限。
-        explorer = Path(os.environ["SystemRoot"]) / "explorer.exe"
-        subprocess.Popen([str(explorer), str(exe)], cwd=str(Path.home()))
+        explorer = Path(os.environ["SystemRoot"]) / "explorer.exe"  # 从系统目录定位资源管理器
+        subprocess.Popen([str(explorer), str(exe)], cwd=str(Path.home()))  # 通过资源管理器在当前桌面打开客户端
     except PermissionError as exc:  # 单独处理系统拒绝启动的情况
         raise PermissionError("Windows 拒绝启动客户端。请记录系统提示，检查文件权限与安全软件的拦截记录。") from exc  # 保留原始错误，同时给出排查提示
 

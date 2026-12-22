@@ -4,7 +4,7 @@ import json  # 让用户核对运行命令的完整参数
 import threading  # 在后台工作时也能接收停止请求
 import time  # 控制登录轮询和操作确认的等待时间
 
-from .i18n import english
+from .i18n import english  # 按当前界面语言显示提示
 from PyQt5.QtCore import QObject, QRunnable, QThread, pyqtSignal  # 在后台执行耗时任务，通过信号更新界面
 
 from . import sessions  # 读写本地对话记录
@@ -136,16 +136,16 @@ class AgentWorker(QThread):  # 让智能体在单独的线程里处理本轮提�
     license_changed = pyqtSignal(dict)  # 用来同步授权变化
 
     def __init__(self, api, session: dict, user_text: str, model: str, route: str,  # 指定这次对话要用的模型和线路
-                 api_key: str, root: str | None, auto_approve: bool, attachments=None):
+                 api_key: str, root: str | None, auto_approve: bool, attachments=None):  # 把模型密钥、任务目录等交给工作线程
         super().__init__()  # 初始化 Qt 线程
         self.api = api  # 卡密线路要用服务端接口
         self.session = session  # 直接更新这份会话的消息
         self.user_text = user_text  # 记住本次提问
-        self.attachments = attachments
+        self.attachments = attachments  # 保存本次提问附带的文件和图片
         self.model = model  # 本轮使用的模型
         self.route = route  # 预检选出的请求线路
         self.api_key = api_key  # 直连模型时使用
-        self.root = root if root and root == sessions.workdir(session) else None
+        self.root = root if root and root == sessions.workdir(session) else None  # 没选工作目录时不让任务继承其他目录
         self.auto_approve = auto_approve  # 是否允许自动批准文件改动
         self._stop = threading.Event()  # 用户点停止时置位
         self._request_id = 0  # 每次请求确认都要换编号
@@ -175,31 +175,31 @@ class AgentWorker(QThread):  # 让智能体在单独的线程里处理本轮提�
         if name == "replace_in_file":  # 局部替换时展示修改前后
             old = str(args.get("old_text", ""))[:400]  # 原文最多展示 400 个字符
             new = str(args.get("new_text", ""))[:400]  # 新内容也只取开头一段
-            extra = (f"\n\nBefore:\n{old}\n\nAfter:\n{new}" if english() else
-                     f"\n\n原内容：\n{old}\n\n新内容：\n{new}")
+            extra = (f"\n\nBefore:\n{old}\n\nAfter:\n{new}" if english() else  # 英文确认框并排说明修改前后的内容
+                     f"\n\n原内容：\n{old}\n\n新内容：\n{new}")  # 中文确认框也保留完整的原文和替换内容
         elif name == "write_file":  # 整份文件写入时另作提示
             content = str(args.get("content", ""))  # 取出准备写入的文本
-            extra = (f"\n\nWriting {len(content)} characters." if english() else
-                     f"\n\n将写入 {len(content)} 字符。")
+            extra = (f"\n\nWriting {len(content)} characters." if english() else  # 英文提示里注明要写多少个字符
+                     f"\n\n将写入 {len(content)} 字符。")  # 中文界面显示同样的写入长度
         self._request_id += 1  # 给这次询问分配新编号
         self._confirm_event.clear()  # 清掉上次的唤醒信号
         self._confirm_result = False  # 不能沿用上一次的同意
         if name == "run_command":  # 运行命令需要单独说明权限
-            if english():
-                message = (f"Working directory  {preview}\nTimeout  {args['timeout']}s\n"
-                           f"Arguments  {json.dumps(args['argv'], ensure_ascii=False)}\n\n"
-                           "This command may access files outside the workspace and the network. "
-                           "Output will be sent to the model. Allow once?")
-            else:
-                message = (f"运行目录  {preview}\n超时  {args['timeout']} 秒\n"
+            if english():  # 按窗口语言准备执行前的确认文字
+                message = (f"Working directory  {preview}\nTimeout  {args['timeout']}s\n"  # 列出实际运行目录和命令
+                           f"Arguments  {json.dumps(args['argv'], ensure_ascii=False)}\n\n"  # 参数单独显示，方便看清每个值
+                           "This command may access files outside the workspace and the network. "  # 提醒用户命令可能访问工作目录之外的文件
+                           "Output will be sent to the model. Allow once?")  # 运行结果也会作为模型的输入
+            else:  # 中文界面用下面这段说明
+                message = (f"运行目录  {preview}\n超时  {args['timeout']} 秒\n"  # 先显示本次命令执行的位置
                        f"参数  {json.dumps(args['argv'], ensure_ascii=False)}\n\n"  # 完整列出参数，保留中文
                        "命令可访问工作区外的文件和网络，输出将发送给模型。是否仅允许这一次？")  # 提醒命令能访问的范围和输出去向
         else:  # 其他操作按文件修改来问
             scope = "（全部匹配）" if args.get("replace_all") is True else ""  # 批量替换时特别标出来
             message = f"Agent 请求修改文件{scope}：{preview}{extra}\n\n是否允许？"  # 把修改范围和预览放到一起
-            if english():
-                scope = " (all matches)" if scope else ""
-                message = f"File edit requested{scope}: {preview}{extra}\n\nAllow this edit?"
+            if english():  # 英文文件确认框也要区分替换范围
+                scope = " (all matches)" if scope else ""  # 需要全部替换时特别标明
+                message = f"File edit requested{scope}: {preview}{extra}\n\nAllow this edit?"  # 告诉用户将要改哪个文件及改动范围
         self.confirm_needed.emit(self._request_id, message)  # 请主窗口显示本次确认
         deadline = time.monotonic() + 180  # 最多等用户三分钟
         while not self._stop.is_set() and time.monotonic() < deadline:  # 任务没停止且还在等待期内
@@ -214,7 +214,7 @@ class AgentWorker(QThread):  # 让智能体在单独的线程里处理本轮提�
             should_stop=self._stop.is_set,  # 把停止按钮和工具执行连起来
         )  # 智能体已准备好接收提问
         try:  # 任务中断也得保存已经收到的消息
-            for event in agent.run(self.session["messages"], self.user_text, self.attachments):
+            for event in agent.run(self.session["messages"], self.user_text, self.attachments):  # 把本轮附件和问题一起传给智能体
                 if self._stop.is_set():  # 任务收到了停止请求
                     continue  # 停止后不再把迟到的内容发给界面
                 kind = event["type"]  # 先区分这次收到了什么
@@ -241,7 +241,7 @@ def _describe(event: dict) -> str:  # 把一次工具调用写成一行提示
     if not isinstance(args, dict):  # 只接受键值对形式的参数
         return f"{event.get('name', '工具')} {str(args)[:100]}"  # 参数格式不对时只展示开头
     if event.get("name") == "run_command":  # 命令要单独显示运行内容
-        return ("Run " if english() else "运行 ") + str(args.get("argv", []))[:180]
+        return ("Run " if english() else "运行 ") + str(args.get("argv", []))[:180]  # 按当前语言显示运行命令的提示
     path = args.get("path") or args.get("query") or ""  # 优先显示文件路径，搜索时显示关键词
     return f"{event.get('name', '工具')} {path}".strip()  # 把操作名和目标拼在一起
 

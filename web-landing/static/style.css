@@ -1,700 +1,700 @@
 /* 官网内容区域与响应式布局。修改共享选择器时需检查所有引用页面。 */
 /* Shared website layout. No third-party fonts, scripts or decorative effects. */
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0
-}
+* {  /* 所有元素 */
+  box-sizing: border-box;  /* 宽高里已经算上内边距和边框 */
+  margin: 0;  /* 外边距设为 0 */
+  padding: 0  /* 内边距设为 0 */
+}  /* 所有元素结束 */
 
-html {
-  scroll-behavior: smooth
-}
+html {  /* 整个页面 */
+  scroll-behavior: smooth  /* 跳到页面内的链接时平滑滚动 */
+}  /* 整个页面结束 */
 
-a {
-  color: inherit;
-  text-decoration: none
-}
+a {  /* 普通链接 */
+  color: inherit;  /* 文字颜色跟外层保持一致 */
+  text-decoration: none  /* 去掉下划线 */
+}  /* 普通链接结束 */
 
-button,
-input,
-select,
-textarea {
-  font: inherit
-}
+button,  /* 按钮 */
+input,  /* 输入框 */
+select,  /* 下拉框 */
+textarea {  /* 多行文本框 */
+  font: inherit  /* 跟外层文字使用同一套字体 */
+}  /* 多行文本框结束 */
 
-img {
-  max-width: 100%
-}
+img {  /* 图片 */
+  max-width: 100%  /* 最大宽度设为 100% */
+}  /* 图片结束 */
 
-main {
-  min-height: 60vh
-}
+main {  /* 页面正文 */
+  min-height: 60vh  /* 最小高度设为 60vh */
+}  /* 页面正文结束 */
 
-h1,
-h2,
-h3 {
-  text-wrap: balance
-}
+h1,  /* 一级标题 */
+h2,  /* 二级标题 */
+h3 {  /* 三级标题 */
+  text-wrap: balance  /* 让多行标题尽量一样长 */
+}  /* 三级标题结束 */
 
-p {
-  text-wrap: pretty
-}
+p {  /* 普通段落 */
+  text-wrap: pretty  /* 尽量避免最后一行只剩一两个字 */
+}  /* 普通段落结束 */
 
-.nav-inner {
-  gap: 44px
-}
+.nav-inner {  /* 导航栏内容 */
+  gap: 44px  /* 元素间距设为 44px */
+}  /* 导航栏内容结束 */
 
-.download-nav nav {
-  gap: 27px
-}
+.download-nav nav {  /* 导航菜单 */
+  gap: 27px  /* 元素间距设为 27px */
+}  /* 导航菜单结束 */
 
-.download-page .site-hero {
-  display: grid;
-  grid-template-columns: 1.25fr .75fr;
-  gap: 88px;
-  align-items: center;
-  padding: 90px 0 72px
-}
+.download-page .site-hero {  /* 首页介绍区 */
+  display: grid;  /* 按网格排列内容 */
+  grid-template-columns: 1.25fr .75fr;  /* 各列宽度用 1.25fr .75fr */
+  gap: 88px;  /* 元素间距设为 88px */
+  align-items: center;  /* 把同一行的内容上下居中 */
+  padding: 90px 0 72px  /* 内边距设为 90px 0 72px */
+}  /* 首页介绍区结束 */
 
-.site-hero h1,
-.page-heading h1 {
-  font-size: clamp(38px, 4.8vw, 62px);
-  font-weight: 500;
-  line-height: 1.3;
-  letter-spacing: -2px
-}
+.site-hero h1,  /* 首页主标题 */
+.page-heading h1 {  /* 内页主标题 */
+  font-size: clamp(38px, 4.8vw, 62px);  /* 字号设为 clamp(38px, 4.8vw, 62px) */
+  font-weight: 500;  /* 字重用 500 */
+  line-height: 1.3;  /* 行高设为 1.3 */
+  letter-spacing: -2px  /* 字间距设为 -2px */
+}  /* 内页主标题结束 */
 
-.site-hero h1 span {
-  display: inline-block
-}
+.site-hero h1 span {  /* 首页标题里的两段文字 */
+  display: inline-block  /* 排列方式用 inline-block */
+}  /* 首页标题里的两段文字结束 */
 
-.hero-description,
-.task-note>p {
-  word-break: keep-all;
-  overflow-wrap: anywhere;
-  text-wrap: balance;
-}
+.hero-description,  /* 首页产品介绍 */
+.task-note>p {  /* 介绍区右侧的说明 */
+  word-break: keep-all;  /* 长单词放不下时允许断行 */
+  overflow-wrap: anywhere;  /* 长串文字放不下就从中间换行 */
+  text-wrap: balance;  /* 让多行标题尽量一样长 */
+}  /* 介绍区右侧的说明结束 */
 
-.hero-description {
-  font-size: 17px;
-  color: var(--secondary);
-  max-width: 530px;
-  line-height: 1.95;
-  margin-top: 25px
-}
+.hero-description {  /* 首页产品介绍 */
+  font-size: 17px;  /* 字号设为 17px */
+  color: var(--secondary);  /* 文字颜色用 灰绿色 */
+  max-width: 530px;  /* 最大宽度设为 530px */
+  line-height: 1.95;  /* 行高设为 1.95 */
+  margin-top: 25px  /* 上边距设为 25px */
+}  /* 首页产品介绍结束 */
 
-.site-actions {
-  display: flex;
-  align-items: center;
-  gap: 27px;
-  flex-wrap: wrap;
-  margin: 30px 0 18px
-}
+.site-actions {  /* 首页操作区 */
+  display: flex;  /* 让里面的元素按顺序排开 */
+  align-items: center;  /* 把同一行的内容上下居中 */
+  gap: 27px;  /* 元素间距设为 27px */
+  flex-wrap: wrap;  /* 一行放不下时就换行 */
+  margin: 30px 0 18px  /* 外边距设为 30px 0 18px */
+}  /* 首页操作区结束 */
 
-.text-action {
-  display: inline-flex;
-  align-items: center;
-  gap: 18px;
-  min-height: 44px;
-  font-size: 14px;
-  text-decoration: underline;
-  text-underline-offset: 6px
-}
+.text-action {  /* 文字链接 */
+  display: inline-flex;  /* 外层随文字排列，内部用弹性布局 */
+  align-items: center;  /* 把同一行的内容上下居中 */
+  gap: 18px;  /* 元素间距设为 18px */
+  min-height: 44px;  /* 最小高度设为 44px */
+  font-size: 14px;  /* 字号设为 14px */
+  text-decoration: underline;  /* 给链接加下划线 */
+  text-underline-offset: 6px  /* 下划线离文字 6px */
+}  /* 文字链接结束 */
 
-.task-note {
-  border-top: 2px solid var(--accent);
-  border-bottom: 1px solid var(--border);
-  padding: 24px 0 28px;
-  align-self: center
-}
+.task-note {  /* 示例任务 */
+  border-top: 2px solid var(--accent);  /* 设置上边线，使用 2px solid var(--accent) */
+  border-bottom: 1px solid var(--border);  /* 设置下边线，使用 1px solid var(--border) */
+  padding: 24px 0 28px;  /* 内边距设为 24px 0 28px */
+  align-self: center  /* 让示例在这一行里上下居中 */
+}  /* 示例任务结束 */
 
-.task-note>p {
-  font-size: 18px;
-  line-height: 1.9;
-  color: var(--text)
-}
+.task-note>p {  /* 介绍区右侧的说明 */
+  font-size: 18px;  /* 字号设为 18px */
+  line-height: 1.9;  /* 行高设为 1.9 */
+  color: var(--text)  /* 文字颜色用 正文色 */
+}  /* 介绍区右侧的说明结束 */
 
-.task-note>p+p {
-  margin-top: 14px
-}
+.task-note>p+p {  /* 紧接上一段的补充说明 */
+  margin-top: 14px  /* 上边距设为 14px */
+}  /* 紧接上一段的补充说明结束 */
 
-.wide-product {
-  margin: 0
-}
+.wide-product {  /* 整幅截图区域 */
+  margin: 0  /* 外边距设为 0 */
+}  /* 整幅截图区域结束 */
 
-.wide-product img {
-  display: block;
-  width: 100%;
-  height: auto
-}
+.wide-product img {  /* 大幅截图 */
+  display: block;  /* 单独占一行 */
+  width: 100%;  /* 宽度设为 100% */
+  height: auto  /* 高度设为 auto */
+}  /* 大幅截图结束 */
 
-.wide-product figcaption {
-  font-size: 12px;
-  color: var(--secondary);
-  margin-top: 13px
-}
+.wide-product figcaption {  /* 截图说明 */
+  font-size: 12px;  /* 字号设为 12px */
+  color: var(--secondary);  /* 文字颜色用 灰绿色 */
+  margin-top: 13px  /* 上边距设为 13px */
+}  /* 截图说明结束 */
 
-.figure-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  font-size: 13px;
-  color: var(--secondary);
-  margin-bottom: 16px
-}
+.figure-heading {  /* 截图标题栏 */
+  display: flex;  /* 让里面的元素按顺序排开 */
+  align-items: center;  /* 把同一行的内容上下居中 */
+  justify-content: space-between;  /* 两端对齐，剩下的空间留在中间 */
+  gap: 20px;  /* 元素间距设为 20px */
+  font-size: 13px;  /* 字号设为 13px */
+  color: var(--secondary);  /* 文字颜色用 灰绿色 */
+  margin-bottom: 16px  /* 下边距设为 16px */
+}  /* 截图标题栏结束 */
 
-.figure-heading a {
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  color: var(--text)
-}
+.figure-heading a {  /* 标题栏里的链接 */
+  min-height: 44px;  /* 最小高度设为 44px */
+  display: flex;  /* 让里面的元素按顺序排开 */
+  align-items: center;  /* 把同一行的内容上下居中 */
+  color: var(--text)  /* 文字颜色用 正文色 */
+}  /* 标题栏里的链接结束 */
 
-.model-strip {
-  padding: clamp(30px, 4vw, 48px) 0;
-  border-bottom: 1px solid var(--border)
-}
+.model-strip {  /* 模型列表 */
+  padding: clamp(30px, 4vw, 48px) 0;  /* 内边距设为 clamp(30px, 4vw, 48px) 0 */
+  border-bottom: 1px solid var(--border)  /* 设置下边线，使用 1px solid var(--border) */
+}  /* 模型列表结束 */
 
-.model-track {
-  display: flex;
-  overflow: hidden;
-  mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent)
-}
+.model-track {  /* 模型图标滚动带 */
+  display: flex;  /* 让里面的元素按顺序排开 */
+  overflow: hidden;  /* 裁去超出区域的部分 */
+  mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent)  /* 两端逐渐淡出，避免图标突然消失 */
+}  /* 模型图标滚动带结束 */
 
 /* 两组等宽，第一组移出时第二组恰好回到起点。 */
-.model-group {
-  display: flex;
-  flex: 0 0 auto;
-  min-width: 100%;
-  justify-content: space-around;
-  animation: scroll-models 20s linear infinite
-}
+.model-group {  /* 一整组模型标志 */
+  display: flex;  /* 让里面的元素按顺序排开 */
+  flex: 0 0 auto;  /* 可伸缩的比例用 0 0 auto */
+  min-width: 100%;  /* 最小宽度设为 100% */
+  justify-content: space-around;  /* 内容对齐方式用 space-around */
+  animation: scroll-models 20s linear infinite  /* 设置模型标志的滚动动画 */
+}  /* 一整组模型标志结束 */
 
-@keyframes scroll-models {
-  to {
-    transform: translateX(-100%)
-  }
-}
+@keyframes scroll-models {  /* 模型图标的滚动轨迹 */
+  to {  /* 动画结束的位置 */
+    transform: translateX(-100%)  /* 位置变换用 translateX(-100%) */
+  }  /* 动画结束的位置结束 */
+}  /* 模型图标的滚动轨迹结束 */
 
-.model-strip strong {
-  display: inline-flex;
-  align-items: center;
-  gap: .45em;
-  padding-inline: 1.1em;
-  white-space: nowrap;
-  font-size: clamp(22px, 2.4vw, 29px);
-  letter-spacing: -.4px;
-  font-weight: 600
-}
+.model-strip strong {  /* 模型名称 */
+  display: inline-flex;  /* 外层随文字排列，内部用弹性布局 */
+  align-items: center;  /* 把同一行的内容上下居中 */
+  gap: .45em;  /* 元素间距设为 .45em */
+  padding-inline: 1.1em;  /* 左右内边距设为 1.1em */
+  white-space: nowrap;  /* 保持在一行内显示 */
+  font-size: clamp(22px, 2.4vw, 29px);  /* 字号设为 clamp(22px, 2.4vw, 29px) */
+  letter-spacing: -.4px;  /* 字间距设为 -.4px */
+  font-weight: 600  /* 字重用 600 */
+}  /* 模型名称结束 */
 
-.model-strip img {
-  width: 1.6em;
-  height: 1.6em
-}
+.model-strip img {  /* 每个模型的标志 */
+  width: 1.6em;  /* 宽度设为 1.6em */
+  height: 1.6em  /* 高度设为 1.6em */
+}  /* 每个模型的标志结束 */
 
-.download-page .editorial-section {
-  display: grid;
-  grid-template-columns: 1fr 1.65fr;
-  gap: 88px;
-  padding: 76px 0;
-  border-bottom: 1px solid var(--border)
-}
+.download-page .editorial-section {  /* 分栏介绍区 */
+  display: grid;  /* 按网格排列内容 */
+  grid-template-columns: 1fr 1.65fr;  /* 各列宽度用 1fr 1.65fr */
+  gap: 88px;  /* 元素间距设为 88px */
+  padding: 76px 0;  /* 内边距设为 76px 0 */
+  border-bottom: 1px solid var(--border)  /* 设置下边线，使用 1px solid var(--border) */
+}  /* 分栏介绍区结束 */
 
-.feature-rows article {
-  display: flex;
-  gap: 28px;
-  border-bottom: 1px solid var(--border);
-  padding: 24px 0
-}
+.feature-rows article {  /* 每项功能 */
+  display: flex;  /* 让里面的元素按顺序排开 */
+  gap: 28px;  /* 元素间距设为 28px */
+  border-bottom: 1px solid var(--border);  /* 设置下边线，使用 1px solid var(--border) */
+  padding: 24px 0  /* 内边距设为 24px 0 */
+}  /* 每项功能结束 */
 
-.feature-rows article:first-child {
-  padding-top: 0
-}
+.feature-rows article:first-child {  /* 第一项功能 */
+  padding-top: 0  /* 顶部内边距设为 0 */
+}  /* 第一项功能结束 */
 
-.feature-rows article:last-child {
-  border: 0;
-  padding-bottom: 0
-}
+.feature-rows article:last-child {  /* 最后一项功能 */
+  border: 0;  /* 去掉边框 */
+  padding-bottom: 0  /* 底部内边距设为 0 */
+}  /* 最后一项功能结束 */
 
-.feature-rows h3,
-.prose h3 {
-  font-size: 19px;
-  font-weight: 500;
-  margin-bottom: 10px
-}
+.feature-rows h3,  /* 功能标题 */
+.prose h3 {  /* 正文里的小标题 */
+  font-size: 19px;  /* 字号设为 19px */
+  font-weight: 500;  /* 字重用 500 */
+  margin-bottom: 10px  /* 下边距设为 10px */
+}  /* 正文里的小标题结束 */
 
-.feature-rows p,
-.prose p {
-  font-size: 15px;
-  color: var(--secondary);
-  line-height: 1.9
-}
+.feature-rows p,  /* 功能说明 */
+.prose p {  /* 介绍正文 */
+  font-size: 15px;  /* 字号设为 15px */
+  color: var(--secondary);  /* 文字颜色用 灰绿色 */
+  line-height: 1.9  /* 行高设为 1.9 */
+}  /* 介绍正文结束 */
 
-.prose h3:not(:first-child) {
-  margin-top: 30px
-}
+.prose h3:not(:first-child) {  /* 后续的小标题 */
+  margin-top: 30px  /* 上边距设为 30px */
+}  /* 后续的小标题结束 */
 
-.prose .text-action {
-  margin-top: 22px
-}
+.prose .text-action {  /* 正文里的文字链接 */
+  margin-top: 22px  /* 上边距设为 22px */
+}  /* 正文里的文字链接结束 */
 
-.download-page .site-cta {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 32px;
-  padding: 65px 0 76px
-}
+.download-page .site-cta {  /* 页末下载区 */
+  display: flex;  /* 让里面的元素按顺序排开 */
+  justify-content: space-between;  /* 两端对齐，剩下的空间留在中间 */
+  align-items: center;  /* 把同一行的内容上下居中 */
+  gap: 32px;  /* 元素间距设为 32px */
+  padding: 65px 0 76px  /* 内边距设为 65px 0 76px */
+}  /* 页末下载区结束 */
 
-.site-cta .eyeline {
-  margin-bottom: 12px
-}
+.site-cta .eyeline {  /* 下载标题上方的小字 */
+  margin-bottom: 12px  /* 下边距设为 12px */
+}  /* 下载标题上方的小字结束 */
 
-.site-cta h2 {
-  font-size: 30px;
-  font-weight: 500;
-  letter-spacing: -.6px
-}
+.site-cta h2 {  /* 页末下载标题 */
+  font-size: 30px;  /* 字号设为 30px */
+  font-weight: 500;  /* 字重用 500 */
+  letter-spacing: -.6px  /* 字间距设为 -.6px */
+}  /* 页末下载标题结束 */
 
-.site-footer {
-  border-top: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--secondary);
-  padding: 28px 0 18px
-}
+.site-footer {  /* 官网页脚 */
+  border-top: 1px solid var(--border);  /* 设置上边线，使用 1px solid var(--border) */
+  background: var(--surface);  /* 背景用 内容区底色 */
+  color: var(--secondary);  /* 文字颜色用 灰绿色 */
+  padding: 28px 0 18px  /* 内边距设为 28px 0 18px */
+}  /* 官网页脚结束 */
 
-.footer-top,
-.footer-bottom {
-  display: flex;
-  align-items: center;
-  gap: 28px;
-  flex-wrap: wrap
-}
+.footer-top,  /* 页脚上半部分 */
+.footer-bottom {  /* 页脚下半部分 */
+  display: flex;  /* 让里面的元素按顺序排开 */
+  align-items: center;  /* 把同一行的内容上下居中 */
+  gap: 28px;  /* 元素间距设为 28px */
+  flex-wrap: wrap  /* 一行放不下时就换行 */
+}  /* 页脚下半部分结束 */
 
-.footer-top {
-  padding-bottom: 22px;
-  border-bottom: 1px solid var(--border)
-}
+.footer-top {  /* 页脚上半部分 */
+  padding-bottom: 22px;  /* 底部内边距设为 22px */
+  border-bottom: 1px solid var(--border)  /* 设置下边线，使用 1px solid var(--border) */
+}  /* 页脚上半部分结束 */
 
-.footer-top .brand {
-  color: var(--text)
-}
+.footer-top .brand {  /* 页脚产品名称 */
+  color: var(--text)  /* 文字颜色用 正文色 */
+}  /* 页脚产品名称结束 */
 
-.footer-top p {
-  font-size: 13px
-}
+.footer-top p {  /* 页脚说明 */
+  font-size: 13px  /* 字号设为 13px */
+}  /* 页脚说明结束 */
 
-.footer-top>a:last-child {
-  margin-left: auto;
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  font-size: 13px
-}
+.footer-top>a:last-child {  /* 页脚上方最后一个链接 */
+  margin-left: auto;  /* 左边距设为 auto */
+  min-height: 44px;  /* 最小高度设为 44px */
+  display: flex;  /* 让里面的元素按顺序排开 */
+  align-items: center;  /* 把同一行的内容上下居中 */
+  font-size: 13px  /* 字号设为 13px */
+}  /* 页脚上方最后一个链接结束 */
 
-.footer-bottom {
-  justify-content: space-between;
-  padding-top: 18px;
-  font-size: 12px
-}
+.footer-bottom {  /* 页脚下半部分 */
+  justify-content: space-between;  /* 两端对齐，剩下的空间留在中间 */
+  padding-top: 18px;  /* 顶部内边距设为 18px */
+  font-size: 12px  /* 字号设为 12px */
+}  /* 页脚下半部分结束 */
 
-.footer-bottom nav {
-  display: flex;
-  gap: 24px
-}
+.footer-bottom nav {  /* 页脚导航 */
+  display: flex;  /* 让里面的元素按顺序排开 */
+  gap: 24px  /* 元素间距设为 24px */
+}  /* 页脚导航结束 */
 
-.footer-bottom a {
-  display: flex;
-  align-items: center;
-  min-height: 44px
-}
+.footer-bottom a {  /* 页脚下方的链接 */
+  display: flex;  /* 让里面的元素按顺序排开 */
+  align-items: center;  /* 把同一行的内容上下居中 */
+  min-height: 44px  /* 最小高度设为 44px */
+}  /* 页脚下方的链接结束 */
 
-.download-page .page-heading {
-  padding: 80px 0 60px;
-  max-width: 760px
-}
+.download-page .page-heading {  /* 内页标题区 */
+  padding: 80px 0 60px;  /* 内边距设为 80px 0 60px */
+  max-width: 760px  /* 最大宽度设为 760px */
+}  /* 内页标题区结束 */
 
-.page-heading>p:last-child {
-  max-width: 590px;
-  color: var(--secondary);
-  font-size: 17px;
-  line-height: 1.9;
-  margin-top: 26px
-}
+.page-heading>p:last-child {  /* 内页的引言 */
+  max-width: 590px;  /* 最大宽度设为 590px */
+  color: var(--secondary);  /* 文字颜色用 灰绿色 */
+  font-size: 17px;  /* 字号设为 17px */
+  line-height: 1.9;  /* 行高设为 1.9 */
+  margin-top: 26px  /* 上边距设为 26px */
+}  /* 内页的引言结束 */
 
-.download-page .first-section {
-  border-top: 1px solid var(--border)
-}
+.download-page .first-section {  /* 首个内容区 */
+  border-top: 1px solid var(--border)  /* 设置上边线，使用 1px solid var(--border) */
+}  /* 首个内容区结束 */
 
-.capability-list>div {
-  display: grid;
-  grid-template-columns: 130px 1fr;
-  gap: 26px;
-  padding: 22px 0;
-  border-bottom: 1px solid var(--border)
-}
+.capability-list>div {  /* 单项能力说明 */
+  display: grid;  /* 按网格排列内容 */
+  grid-template-columns: 130px 1fr;  /* 各列宽度用 130px 1fr */
+  gap: 26px;  /* 元素间距设为 26px */
+  padding: 22px 0;  /* 内边距设为 22px 0 */
+  border-bottom: 1px solid var(--border)  /* 设置下边线，使用 1px solid var(--border) */
+}  /* 单项能力说明结束 */
 
-.capability-list>div:first-child {
-  padding-top: 0
-}
+.capability-list>div:first-child {  /* 第一项能力 */
+  padding-top: 0  /* 顶部内边距设为 0 */
+}  /* 第一项能力结束 */
 
-.capability-list>div:last-child {
-  border: 0;
-  padding-bottom: 0
-}
+.capability-list>div:last-child {  /* 最后一项能力 */
+  border: 0;  /* 去掉边框 */
+  padding-bottom: 0  /* 底部内边距设为 0 */
+}  /* 最后一项能力结束 */
 
-.capability-list dt {
-  font-size: 17px;
-  font-weight: 550
-}
+.capability-list dt {  /* 能力名称 */
+  font-size: 17px;  /* 字号设为 17px */
+  font-weight: 550  /* 字重用 550 */
+}  /* 能力名称结束 */
 
-.capability-list dd {
-  font-size: 15px;
-  color: var(--secondary)
-}
+.capability-list dd {  /* 能力介绍 */
+  font-size: 15px;  /* 字号设为 15px */
+  color: var(--secondary)  /* 文字颜色用 灰绿色 */
+}  /* 能力介绍结束 */
 
-.download-page .key-option {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 32px;
-  padding: 28px 32px;
-  border: 1px solid var(--border);
-  background: var(--paper);
-  border-radius: 6px
-}
+.download-page .key-option {  /* 自带密钥的说明区 */
+  display: flex;  /* 让里面的元素按顺序排开 */
+  justify-content: space-between;  /* 两端对齐，剩下的空间留在中间 */
+  align-items: center;  /* 把同一行的内容上下居中 */
+  gap: 32px;  /* 元素间距设为 32px */
+  padding: 28px 32px;  /* 内边距设为 28px 32px */
+  border: 1px solid var(--border);  /* 设置边框，使用 1px solid var(--border) */
+  background: var(--paper);  /* 背景用 白色 */
+  border-radius: 6px  /* 圆角半径设为 6px */
+}  /* 自带密钥的说明区结束 */
 
-.key-option h2 {
-  font-size: 25px;
-  font-weight: 500;
-  margin-bottom: 8px
-}
+.key-option h2 {  /* 自带密钥的标题 */
+  font-size: 25px;  /* 字号设为 25px */
+  font-weight: 500;  /* 字重用 500 */
+  margin-bottom: 8px  /* 下边距设为 8px */
+}  /* 自带密钥的标题结束 */
 
-.key-option p {
-  font-size: 14px;
-  color: var(--secondary)
-}
+.key-option p {  /* 自带密钥的说明 */
+  font-size: 14px;  /* 字号设为 14px */
+  color: var(--secondary)  /* 文字颜色用 灰绿色 */
+}  /* 自带密钥的说明结束 */
 
-.download-page .plan-section {
-  padding: 0 0 58px
-}
+.download-page .plan-section {  /* 卡密方案区 */
+  padding: 0 0 58px  /* 内边距设为 0 0 58px */
+}  /* 卡密方案区结束 */
 
-.section-line {
-  display: flex;
-  justify-content: space-between;
-  align-items: end;
-  gap: 28px;
-  margin-bottom: 28px
-}
+.section-line {  /* 方案标题栏 */
+  display: flex;  /* 让里面的元素按顺序排开 */
+  justify-content: space-between;  /* 两端对齐，剩下的空间留在中间 */
+  align-items: end;  /* 交叉方向的对齐方式用 end */
+  gap: 28px;  /* 元素间距设为 28px */
+  margin-bottom: 28px  /* 下边距设为 28px */
+}  /* 方案标题栏结束 */
 
-.section-line h2 {
-  font-size: 28px;
-  font-weight: 500
-}
+.section-line h2 {  /* 方案区标题 */
+  font-size: 28px;  /* 字号设为 28px */
+  font-weight: 500  /* 字重用 500 */
+}  /* 方案区标题结束 */
 
-.section-line>p {
-  font-size: 13px;
-  color: var(--secondary)
-}
+.section-line>p {  /* 标题旁的说明 */
+  font-size: 13px;  /* 字号设为 13px */
+  color: var(--secondary)  /* 文字颜色用 灰绿色 */
+}  /* 标题旁的说明结束 */
 
-.plan-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  overflow: hidden;
-  background: var(--paper)
-}
+.plan-grid {  /* 卡密方案列表 */
+  display: grid;  /* 按网格排列内容 */
+  grid-template-columns: repeat(3, 1fr);  /* 各列宽度用 repeat(3, 1fr) */
+  border: 1px solid var(--border);  /* 设置边框，使用 1px solid var(--border) */
+  border-radius: 6px;  /* 圆角半径设为 6px */
+  overflow: hidden;  /* 裁去超出区域的部分 */
+  background: var(--paper)  /* 背景用 白色 */
+}  /* 卡密方案列表结束 */
 
-.plan-option {
-  padding: 30px;
-  border-right: 1px solid var(--border)
-}
+.plan-option {  /* 单个方案 */
+  padding: 30px;  /* 内边距设为 30px */
+  border-right: 1px solid var(--border)  /* 设置右边线，使用 1px solid var(--border) */
+}  /* 单个方案结束 */
 
-.plan-option:last-child {
-  border: 0
-}
+.plan-option:last-child {  /* 最后一个方案 */
+  border: 0  /* 去掉边框 */
+}  /* 最后一个方案结束 */
 
-.plan-option h3 {
-  font-size: 17px;
-  font-weight: 500
-}
+.plan-option h3 {  /* 方案名称 */
+  font-size: 17px;  /* 字号设为 17px */
+  font-weight: 500  /* 字重用 500 */
+}  /* 方案名称结束 */
 
-.plan-price {
-  font-size: 38px;
-  line-height: 1.2;
-  letter-spacing: -1px;
-  margin: 22px 0 8px
-}
+.plan-price {  /* 每个卡密套餐的价格 */
+  font-size: 38px;  /* 字号设为 38px */
+  line-height: 1.2;  /* 行高设为 1.2 */
+  letter-spacing: -1px;  /* 字间距设为 -1px */
+  margin: 22px 0 8px  /* 外边距设为 22px 0 8px */
+}  /* 这组样式结束 */
 
-.plan-description {
-  font-size: 14px;
-  margin-bottom: 24px;
-  color: var(--secondary)
-}
+.plan-description {  /* 方案简介 */
+  font-size: 14px;  /* 字号设为 14px */
+  margin-bottom: 24px;  /* 下边距设为 24px */
+  color: var(--secondary)  /* 文字颜色用 灰绿色 */
+}  /* 方案简介结束 */
 
-.outline-action {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 20px;
-  min-height: 48px;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  padding: 10px 15px;
-  font-size: 14px
-}
+.outline-action {  /* 带边框的操作链接 */
+  display: flex;  /* 让里面的元素按顺序排开 */
+  justify-content: space-between;  /* 两端对齐，剩下的空间留在中间 */
+  align-items: center;  /* 把同一行的内容上下居中 */
+  gap: 20px;  /* 元素间距设为 20px */
+  min-height: 48px;  /* 最小高度设为 48px */
+  border: 1px solid var(--border);  /* 设置边框，使用 1px solid var(--border) */
+  border-radius: 4px;  /* 圆角半径设为 4px */
+  padding: 10px 15px;  /* 内边距设为 10px 15px */
+  font-size: 14px  /* 字号设为 14px */
+}  /* 带边框的操作链接结束 */
 
-.outline-action:hover {
-  background: var(--surface);
-  border-color: var(--accent)
-}
+.outline-action:hover {  /* 鼠标指向操作链接时 */
+  background: var(--surface);  /* 背景用 内容区底色 */
+  border-color: var(--accent)  /* 边框颜色用 强调色 */
+}  /* 鼠标指向操作链接时结束 */
 
-.plan-footnote {
-  font-size: 12px;
-  color: var(--secondary);
-  margin-top: 18px
-}
+.plan-footnote {  /* 方案下方的备注 */
+  font-size: 12px;  /* 字号设为 12px */
+  color: var(--secondary);  /* 文字颜色用 灰绿色 */
+  margin-top: 18px  /* 上边距设为 18px */
+}  /* 方案下方的备注结束 */
 
-.download-page .gallery-entry {
-  padding: 40px 0 58px;
-  border-top: 1px solid var(--border)
-}
+.download-page .gallery-entry {  /* 一组界面截图 */
+  padding: 40px 0 58px;  /* 内边距设为 40px 0 58px */
+  border-top: 1px solid var(--border)  /* 设置上边线，使用 1px solid var(--border) */
+}  /* 一组界面截图结束 */
 
 /* 窗口圆点已包含在客户端截图中，页面和原图保持相同的宽高比。 */
-.wide-product>a {
-  display: flow-root;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  overflow: hidden
-}
+.wide-product>a {  /* 查看原图的链接 */
+  display: flow-root;  /* 排列方式用 flow-root */
+  border: 1px solid var(--border);  /* 设置边框，使用 1px solid var(--border) */
+  border-radius: 6px;  /* 圆角半径设为 6px */
+  overflow: hidden  /* 裁去超出区域的部分 */
+}  /* 查看原图的链接结束 */
 
-.gallery-heading {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 60px;
-  align-items: end;
-  margin-bottom: 28px
-}
+.gallery-heading {  /* 截图标题和介绍 */
+  display: grid;  /* 按网格排列内容 */
+  grid-template-columns: 1fr 1fr;  /* 各列宽度用 1fr 1fr */
+  gap: 60px;  /* 元素间距设为 60px */
+  align-items: end;  /* 交叉方向的对齐方式用 end */
+  margin-bottom: 28px  /* 下边距设为 28px */
+}  /* 截图标题和介绍结束 */
 
-.gallery-heading .eyeline {
-  margin-bottom: 12px
-}
+.gallery-heading .eyeline {  /* 截图标题上方的小字 */
+  margin-bottom: 12px  /* 下边距设为 12px */
+}  /* 截图标题上方的小字结束 */
 
-.gallery-heading h2 {
-  font-size: 28px;
-  font-weight: 500
-}
+.gallery-heading h2 {  /* 截图标题 */
+  font-size: 28px;  /* 字号设为 28px */
+  font-weight: 500  /* 字重用 500 */
+}  /* 截图标题结束 */
 
-.gallery-heading>p {
-  font-size: 15px;
-  color: var(--secondary);
-  line-height: 1.9
-}
+.gallery-heading>p {  /* 截图介绍 */
+  font-size: 15px;  /* 字号设为 15px */
+  color: var(--secondary);  /* 文字颜色用 灰绿色 */
+  line-height: 1.9  /* 行高设为 1.9 */
+}  /* 截图介绍结束 */
 
-@media(max-width:1000px) {
-  .nav-inner {
-    gap: 26px
-  }
+@media(max-width:1000px) {  /* 屏幕宽度不超过 1000px 时 */
+  .nav-inner {  /* 导航栏内容 */
+    gap: 26px  /* 元素间距设为 26px */
+  }  /* 导航栏内容结束 */
 
-  .download-nav nav {
-    gap: 22px
-  }
+  .download-nav nav {  /* 导航菜单 */
+    gap: 22px  /* 元素间距设为 22px */
+  }  /* 导航菜单结束 */
 
-  .download-page .site-hero {
-    gap: 40px
-  }
+  .download-page .site-hero {  /* 首页介绍区 */
+    gap: 40px  /* 元素间距设为 40px */
+  }  /* 首页介绍区结束 */
 
-  .task-note>p {
-    font-size: 17px
-  }
+  .task-note>p {  /* 介绍区右侧的说明 */
+    font-size: 17px  /* 字号设为 17px */
+  }  /* 介绍区右侧的说明结束 */
 
-  .download-page .editorial-section {
-    gap: 44px
-  }
+  .download-page .editorial-section {  /* 分栏介绍区 */
+    gap: 44px  /* 元素间距设为 44px */
+  }  /* 分栏介绍区结束 */
 
-  .plan-option {
-    padding: 24px
-  }
+  .plan-option {  /* 单个方案 */
+    padding: 24px  /* 内边距设为 24px */
+  }  /* 单个方案结束 */
 
-  .gallery-heading {
-    gap: 32px
-  }
-}
+  .gallery-heading {  /* 截图标题和介绍 */
+    gap: 32px  /* 元素间距设为 32px */
+  }  /* 截图标题和介绍结束 */
+}  /* 屏幕宽度不超过 1000px 时结束 */
 
-@media(max-width:760px) {
-  .nav-inner {
-    gap: 4px 20px;
-    padding-top: 12px;
-    padding-bottom: 6px
-  }
+@media(max-width:760px) {  /* 屏幕宽度不超过 760px 时 */
+  .nav-inner {  /* 导航栏内容 */
+    gap: 4px 20px;  /* 元素间距设为 4px 20px */
+    padding-top: 12px;  /* 顶部内边距设为 12px */
+    padding-bottom: 6px  /* 底部内边距设为 6px */
+  }  /* 导航栏内容结束 */
 
-  .download-nav nav {
-    order: 3;
-    width: 100%;
-    justify-content: space-between;
-    gap: 12px;
-    margin: 0
-  }
+  .download-nav nav {  /* 导航菜单 */
+    order: 3;  /* 排列顺序用 3 */
+    width: 100%;  /* 宽度设为 100% */
+    justify-content: space-between;  /* 两端对齐，剩下的空间留在中间 */
+    gap: 12px;  /* 元素间距设为 12px */
+    margin: 0  /* 外边距设为 0 */
+  }  /* 导航菜单结束 */
 
-  .github-link {
-    font-size: 12px;
-    gap: 8px
-  }
+  .github-link {  /* GitHub 仓库入口 */
+    font-size: 12px;  /* 字号设为 12px */
+    gap: 8px  /* 元素间距设为 8px */
+  }  /* GitHub 仓库入口结束 */
 
-  .download-page .site-hero {
-    grid-template-columns: minmax(0, 1fr);
-    padding: 42px 0 40px;
-    gap: 40px
-  }
+  .download-page .site-hero {  /* 首页介绍区 */
+    grid-template-columns: minmax(0, 1fr);  /* 各列宽度用 minmax(0, 1fr) */
+    padding: 42px 0 40px;  /* 内边距设为 42px 0 40px */
+    gap: 40px  /* 元素间距设为 40px */
+  }  /* 首页介绍区结束 */
 
-  .site-hero h1 span {
-    display: block
-  }
+  .site-hero h1 span {  /* 首页标题里的两段文字 */
+    display: block  /* 单独占一行 */
+  }  /* 首页标题里的两段文字结束 */
 
-  .site-hero h1,
-  .page-heading h1 {
-    font-size: 42px;
-    letter-spacing: -1.4px
-  }
+  .site-hero h1,  /* 首页主标题 */
+  .page-heading h1 {  /* 内页主标题 */
+    font-size: 42px;  /* 字号设为 42px */
+    letter-spacing: -1.4px  /* 字间距设为 -1.4px */
+  }  /* 内页主标题结束 */
 
-  .hero-description,
-  .page-heading>p:last-child {
-    font-size: 16px
-  }
+  .hero-description,  /* 首页产品介绍 */
+  .page-heading>p:last-child {  /* 内页的引言 */
+    font-size: 16px  /* 字号设为 16px */
+  }  /* 内页的引言结束 */
 
-  .site-actions {
-    gap: 14px
-  }
+  .site-actions {  /* 首页操作区 */
+    gap: 14px  /* 元素间距设为 14px */
+  }  /* 首页操作区结束 */
 
-  .task-note {
-    padding: 20px 0
-  }
+  .task-note {  /* 示例任务 */
+    padding: 20px 0  /* 内边距设为 20px 0 */
+  }  /* 示例任务结束 */
 
-  .download-page .editorial-section {
-    grid-template-columns: 1fr;
-    gap: 30px;
-    padding: 42px 0
-  }
+  .download-page .editorial-section {  /* 分栏介绍区 */
+    grid-template-columns: 1fr;  /* 各列宽度用 1fr */
+    gap: 30px;  /* 元素间距设为 30px */
+    padding: 42px 0  /* 内边距设为 42px 0 */
+  }  /* 分栏介绍区结束 */
 
-  .download-page .site-cta {
-    display: block;
-    padding: 42px 0
-  }
+  .download-page .site-cta {  /* 页末下载区 */
+    display: block;  /* 单独占一行 */
+    padding: 42px 0  /* 内边距设为 42px 0 */
+  }  /* 页末下载区结束 */
 
-  .site-cta h2 {
-    font-size: 26px
-  }
+  .site-cta h2 {  /* 页末下载标题 */
+    font-size: 26px  /* 字号设为 26px */
+  }  /* 页末下载标题结束 */
 
-  .site-cta .download-button {
-    margin-top: 25px
-  }
+  .site-cta .download-button {  /* 页末的下载按钮 */
+    margin-top: 25px  /* 上边距设为 25px */
+  }  /* 页末的下载按钮结束 */
 
-  .footer-top {
-    gap: 10px 20px
-  }
+  .footer-top {  /* 页脚上半部分 */
+    gap: 10px 20px  /* 元素间距设为 10px 20px */
+  }  /* 页脚上半部分结束 */
 
-  .footer-top p {
-    width: 100%;
-    order: 3
-  }
+  .footer-top p {  /* 页脚说明 */
+    width: 100%;  /* 宽度设为 100% */
+    order: 3  /* 排列顺序用 3 */
+  }  /* 页脚说明结束 */
 
-  .footer-bottom {
-    gap: 8px
-  }
+  .footer-bottom {  /* 页脚下半部分 */
+    gap: 8px  /* 元素间距设为 8px */
+  }  /* 页脚下半部分结束 */
 
-  .footer-bottom nav {
-    gap: 20px
-  }
+  .footer-bottom nav {  /* 页脚导航 */
+    gap: 20px  /* 元素间距设为 20px */
+  }  /* 页脚导航结束 */
 
-  .download-page .page-heading {
-    padding: 42px 0 36px
-  }
+  .download-page .page-heading {  /* 内页标题区 */
+    padding: 42px 0 36px  /* 内边距设为 42px 0 36px */
+  }  /* 内页标题区结束 */
 
-  .capability-list>div {
-    grid-template-columns: 1fr;
-    gap: 8px
-  }
+  .capability-list>div {  /* 单项能力说明 */
+    grid-template-columns: 1fr;  /* 各列宽度用 1fr */
+    gap: 8px  /* 元素间距设为 8px */
+  }  /* 单项能力说明结束 */
 
-  .download-page .key-option {
-    display: block;
-    padding: 24px
-  }
+  .download-page .key-option {  /* 自带密钥的说明区 */
+    display: block;  /* 单独占一行 */
+    padding: 24px  /* 内边距设为 24px */
+  }  /* 自带密钥的说明区结束 */
 
-  .key-option .text-action {
-    margin-top: 20px
-  }
+  .key-option .text-action {  /* 自带密钥的说明链接 */
+    margin-top: 20px  /* 上边距设为 20px */
+  }  /* 自带密钥的说明链接结束 */
 
-  .section-line {
-    display: block
-  }
+  .section-line {  /* 方案标题栏 */
+    display: block  /* 单独占一行 */
+  }  /* 方案标题栏结束 */
 
-  .section-line>p {
-    margin-top: 14px
-  }
+  .section-line>p {  /* 标题旁的说明 */
+    margin-top: 14px  /* 上边距设为 14px */
+  }  /* 标题旁的说明结束 */
 
-  .plan-grid {
-    grid-template-columns: 1fr
-  }
+  .plan-grid {  /* 卡密方案列表 */
+    grid-template-columns: 1fr  /* 各列宽度用 1fr */
+  }  /* 卡密方案列表结束 */
 
-  .plan-option {
-    border: 0;
-    border-bottom: 1px solid var(--border)
-  }
+  .plan-option {  /* 单个方案 */
+    border: 0;  /* 去掉边框 */
+    border-bottom: 1px solid var(--border)  /* 设置下边线，使用 1px solid var(--border) */
+  }  /* 单个方案结束 */
 
-  .plan-option:last-child {
-    border: 0
-  }
+  .plan-option:last-child {  /* 最后一个方案 */
+    border: 0  /* 去掉边框 */
+  }  /* 最后一个方案结束 */
 
-  .download-page .plan-section {
-    padding-bottom: 40px
-  }
+  .download-page .plan-section {  /* 卡密方案区 */
+    padding-bottom: 40px  /* 底部内边距设为 40px */
+  }  /* 卡密方案区结束 */
 
-  .section-line h2,
-  .gallery-heading h2 {
-    font-size: 25px
-  }
+  .section-line h2,  /* 方案区标题 */
+  .gallery-heading h2 {  /* 截图标题 */
+    font-size: 25px  /* 字号设为 25px */
+  }  /* 截图标题结束 */
 
-  .gallery-heading {
-    grid-template-columns: 1fr;
-    gap: 16px
-  }
+  .gallery-heading {  /* 截图标题和介绍 */
+    grid-template-columns: 1fr;  /* 各列宽度用 1fr */
+    gap: 16px  /* 元素间距设为 16px */
+  }  /* 截图标题和介绍结束 */
 
-  .download-page .gallery-entry {
-    padding: 30px 0 40px
-  }
+  .download-page .gallery-entry {  /* 一组界面截图 */
+    padding: 30px 0 40px  /* 内边距设为 30px 0 40px */
+  }  /* 一组界面截图结束 */
 
-  .download-page .download-copy h1 {
-    font-size: 42px
-  }
-}
+  .download-page .download-copy h1 {  /* 下载页标题 */
+    font-size: 42px  /* 字号设为 42px */
+  }  /* 下载页标题结束 */
+}  /* 屏幕宽度不超过 760px 时结束 */
 
-@media(prefers-reduced-motion:reduce) {
-  .model-track {
-    mask-image: none
-  }
+@media(prefers-reduced-motion:reduce) {  /* 系统要求减少动态效果时 */
+  .model-track {  /* 模型图标滚动带 */
+    mask-image: none  /* 两端逐渐淡出，避免图标突然消失 */
+  }  /* 模型图标滚动带结束 */
 
-  .model-group {
-    animation: none;
-    flex-wrap: wrap;
-    width: 100%;
-    gap: 20px
-  }
+  .model-group {  /* 一整组模型标志 */
+    animation: none;  /* 设置模型标志的滚动动画 */
+    flex-wrap: wrap;  /* 一行放不下时就换行 */
+    width: 100%;  /* 宽度设为 100% */
+    gap: 20px  /* 元素间距设为 20px */
+  }  /* 一整组模型标志结束 */
 
-  .model-group[aria-hidden] {
-    display: none
-  }
+  .model-group[aria-hidden] {  /* 用于衔接动画的重复图标 */
+    display: none  /* 隐藏这部分内容 */
+  }  /* 用于衔接动画的重复图标结束 */
 
-  .model-strip strong {
-    padding-inline: 0
-  }
+  .model-strip strong {  /* 模型名称 */
+    padding-inline: 0  /* 左右内边距设为 0 */
+  }  /* 模型名称结束 */
 
-  html {
-    scroll-behavior: auto
-  }
+  html {  /* 整个页面 */
+    scroll-behavior: auto  /* 取消平滑滚动 */
+  }  /* 整个页面结束 */
 
-  * {
-    transition: none !important
-  }
-}
+  * {  /* 所有元素 */
+    transition: none !important  /* 关闭过渡动画 */
+  }  /* 所有元素结束 */
+}  /* 系统要求减少动态效果时结束 */

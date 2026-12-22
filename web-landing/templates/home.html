@@ -1,97 +1,97 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{# 复用官网的导航和页脚 #}
 {# 官网首页：产品介绍、工作台预览与下载入口。 #}
-{% block title %}Yvxin agent · 开箱即用（预览版）{% endblock %}
-{% block content %}
-  <div class="download-wrap">
-    <section class="site-hero">
-      <div>
-        <p class="eyeline">
-          <span class="small-rule" aria-hidden="true"></span> <strong>预览版</strong>
-        </p>
-        <h1><span>Yvxin agent</span> <span>开箱即用</span></h1>
-        <p class="hero-description">无论处理日常工作、编写代码，还是构建自己的 project，都可以从这里开始。</p>
-        <div class="site-actions">
-          <a class="download-button"
-             href="{{ url_for('landing.download_page') }}">下载 Windows 版 <span aria-hidden="true">↗</span>
-          </a>
-          <a class="text-action"
-             href="{{ url_for('landing.features') }}">查看功能 <span aria-hidden="true">→</span>
-          </a>
-        </div>
-        <p class="platform-note">Windows 10 / 11 · 自带 API Key 或使用卡密</p>
-      </div>
-      <aside class="task-note">
-        <p>Yvxin agent 能结合上下文，自主完成各项任务。</p>
-        <p>项目开源，你可以自行拓展 Agent 能力。</p>
-      </aside>
-    </section>
-    <figure class="wide-product">
-      <div class="figure-heading">
-        <span>工作台一览</span>
-        <a href="{{ url_for('landing.screenshots') }}">查看全部界面 ↗</a>
-      </div>
-      <a href="{{ url_for('landing.screenshots') }}">
-        <img src="{{ url_for('landing.static', filename='workspace-045.png') }}"
-             width="2304"
-             height="1440"
-             alt="深色工作台，左侧按项目列出会话，输入框上方可以切换对话和工作模式"
-             fetchpriority="high">
-      </a>
-      <figcaption>示例对话 · 排查订单金额的精度问题</figcaption>
-    </figure>
-    <div class="model-strip">
-      <div class="model-track">
-        {% for copy in range(2) %}
-          <div class="model-group"{% if copy %} aria-hidden="true"{% endif %}>
-            {% for name, icon in [('DeepSeek', 'deepseek-color'), ('OpenAI', 'openai'), ('Gemini', 'gemini-color'), ('GLM', 'zhipu-color')] %}
-              <strong>
-                <img src="{{ url_for('landing.static', filename='models/' ~ icon ~ '.svg') }}"
-                     width="46" height="46" alt="">
-                {{ name }}
-              </strong>
-            {% endfor %}
-          </div>
-        {% endfor %}
-      </div>
-    </div>
-    <section class="editorial-section">
-      <div class="section-label">
-        <span>使用示例</span>
-        <h2>订单总额怎么多了一分钱？</h2>
-        <p>把订单明细、实际金额和预期金额贴进对话框。</p>
-      </div>
-      <div class="feature-rows">
-        <article>
-          <span class="step-no">01</span>
-          <div>
-            <h3>找到算钱的那段代码</h3>
-            <p>让它顺着订单总额这个字段往回查，看看单价、折扣和运费分别在哪一步参与计算。</p>
-          </div>
-        </article>
-        <article>
-          <span class="step-no">02</span>
-          <div>
-            <h3>核对取整规则</h3>
-            <p>每件商品先四舍五入，还是合计后再四舍五入？告诉它店里的结算规则，检查改动后再确认写入。</p>
-          </div>
-        </article>
-        <article>
-          <span class="step-no">03</span>
-          <div>
-            <h3>用这笔订单补个测试</h3>
-            <p>让它把这笔订单写成测试用例。以后再改折扣算法，跑一次测试就能核对这笔账。</p>
-          </div>
-        </article>
-      </div>
-    </section>
-    <section class="site-cta">
-      <div>
-        <p class="eyeline">Windows 10 / 11 · 64 位</p>
-        <h2>Yvxin Agent 桌面版</h2>
-      </div>
-      <a class="download-button"
-         href="{{ url_for('landing.download_page') }}">获取 Windows 客户端 <span aria-hidden="true">↗</span>
-      </a>
-    </section>
-  </div>
-{% endblock %}
+{% block title %}Yvxin agent · 开箱即用（预览版）{% endblock %}{# 设置浏览器标签页显示的名称 #}
+{% block content %}{# 把下面的内容放进公共布局的主体 #}
+  <div class="download-wrap">{# 让内容宽度与页面其他区域对齐 #}
+    <section class="site-hero">{# 首页首屏集中介绍产品 #}
+      <div>{# 把名称和说明文字放在图标旁 #}
+        <p class="eyeline">{# 在标题上方标明栏目 #}
+          <span class="small-rule" aria-hidden="true"></span> <strong>预览版</strong>{# 箭头只提示跳转方向，读屏时不重复念 #}
+        </p>{# 说明文字结束 #}
+        <h1><span>Yvxin agent</span> <span>开箱即用</span></h1>{# 用标题概括下方内容 #}
+        <p class="hero-description">无论处理日常工作、编写代码，还是构建自己的 project，都可以从这里开始。</p>{# 概括客户端的常见用法 #}
+        <div class="site-actions">{# 集中放置下载和功能入口 #}
+          <a class="download-button"{# 把下载入口做成醒目的按钮 #}
+             href="{{ url_for('landing.download_page') }}">下载 Windows 版 <span aria-hidden="true">↗</span>{# 前往 Windows 版下载页 #}
+          </a>{# 链接在这里结束 #}
+          <a class="text-action"{# 把补充入口做成文字链接 #}
+             href="{{ url_for('landing.features') }}">查看功能 <span aria-hidden="true">→</span>{# 箭头只提示跳转方向，读屏时不重复念 #}
+          </a>{# 链接在这里结束 #}
+        </div>{# 操作入口结束 #}
+        <p class="platform-note">Windows 10 / 11 · 自带 API Key 或使用卡密</p>{# 简要列出系统和模型接入要求 #}
+      </div>{# 这组内容结束 #}
+      <aside class="task-note">{# 用一个示例演示怎样交代任务 #}
+        <p>Yvxin agent 能结合上下文，自主完成各项任务。</p>{# 简要说明上下文怎样帮助处理任务 #}
+        <p>项目开源，你可以自行拓展 Agent 能力。</p>{# 告诉用户可以从源码继续扩展 #}
+      </aside>{# 示例说明结束 #}
+    </section>{# 首页介绍区结束 #}
+    <figure class="wide-product">{# 用宽图展示客户端工作台 #}
+      <div class="figure-heading">{# 把截图名称和查看更多的入口并排放 #}
+        <span>工作台一览</span>{# 标明下面是工作台预览 #}
+        <a href="{{ url_for('landing.screenshots') }}">查看全部界面 ↗</a>{# 打开客户端界面预览页 #}
+      </div>{# 这组内容结束 #}
+      <a href="{{ url_for('landing.screenshots') }}">{# 打开客户端界面预览页 #}
+        <img src="{{ url_for('landing.static', filename='workspace-045.png') }}"{# 展示工作台截图 #}
+             width="2304"{# 预留原图宽度，避免加载时跳动 #}
+             height="1440"{# 配合宽度保留原始比例 #}
+             alt="深色工作台，左侧按项目列出会话，输入框上方可以切换对话和工作模式"{# 图片打不开时也能看懂这张截图展示的内容 #}
+             fetchpriority="high">{# 让浏览器优先加载这张图 #}
+      </a>{# 链接在这里结束 #}
+      <figcaption>示例对话 · 排查订单金额的精度问题</figcaption>{# 说明截图中的操作和显示效果 #}
+    </figure>{# 截图和说明到这里结束 #}
+    <div class="model-strip">{# 横向列出支持的模型品牌 #}
+      <div class="model-track">{# 把模型图标排在同一条滚动带上 #}
+        {% for copy in range(2) %}{# 逐个展示列表中的选项 #}
+          <div class="model-group"{% if copy %} aria-hidden="true"{% endif %}>{# 每组按相同顺序展示模型，便于连续滚动 #}
+            {% for name, icon in [('DeepSeek', 'deepseek-color'), ('OpenAI', 'openai'), ('Gemini', 'gemini-color'), ('GLM', 'zhipu-color')] %}{# 逐个展示列表中的选项 #}
+              <strong>{# 把模型图标和名称放在一起 #}
+                <img src="{{ url_for('landing.static', filename='models/' ~ icon ~ '.svg') }}"{# 展示模型选择截图 #}
+                     width="46" height="46" alt="">{# 先预留图片尺寸，加载时页面不会上下跳动 #}
+                {{ name }}{# 显示模型的品牌名 #}
+              </strong>{# 这家模型的文字和图标到此结束 #}
+            {% endfor %}{# 列表结束 #}
+          </div>{# 这组模型结束 #}
+        {% endfor %}{# 列表结束 #}
+      </div>{# 滚动区域结束 #}
+    </div>{# 模型展示区结束 #}
+    <section class="editorial-section">{# 另起一节介绍相关功能 #}
+      <div class="section-label">{# 把栏目名称和小标题放在一起 #}
+        <span>使用示例</span>{# 引出下方订单示例 #}
+        <h2>订单总额怎么多了一分钱？</h2>{# 用标题概括下方内容 #}
+        <p>把订单明细、实际金额和预期金额贴进对话框。</p>{# 先准备实际金额和预期金额 #}
+      </div>{# 小节标题结束 #}
+      <div class="feature-rows">{# 逐行介绍工作步骤 #}
+        <article>{# 把一个主题单独列为一项 #}
+          <span class="step-no">01</span>{# 标记第一步 #}
+          <div>{# 把名称和说明文字放在图标旁 #}
+            <h3>找到算钱的那段代码</h3>{# 用标题概括下方内容 #}
+            <p>让它顺着订单总额这个字段往回查，看看单价、折扣和运费分别在哪一步参与计算。</p>{# 从总额倒推每一项费用 #}
+          </div>{# 这组内容结束 #}
+        </article>{# 这一项说明结束 #}
+        <article>{# 把一个主题单独列为一项 #}
+          <span class="step-no">02</span>{# 标记第二步 #}
+          <div>{# 把名称和说明文字放在图标旁 #}
+            <h3>核对取整规则</h3>{# 用标题概括下方内容 #}
+            <p>每件商品先四舍五入，还是合计后再四舍五入？告诉它店里的结算规则，检查改动后再确认写入。</p>{# 核对订单从哪一步开始取整 #}
+          </div>{# 这组内容结束 #}
+        </article>{# 这一项说明结束 #}
+        <article>{# 把一个主题单独列为一项 #}
+          <span class="step-no">03</span>{# 标记第三步 #}
+          <div>{# 把名称和说明文字放在图标旁 #}
+            <h3>用这笔订单补个测试</h3>{# 用标题概括下方内容 #}
+            <p>让它把这笔订单写成测试用例。以后再改折扣算法，跑一次测试就能核对这笔账。</p>{# 把这次金额差异变成可重复的测试 #}
+          </div>{# 这组内容结束 #}
+        </article>{# 这一项说明结束 #}
+      </div>{# 功能列表结束 #}
+    </section>{# 本节内容结束 #}
+    <section class="site-cta">{# 在页尾放下一步操作入口 #}
+      <div>{# 把名称和说明文字放在图标旁 #}
+        <p class="eyeline">Windows 10 / 11 · 64 位</p>{# 用小标题标出这一节展示的内容 #}
+        <h2>Yvxin Agent 桌面版</h2>{# 用标题概括下方内容 #}
+      </div>{# 这组内容结束 #}
+      <a class="download-button"{# 把下载入口做成醒目的按钮 #}
+         href="{{ url_for('landing.download_page') }}">获取 Windows 客户端 <span aria-hidden="true">↗</span>{# 跳转到 Windows 下载页 #}
+      </a>{# 链接在这里结束 #}
+    </section>{# 下载提示结束 #}
+  </div>{# 页面内容区结束 #}
+{% endblock %}{# 这一段模板内容到此结束 #}

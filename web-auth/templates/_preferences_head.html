@@ -1,5 +1,5 @@
-{% if not request.path.startswith('/admin') %}
-  <link rel="stylesheet" href="/landing-static/preferences.css?v=045-3">
-  <script src="/landing-static/preferences.js?v=045-3"></script>
-  <script defer src="/landing-static/english.js?v=045-3"></script>
-{% endif %}
+{% if not request.path.startswith('/admin') %}{# 符合条件时才显示下面的内容 #}
+  <link rel="stylesheet" href="/landing-static/preferences.css?v=045-3">{# 给语言按钮和主题开关加载样式 #}
+  <script src="/landing-static/preferences.js?v=045-3"></script>{# 显示页面前先恢复语言和主题 #}
+  <script defer src="/landing-static/english.js?v=045-3"></script>{# 页面结构就绪后再翻译文字和切换图片 #}
+{% endif %}{# 这段条件显示到这里结束 #}

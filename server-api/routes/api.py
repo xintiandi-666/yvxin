@@ -268,36 +268,36 @@ def license_status():  # 单独查看卡密是否仍然有效
     return api_ok(payload)  # 签名后返回给客户端
 
 
-@bp.post("/account/delete-code")
-@api_auth
-@limiter.limit("3 per minute")
-def send_delete_code():
-    from .web_auth import _send_code
-    sent, message = _send_code(g.account["email"], "delete", request.remote_addr or "")
-    if not sent:
-        return api_err("send_failed", message, 400)
-    return api_ok({"message": message})
+@bp.post("/account/delete-code")  # 桌面端从这里申请注销验证码
+@api_auth  # 先核对请求对应的登录账号
+@limiter.limit("3 per minute")  # 限制一分钟内反复请求发信的次数
+def send_delete_code():  # 给当前登录账号发送注销专用验证码
+    from .web_auth import _send_code  # 复用网页端的发信逻辑
+    sent, message = _send_code(g.account["email"], "delete", request.remote_addr or "")  # 只给已登录账号的注册邮箱发注销码
+    if not sent:  # 邮件没发出去时不能提示成功
+        return api_err("send_failed", message, 400)  # 把失败原因交给客户端显示
+    return api_ok({"message": message})  # 告诉用户验证码已经发往注册邮箱
 
 
-@bp.post("/account/delete")
-@api_auth
-@limiter.limit("5 per minute")
-def delete_own_account():
-    from .web_auth import _verify_email_code
-    body = request.get_json(silent=True)
-    if (not isinstance(body, dict) or body.get("confirmed") is not True
-            or body.get("confirm_text") not in ("注销", "DELETE")):
-        return api_err("confirmation_required", "请确认删除后果，并手动输入「注销」")
-    code = body.get("code")
-    if not isinstance(code, str) or not code:
-        return api_err("invalid_code", "请输入邮箱验证码")
+@bp.post("/account/delete")  # 接收账号持有人提交的注销请求
+@api_auth  # 身份从登录凭据中取得
+@limiter.limit("5 per minute")  # 限制短时间内的注销请求数量
+def delete_own_account():  # 核验当前登录凭据和邮箱验证码后注销本人账号
+    from .web_auth import _verify_email_code  # 客户端和网页共用邮箱验证码检查
+    body = request.get_json(silent=True)  # 读取请求正文，遇到无效 JSON 时交给下方校验
+    if (not isinstance(body, dict) or body.get("confirmed") is not True  # 先检查提交的数据和确认标记
+            or body.get("confirm_text") not in ("注销", "DELETE")):  # 手动确认语只接受规定的中英文写法
+        return api_err("confirmation_required", "请确认删除后果，并手动输入「注销」")  # 缺少任一项确认都不能继续
+    code = body.get("code")  # 取出邮箱收到的验证码
+    if not isinstance(code, str) or not code:  # 校验验证码的类型和格式
+        return api_err("invalid_code", "请输入邮箱验证码")  # 格式不对就先提示重新输入
     # 账号和邮箱只取自已验证的会话。与网页共用注销专用的一次性验证码。
-    valid, message = _verify_email_code(g.account["email"], "delete", code)
-    if not valid:
-        return api_err("invalid_code", message)
-    if not db.delete_account(g.account["id"]):
-        return api_err("account_missing", "账户已不存在，请重新登录", 404)
-    return api_ok({"deleted": True})
+    valid, message = _verify_email_code(g.account["email"], "delete", code)  # 核对当前邮箱下的注销专用验证码
+    if not valid:  # 验证码错误、过期或失效时停止处理
+        return api_err("invalid_code", message)  # 把校验失败的具体原因返回给用户
+    if not db.delete_account(g.account["id"]):  # 只尝试删除当前登录的账号
+        return api_err("account_missing", "账户已不存在，请重新登录", 404)  # 账号已经不存在时给出明确提示
+    return api_ok({"deleted": True})  # 操作完成后通知客户端清理登录状态
 
 
 @bp.post("/license/redeem")  # 账号登录后才能提交卡密

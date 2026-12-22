@@ -21,8 +21,8 @@ def default_server():  # 根据运行方式选择默认服务地址
 
 DEFAULTS = {  # 新用户第一次启动时用这些设置
     "server_url": default_server(),  # 自动选择服务器
-    "theme": "dark",
-    "language": "zh-CN",
+    "theme": "dark",  # 没有保存过外观设置时先用深色主题
+    "language": "zh-CN",  # 桌面客户端默认显示简体中文
     "working_dir": str(Path.home()),  # 从用户主目录开始
     "auto_approve_writes": False,  # 写文件前要先询问
     "last_model": "",  # 还没有选过模型

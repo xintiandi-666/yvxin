@@ -1,101 +1,109 @@
 项目版本：0.4.6
 代表调试打包测试过28次，耗费了我3个月时间
 
-由于是widnwos专用的exe文件程序，所以该项目适用用windows10、windows11系统
-linux系统没办法跑，server-api\crypto_util.py 直接调用 Windows DPAPI（ctypes.windll.crypt32
-，用来加密数据库密码、签名私钥等。
-如果部署到 Linux，需要先把 config.py 改成纯环境变量并移除 DPAPI 依赖，
+我用的是 Windows，下面的命令都在 CMD 里运行。每次只复制命令，不用复制说明。
+服务端用 Windows DPAPI 保存密码和密钥，按这份流程请用 Windows 10 或 11。
 
-安装环境要求  ---> Python：3.11 及以上；建议 3.12 或 3.13（原开发机为 3.14）
+先装好 64 位 Python 和 MySQL 8.x，启动 MySQL 服务，确认自己知道数据库密码。
+Python 建议用 3.12、3.13 或 3.14。我这边用的是 3.14。
+打包脚本用到了 Path.is_junction()，Python 3.11 跑到这一步会报错。
+服务端默认端口是 47821。
 
-数据库mysql  -->8.x以上 如果要使用其他数据库，可以自己研究一下
+1. 打开 CMD，进入项目根目录
 
-项目端口 : 47821   如果要改自己配置一下   --> //也可以配置nginx反向代理
+如果已经下载并解压了项目，直接进入能看到 .env.example 和 installer 的文件夹。
+可以在这个文件夹的地址栏输入 cmd 后回车。用 Git 第一次下载就执行下面两行。
 
-确保python和mysql已经启动
+git clone https://github.com/xintiandi-666/yvxin.git
+cd yvxin
 
+2. 看一下 Python 版本，再创建虚拟环境
 
-现在进行项目运行配置
-
-1. win + r 输入cmd 
-cd 该项目文件夹路径
-
-2.创建虚拟环境，以防止污染本地python环境      //问题不大，不做这步也可以
+python --version
 python -m venv .venv
 
-3.激活虚拟环境
-.venv\Scripts\activate  //成功以后命令行前方会出现(.venv)
+3. 激活虚拟环境
 
-4.升级pip           //这一步一般不用做
+.venv\Scripts\activate.bat
+python -c "import sys; print(sys.executable)"
+
+输出的路径要以 .venv\Scripts\python.exe 结尾。重新打开 CMD 后要回到项目根目录再激活一次。
+
+4. 升级 pip（可选）
+
 python -m pip install --upgrade pip
 
-5. 安装第三方库 
-依赖内容：
-     服务端：Flask 3.1.2、Flask-Limiter 3.10.1、limits 5.8.0、
-             mysql-connector-python 9.4.0、requests 2.32.4、
-             bcrypt 4.3.0、cryptography 48.0.0
-     客户端：PyQt5 5.15.11、requests、cryptography、pathspec 0.12.1
-     打包：  pyinstaller 6.21.0、PyQt5
+5. 安装服务端、客户端和打包工具
 
-安装命令
-     pip install -r server-api\requirements.txt
-     pip install -r client\requirements.txt
-     pip install -r installer\requirements.txt
+python -m pip install -r server-api\requirements.txt
+python -m pip install -r client\requirements.txt
+python -m pip install -r installer\requirements.txt
+python -m pip check
+python -m PyInstaller --version
 
-如果这一步出现问题，检查一下python的版本
+三份依赖都要装。最后两行应该显示依赖检查通过和 PyInstaller 的版本号，目前是 6.21.0。
+如果出现 No module named PyInstaller，先确认第 3 步的路径，再用下面两行检查。
 
--------------------------------------------------------------------------
-mysql 需要8.x以上的不然可能会与我写的sql语法冲突
--------------------------------------------------------------------------
+.venv\Scripts\python.exe -m pip install -r installer\requirements.txt
+.venv\Scripts\python.exe -m PyInstaller --version
 
-6.复制ai-agent目录下的.env.example
+6. 第一次部署时，在项目根目录复制配置
+
 copy .env.example .env
+notepad .env
 
-7.打开.env文件
-配置这一行参数
-PUBLIC_BASE_URL=http://127.0.0.1:47821   //由于我是在局域网进行的测试，打包程序时肯定不能用本地回环地址，不然安全配置没有意义
-              修   |  改 
-                   \/
-PUBLIC_BASE_URL=http://局域网ip地址:47821       //打开cmd，输入ipconfig查看ip地址
+已有 .env 的话直接打开，别覆盖之前的配置。
 
-其他不用管后续我会说明   SMTP_HOST等不需要管，可以在后台管理系统中的账号设置中进行配置
+7. 修改 .env 里的服务地址
 
-SMTP是邮箱发送的授权码，可以在邮箱中查看,这是程序登录所需要的邮箱验证码步骤
+我是在局域网里测试的。先在服务器上用 ipconfig 查看当前网卡的 IPv4 地址。
+假设地址是 192.168.1.20，就把 PUBLIC_BASE_URL 那一行改成下面这样，实际使用时换成自己的地址。
 
-8.初始化服务器机密
-在agent文件夹下 cd server-api
-cmd 中执行命令
-  python setup_secrets.py --init         //对了我设置了数据库用户账户默认为root,如果不是就修改一下相关配置
-这里会要你输入mysql密码，记得要输入正确密码
+PUBLIC_BASE_URL=http://192.168.1.20:47821
+
+打包时这个地址会写进客户端。不能填 127.0.0.1、localhost 或 0.0.0.0。
+如果改过服务地址或端口，记得重新打包。其他电脑要能访问这个地址。
+MySQL 默认连接本机 3306 端口，用 root 建库。如果不同，改好 DB_HOST、DB_PORT、DB_USER 和 DB_NAME。
+已设置的同名系统环境变量会优先于 .env 和本机加密配置，尤其要留意 DB_PASSWORD。
+先不用填 SMTP，后面在管理后台配置。保存 .env 后继续用刚才的 CMD。
+
+8. 初始化服务器密钥
+
+cd server-api
+python setup_secrets.py --init
+
+这里输入第 7 步配置的 MySQL 账号密码，输入时看不到字符是正常的。
  
-注意看信息里面会有随机生成的后台强密码和账号，后续密码可以在127.0.0.1:47821/admin中修改
- 生成随机管理员密码，并且只在屏幕上显示一次。
-     请立刻保存到密码管理器或记事本。
- 生成 Ed25519 密钥对，写入：
-       server-api\keys\server_private_key.pem
-       server-api\keys\server_public_key.pemyij
+初始管理员账号是 admin，随机密码只显示一次，记得保存到密码管理器。
+忘记密码时在 server-api 目录运行 python setup_secrets.py --set-admin。
 
-如果忘记后台密码 -->  在该路径下输入  python setup_secrets.py --set-admin 输入两次密码就行
+这一步还会生成以下文件，并把公钥同步到 client\app\server_pubkey.py，所以要先初始化再打包。
+
+server-api\secrets.enc
+server-api\keys\server_private_key.pem
+server-api\keys\server_public_key.pem
+
+.env、secrets.enc 和私钥留在服务端，别提交到 GitHub 或发给客户端。
+后面启动服务请用初始化时的 Windows 账号。
 
 9. 初始化数据库
 依旧在server-api路径下执行
  python setup_secrets.py --init-db
 这会自动创建数据库和所需要的表
 
-我自己那边调试了28个版本才调试成这样
-执行会显示  
-        |
-数据库结构已就绪。
-     已写入初始版本记录 0.3.0
+首次建库会显示“数据库结构已就绪”和“已写入初始版本记录 0.3.0”。
+0.3.0 是建库时的初始记录，这次实际打包的是 0.4.6。
 
-10. 打包主程序所需的安装包
-cmd中进入在ai-agent目录下的\installer文件夹
+10. 打包主程序
 
+接着上一步，从 server-api 目录切到 installer 目录。
+
+cd ..\installer
 python build.py
 
-等待打包完成，程序打包比较久里面有我做的一些图片等都得打包进去
-如果打包出现错误查看是否安装打包所需依赖
-pip install PyInstaller 
+等到显示“构建完成”再继续。如果提示找不到 PyInstaller，先执行 cd .. 回到项目根目录，
+按第 5 步补装打包依赖，然后运行 .venv\Scripts\python.exe installer\build.py。
+用这条备用命令打包后，下一步从根目录执行 cd server-api。
 
 构建流程：
   1. 用 PyInstaller 打包客户端 YvxinAgent.exe
@@ -112,11 +120,15 @@ pip install PyInstaller
 
 
 11. 启动服务端
-进入ai-agent目录下的server-api
+
+从 installer 目录执行下面两行。
+
+cd ..\server-api
 python app.py
 
-控制台会显示：
-     ai-agent server 启动配置加载完成：0.0.0.0:47821
+看到启动日志后保留这个窗口。以后重启服务只需要从项目根目录执行下面这条命令。
+
+.venv\Scripts\python.exe server-api\app.py
 
 在服务端这台电脑上验证：
   1. 健康检查：
@@ -134,13 +146,15 @@ python app.py
 
   4. 下载页：
        http://127.0.0.1:47821/download
-     尚未构建安装包时，会提示安装包不存在，这是正常的。
+     页面打开后，下载 YvxinAgent-Setup.exe 安装到客户端电脑上。
+     在另一台电脑上测试时，把网址里的 127.0.0.1 换成第 7 步填写的服务器 IP。
+     如果只有本机能打开，检查两台电脑是否互通、端口是否填对，以及防火墙是否允许局域网访问这个端口。
 
-注意127.0.0.1:47821/admin只能本地回环地址访问，这是一个安全机制，防止通过局域网自己访问我的admin后台
-有公网的情况也是如此
+12. 配置验证码邮箱和模型
 
-12。后面自己研究慢慢玩吧
+管理后台只允许在服务器本机访问。登录后打开 http://127.0.0.1:47821/admin/settings。
+在“验证码发送邮箱”里绑定自己的 QQ 邮箱，填写开启 SMTP 服务时生成的授权码，不要填邮箱登录密码。
+绑定成功后试一下注册和登录，确认能收到验证码。这里的发件邮箱和官网的联系邮箱是分开的。
 
-邮箱的SMTP码一定要配置，不然收不到验证码，后续注册登录无法使用
-
-
+使用个人 API Key 的话，在客户端设置里填对应厂商的密钥。
+如果要用卡密线路，还要在服务端管理后台配置对应厂商的密钥，再生成卡密供用户兑换。

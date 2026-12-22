@@ -1,218 +1,218 @@
 /* Shared controls for the public site and account pages. */
-:root {
-  color-scheme: light;
-  --switch-track: #e6ebf2;
-  --switch-border: #d3dbe5;
-  --switch-knob: #fff;
-  --switch-text: #485261;
-  --switch-active: #202724;
-  --switch-size: 34px;
-  --knob-size: calc(var(--switch-size) - 8px);
-}
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #151719;
-  --card: #202326;
-  --ink: #f1f3f5;
-  --muted: #b1bbc2;
-  --line: #383e44;
-  --primary: #9cd2bb;
-  --primary-soft: #263c34;
-  --danger: #ffaaa4;
-  --danger-soft: #48282b;
-  --success: #99deb3;
-  --success-soft: #20392e;
-  --switch-track: #303641;
-  --switch-border: #464f60;
-  --switch-knob: #525f73;
-  --switch-text: #c3cddd;
-  --switch-active: #fff;
-  background: var(--bg);
-}
-.awaiting-language body { visibility: hidden; }
-.site-preferences {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  flex: none;
-  margin-left: auto;
-}
-.auth-topbar .site-preferences { margin-left: 0; }
-.site-preferences:empty { display: none; }
-.site-preferences:not(:empty) + .github-link { margin-left: -20px; }
-.site-preferences button {
-  appearance: none;
-  padding: 0;
-  margin: 0;
-  font: 500 13px/1 "Segoe UI", "Microsoft YaHei UI", sans-serif;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--switch-text);
-  cursor: pointer;
-  touch-action: manipulation;
-}
-.site-preferences button:focus-visible {
-  outline: 2px solid var(--accent, var(--primary));
-  outline-offset: 3px;
-}
-.language-picker, .site-preferences .theme-switch {
-  display: flex;
-  position: relative;
-  align-items: center;
-  border-radius: 999px;
-  background: var(--switch-track);
-  border: 1px solid var(--switch-border);
-  height: var(--switch-size);
-  padding: 3px;
-  box-sizing: border-box;
-}
-.language-picker { width: 104px; }
-.language-picker::before, .theme-thumb {
-  content: "";
-  position: absolute;
-  left: 3px;
-  top: 3px;
-  height: var(--knob-size);
-  width: calc(50% - 3px);
-  border-radius: 999px;
-  background: var(--switch-knob);
-  box-shadow: 0 1px 4px #1e293b21;
-  transition: transform 210ms ease;
-}
-.language-picker button {
-  z-index: 1;
-  flex: 1;
-  height: 100%;
-  white-space: nowrap;
-}
-.language-picker button:is([aria-pressed="true"], :hover) { color: var(--switch-active); }
-html[lang="en"] .language-picker::before { transform: translateX(100%); }
-.site-preferences .theme-switch { width: calc(var(--switch-size) + 24px); }
-.theme-thumb {
-  display: grid;
-  place-items: center;
-  width: var(--knob-size);
-}
-.theme-thumb svg {
-  width: 17px;
-  height: 17px;
-  stroke: currentColor;
-  stroke-width: 1.75;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  fill: none;
-}
-.theme-switch:hover { border-color: var(--switch-text); }
-.theme-switch[aria-checked="true"] .theme-thumb {
-  transform: translateX(24px);
-  background: #dce6ff;
-  color: #203352;
-}
-.theme-switch[aria-checked="true"] .day-icon,
-.theme-switch[aria-checked="false"] .night-icon { display: none; }
+:root {  /* 浅色模式的默认颜色和尺寸 */
+  color-scheme: light;  /* 告诉浏览器原生控件应使用的主题 */
+  --switch-track: #e6ebf2;  /* 开关凹槽底色 */
+  --switch-border: #d3dbe5;  /* 开关轮廓颜色 */
+  --switch-knob: #fff;  /* 圆形滑块底色 */
+  --switch-text: #485261;  /* 未选中的文字颜色 */
+  --switch-active: #202724;  /* 选中的语言颜色 */
+  --switch-size: 34px;  /* 主题按钮的直径 */
+  --knob-size: calc(var(--switch-size) - 8px);  /* 扣掉边缘空隙后得到滑块直径 */
+}  /* 浅色模式的默认颜色和尺寸结束 */
+:root[data-theme="dark"] {  /* 深色模式的替代颜色 */
+  color-scheme: dark;  /* 告诉浏览器原生控件应使用的主题 */
+  --bg: #151719;  /* 页面底色 */
+  --card: #202326;  /* 卡片底色 */
+  --ink: #f1f3f5;  /* 正文颜色 */
+  --muted: #b1bbc2;  /* 说明文字的颜色 */
+  --line: #383e44;  /* 分隔线颜色 */
+  --primary: #9cd2bb;  /* 主题色 */
+  --primary-soft: #263c34;  /* 浅色选中背景 */
+  --danger: #ffaaa4;  /* 警示色 */
+  --danger-soft: #48282b;  /* 错误提示的底色 */
+  --success: #99deb3;  /* 成功提示的颜色 */
+  --success-soft: #20392e;  /* 成功提示的底色 */
+  --switch-track: #303641;  /* 开关凹槽底色 */
+  --switch-border: #464f60;  /* 开关轮廓颜色 */
+  --switch-knob: #525f73;  /* 圆形滑块底色 */
+  --switch-text: #c3cddd;  /* 未选中的文字颜色 */
+  --switch-active: #fff;  /* 选中的语言颜色 */
+  background: var(--bg);  /* 背景用 页面底色 */
+}  /* 深色模式的替代颜色结束 */
+.awaiting-language body { visibility: hidden; }  /* 等英文文案就绪再显示正文 */
+.site-preferences {  /* 语言和主题开关 */
+  display: flex;  /* 让里面的元素按顺序排开 */
+  align-items: center;  /* 把同一行的内容上下居中 */
+  gap: 14px;  /* 元素间距设为 14px */
+  flex: none;  /* 可伸缩的比例用 none */
+  margin-left: auto;  /* 左边距设为 auto */
+}  /* 语言和主题开关结束 */
+.auth-topbar .site-preferences { margin-left: 0; }  /* 账号导航里不用再给开关留左边距 */
+.site-preferences:empty { display: none; }  /* 脚本没加载时不留空位 */
+.site-preferences:not(:empty) + .github-link { margin-left: -20px; }  /* 给偏好按钮和仓库入口留出间距 */
+.site-preferences button {  /* 偏好设置按钮 */
+  appearance: none;  /* 取消浏览器自带的控件外观 */
+  padding: 0;  /* 内边距设为 0 */
+  margin: 0;  /* 外边距设为 0 */
+  font: 500 13px/1 "Segoe UI", "Microsoft YaHei UI", sans-serif;  /* 字体用 500 13px/1 "Segoe UI", "Microsoft YaHei UI", sans-serif */
+  border: 0;  /* 去掉边框 */
+  border-radius: 999px;  /* 圆角半径设为 999px */
+  background: transparent;  /* 让底下的页面背景透出来 */
+  color: var(--switch-text);  /* 文字颜色用 var(--switch-text) */
+  cursor: pointer;  /* 指针变成手形，表示可以点击 */
+  touch-action: manipulation;  /* 保留滑动和双指缩放，关闭双击缩放 */
+}  /* 偏好设置按钮结束 */
+.site-preferences button:focus-visible {  /* 键盘选中按钮时的焦点框 */
+  outline: 2px solid var(--accent, var(--primary));  /* 键盘焦点的外框 */
+  outline-offset: 3px;  /* 焦点框离按钮的距离 */
+}  /* 键盘选中按钮时的焦点框结束 */
+.language-picker, .site-preferences .theme-switch {  /* 语言和主题开关的共用样式 */
+  display: flex;  /* 让里面的元素按顺序排开 */
+  position: relative;  /* 给内部控件提供定位参照 */
+  align-items: center;  /* 把同一行的内容上下居中 */
+  border-radius: 999px;  /* 圆角半径设为 999px */
+  background: var(--switch-track);  /* 背景用 var(--switch-track) */
+  border: 1px solid var(--switch-border);  /* 设置边框，使用 1px solid var(--switch-border) */
+  height: var(--switch-size);  /* 高度设为 var(--switch-size) */
+  padding: 3px;  /* 内边距设为 3px */
+  box-sizing: border-box;  /* 宽高里已经算上内边距和边框 */
+}  /* 语言和主题开关的共用样式结束 */
+.language-picker { width: 104px; }  /* 语言选择区给两个按钮平分宽度 */
+.language-picker::before, .theme-thumb {  /* 语言和主题开关的共用样式 */
+  content: "";  /* 给装饰元素留出位置 */
+  position: absolute;  /* 相对最近的定位容器摆放 */
+  left: 3px;  /* 距离左侧的位置 */
+  top: 3px;  /* 距离顶部的位置 */
+  height: var(--knob-size);  /* 高度设为 var(--knob-size) */
+  width: calc(50% - 3px);  /* 宽度设为 calc(50% - 3px) */
+  border-radius: 999px;  /* 圆角半径设为 999px */
+  background: var(--switch-knob);  /* 背景用 var(--switch-knob) */
+  box-shadow: 0 1px 4px #1e293b21;  /* 设置控件周围的阴影 */
+  transition: transform 210ms ease;  /* 状态切换的过渡时间用 transform 210ms ease */
+}  /* 语言和主题开关的共用样式结束 */
+.language-picker button {  /* 中英文切换按钮 */
+  z-index: 1;  /* 控制前后遮挡顺序 */
+  flex: 1;  /* 可伸缩的比例用 1 */
+  height: 100%;  /* 高度设为 100% */
+  white-space: nowrap;  /* 保持在一行内显示 */
+}  /* 中英文切换按钮结束 */
+.language-picker button:is([aria-pressed="true"], :hover) { color: var(--switch-active); }  /* 选中或悬停时加深文字 */
+html[lang="en"] .language-picker::before { transform: translateX(100%); }  /* 英文状态把选中底色移到右边 */
+.site-preferences .theme-switch { width: calc(var(--switch-size) + 24px); }  /* 按滑块尺寸给开关留出移动空间 */
+.theme-thumb {  /* 切换日夜模式的滑块 */
+  display: grid;  /* 按网格排列内容 */
+  place-items: center;  /* 同时设置行列对齐方式 */
+  width: var(--knob-size);  /* 宽度设为 var(--knob-size) */
+}  /* 切换日夜模式的滑块结束 */
+.theme-thumb svg {  /* 滑块中的太阳和月亮 */
+  width: 17px;  /* 宽度设为 17px */
+  height: 17px;  /* 高度设为 17px */
+  stroke: currentColor;  /* 图标线条的颜色 */
+  stroke-width: 1.75;  /* 图标线宽 */
+  stroke-linecap: round;  /* 线条端点的形状 */
+  stroke-linejoin: round;  /* 图标拐角的形状 */
+  fill: none;  /* 图标内部的填充方式 */
+}  /* 滑块中的太阳和月亮结束 */
+.theme-switch:hover { border-color: var(--switch-text); }  /* 鼠标经过时突出开关轮廓 */
+.theme-switch[aria-checked="true"] .theme-thumb {  /* 选中深色模式时的开关 */
+  transform: translateX(24px);  /* 位置变换用 translateX(24px) */
+  background: #dce6ff;  /* 背景用 #dce6ff */
+  color: #203352;  /* 文字颜色用 #203352 */
+}  /* 选中深色模式时的开关结束 */
+.theme-switch[aria-checked="true"] .day-icon,  /* 选中深色模式时的开关 */
+.theme-switch[aria-checked="false"] .night-icon { display: none; }  /* 浅色模式不显示月亮 */
 
 /* Preserve the original light palette. Screenshots and videos keep their original colors. */
-[data-theme="dark"] .download-page {
-  --page: var(--bg);
-  --paper: var(--card);
-  --text: var(--ink);
-  --secondary: var(--muted);
-  --border: var(--line);
-  --accent: var(--primary);
-  --download-bg: #f0f1eb;
-  --surface: #2a3033;
-}
-[data-theme="dark"] .download-page .download-button:not(:disabled):hover {
-  background: #fff;
-  border-color: #fff;
-  color: var(--page);
-}
-[data-theme="dark"] .model-strip img[src$="/openai.svg"] { filter: invert(1); }
-[data-theme="dark"] body.login-page { background: var(--bg); }
-[data-theme="dark"] :is(.login-card, .login-alternative, .login-footer, .success-card) {
-  border-color: var(--line);
-}
-[data-theme="dark"] :is(.success-card, .countdown) {
-  background: var(--card);
-  color: var(--ink);
-}
-[data-theme="dark"] body input:is([type=text], [type=email], [type=password]) {
-  background: var(--bg);
-  border-color: #555e66;
-  color: var(--ink);
-}
-[data-theme="dark"] body input:focus { outline: 2px solid var(--primary); outline-offset: 1px; }
-[data-theme="dark"] input::placeholder { color: #9faab2; }
-[data-theme="dark"] .btn:not(.ghost, .secondary, .delete-account) {
-  background: var(--primary);
-  color: #13241c;
-}
-[data-theme="dark"] .btn:not(.ghost, .secondary, .delete-account):hover { background: #b6e4ce; }
-[data-theme="dark"] .btn:is(.ghost, .secondary):hover { background: #34433f; }
-[data-theme="dark"] :is(.notice, .badge.ok, .success-check) {
-  background: var(--success-soft);
-  color: var(--success);
-}
-[data-theme="dark"] :is(.ban, .badge.warn, .notice.warning) {
-  background: #392e21;
-  color: #ffd099;
-  border-color: #705333;
-}
-[data-theme="dark"] .notice.challenge { background: #2a3445; color: #cbdfff; }
-[data-theme="dark"] .btn.delete-link { color: var(--danger); border-color: #7d4444; }
-.btn.delete-link { color: #d92d20; border-color: #fecaca; }
-.btn.delete-account { background: #c52a29; color: white; }
-.btn.delete-account:hover { background: #a22020; }
-.notice.warning { background: #fffaeb; color: #92400e; }
-.notice.challenge { background: #f1f3f9; color: #4b5563; }
-html[lang="en"] :is(.site-hero h1, .page-heading h1, .login-intro h1) { line-height: 1.14; }
-html[lang="en"] .site-hero h1 span { display: block; }
-html[lang="en"] :is(.download-page, .login-page, .card) { overflow-wrap: anywhere; }
-html[lang="en"] .download-page p { word-break: normal; }
-html[lang="en"] .section-line { flex-wrap: wrap; }
-html[lang="en"] .product-preview figcaption { flex-wrap: wrap; }
+[data-theme="dark"] .download-page {  /* 夜间模式下的官网配色 */
+  --page: var(--bg);  /* 页面底色 */
+  --paper: var(--card);  /* 白色背景 */
+  --text: var(--ink);  /* 正文颜色 */
+  --secondary: var(--muted);  /* 次要文字的颜色 */
+  --border: var(--line);  /* 边框颜色 */
+  --accent: var(--primary);  /* 强调色 */
+  --download-bg: #f0f1eb;  /* 下载页背景色 */
+  --surface: #2a3033;  /* 内容区底色 */
+}  /* 夜间模式下的官网配色结束 */
+[data-theme="dark"] .download-page .download-button:not(:disabled):hover {  /* 夜间模式下的官网配色 */
+  background: #fff;  /* 背景用 白色 */
+  border-color: #fff;  /* 边框颜色用 白色 */
+  color: var(--page);  /* 文字颜色用 页面底色 */
+}  /* 夜间模式下的官网配色结束 */
+[data-theme="dark"] .model-strip img[src$="/openai.svg"] { filter: invert(1); }  /* 深色背景上反转黑色标志以便看清 */
+[data-theme="dark"] body.login-page { background: var(--bg); }  /* 登录页沿用夜间底色 */
+[data-theme="dark"] :is(.login-card, .login-alternative, .login-footer, .success-card) {  /* 夜间模式下的登录框 */
+  border-color: var(--line);  /* 边框颜色用 分隔线颜色 */
+}  /* 夜间模式下的登录框结束 */
+[data-theme="dark"] :is(.success-card, .countdown) {  /* 夜间模式下的成功提示 */
+  background: var(--card);  /* 背景用 卡片底色 */
+  color: var(--ink);  /* 文字颜色用 正文色 */
+}  /* 夜间模式下的成功提示结束 */
+[data-theme="dark"] body input:is([type=text], [type=email], [type=password]) {  /* 夜间模式下的输入框 */
+  background: var(--bg);  /* 背景用 页面底色 */
+  border-color: #555e66;  /* 边框颜色用 #555e66 */
+  color: var(--ink);  /* 文字颜色用 正文色 */
+}  /* 夜间模式下的输入框结束 */
+[data-theme="dark"] body input:focus { outline: 2px solid var(--primary); outline-offset: 1px; }  /* 深色输入框获得焦点时画出轮廓 */
+[data-theme="dark"] input::placeholder { color: #9faab2; }  /* 占位提示比正文稍暗 */
+[data-theme="dark"] .btn:not(.ghost, .secondary, .delete-account) {  /* 夜间模式下的操作按钮 */
+  background: var(--primary);  /* 背景用 主题色 */
+  color: #13241c;  /* 文字颜色用 #13241c */
+}  /* 夜间模式下的操作按钮结束 */
+[data-theme="dark"] .btn:not(.ghost, .secondary, .delete-account):hover { background: #b6e4ce; }  /* 夜间主要按钮保持足够的反差 */
+[data-theme="dark"] .btn:is(.ghost, .secondary):hover { background: #34433f; }  /* 深色模式下突出鼠标指向的辅助按钮 */
+[data-theme="dark"] :is(.notice, .badge.ok, .success-check) {  /* 夜间模式下的成功提示 */
+  background: var(--success-soft);  /* 背景用 浅绿色 */
+  color: var(--success);  /* 文字颜色用 绿色 */
+}  /* 夜间模式下的成功提示结束 */
+[data-theme="dark"] :is(.ban, .badge.warn, .notice.warning) {  /* 夜间模式下的通知颜色 */
+  background: #392e21;  /* 背景用 #392e21 */
+  color: #ffd099;  /* 文字颜色用 #ffd099 */
+  border-color: #705333;  /* 边框颜色用 #705333 */
+}  /* 夜间模式下的通知颜色结束 */
+[data-theme="dark"] .notice.challenge { background: #2a3445; color: #cbdfff; }  /* 夜间验证提示采用暗色底 */
+[data-theme="dark"] .btn.delete-link { color: var(--danger); border-color: #7d4444; }  /* 深色背景下仍要突出注销入口 */
+.btn.delete-link { color: #d92d20; border-color: #fecaca; }  /* 注销入口用红色文字和浅色边框 */
+.btn.delete-account { background: #c52a29; color: white; }  /* 最终确认按钮用红底白字 */
+.btn.delete-account:hover { background: #a22020; }  /* 悬停时加深注销按钮底色 */
+.notice.warning { background: #fffaeb; color: #92400e; }  /* 警告提示使用暖色底 */
+.notice.challenge { background: #f1f3f9; color: #4b5563; }  /* 给验证提示单独的底色 */
+html[lang="en"] :is(.site-hero h1, .page-heading h1, .login-intro h1) { line-height: 1.14; }  /* 英文大标题单独调整字距和排版 */
+html[lang="en"] .site-hero h1 span { display: block; }  /* 首页英文标题分两行显示 */
+html[lang="en"] :is(.download-page, .login-page, .card) { overflow-wrap: anywhere; }  /* 长英文单词不要撑破页面 */
+html[lang="en"] .download-page p { word-break: normal; }  /* 英文正文优先按单词换行 */
+html[lang="en"] .section-line { flex-wrap: wrap; }  /* 较长的英文方案标题允许折行 */
+html[lang="en"] .product-preview figcaption { flex-wrap: wrap; }  /* 给较长的英文图注留出换行空间 */
 
-@media (max-width: 1000px) {
-  .site-preferences:not(:empty) + .github-link { margin-left: -10px; }
-  .site-preferences { gap: 10px; }
-  .nav-inner { column-gap: 24px; }
-  .download-nav nav { gap: 18px; }
-}
-@media (max-width: 920px) {
-  .nav-inner { flex-wrap: wrap; row-gap: 2px; padding-top: 10px; padding-bottom: 6px; }
-  .download-nav nav { order: 3; width: 100%; justify-content: space-between; margin: 0; }
-}
-@media (max-width: 640px) {
-  .auth-topbar { flex-wrap: wrap; padding-block: 10px; row-gap: 2px; }
-  .auth-topbar .site-preferences { margin-left: auto; }
-  .auth-topbar nav { order: 3; width: 100%; margin: 0; }
-  .login-page .auth-topbar { row-gap: 2px; }
-  .nav-inner { column-gap: 14px; }
-  .site-preferences:not(:empty) + .github-link { margin: 0; gap: 4px; }
-  .download-nav nav { gap: 6px; }
-  .download-nav nav a { font-size: 13px; }
-}
-@media (max-width: 460px) {
-  :root { --switch-size: 32px; }
-  .site-preferences { gap: 7px; }
-  .language-picker { width: 86px; }
-  .site-preferences button { font-size: 12px; }
-  .nav-inner { padding-inline: 16px; column-gap: 10px; }
-  .nav-inner .brand { font-size: 16px; gap: 7px; }
-  .github-link svg { width: 22px; }
-  .download-nav nav a { font-size: clamp(11px, 3.4vw, 13px); }
-}
-@media (max-width: 379px) {
-  .github-link span { display: none; }
-}
-@media (max-width: 359px) {
-  .nav-inner .brand img { display: none; }
-  .nav-inner .brand, .auth-topbar .auth-brand { font-size: 14px; }
-  .nav-inner, .auth-topbar { column-gap: 6px; }
-  .download-nav nav { gap: 3px; }
-  .auth-topbar .auth-brand img { width: 22px; height: 22px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .language-picker::before, .theme-thumb { transition: none; }
-}
+@media (max-width: 1000px) {  /* 屏幕宽度不超过 1000px 时 */
+  .site-preferences:not(:empty) + .github-link { margin-left: -10px; }  /* 中等宽度下减小 GitHub 入口前的间隙 */
+  .site-preferences { gap: 10px; }  /* 收紧开关间距 */
+  .nav-inner { column-gap: 24px; }  /* 缩小导航栏各列的距离 */
+  .download-nav nav { gap: 18px; }  /* 收紧菜单项间距 */
+}  /* 屏幕宽度不超过 1000px 时结束 */
+@media (max-width: 920px) {  /* 屏幕宽度不超过 920px 时 */
+  .nav-inner { flex-wrap: wrap; row-gap: 2px; padding-top: 10px; padding-bottom: 6px; }  /* 导航栏放不下时允许换行 */
+  .download-nav nav { order: 3; width: 100%; justify-content: space-between; margin: 0; }  /* 把菜单排到第二行并占满宽度 */
+}  /* 屏幕宽度不超过 920px 时结束 */
+@media (max-width: 640px) {  /* 屏幕宽度不超过 640px 时 */
+  .auth-topbar { flex-wrap: wrap; padding-block: 10px; row-gap: 2px; }  /* 手机上允许账号导航另起一行 */
+  .auth-topbar .site-preferences { margin-left: auto; }  /* 把外观设置推到右边 */
+  .auth-topbar nav { order: 3; width: 100%; margin: 0; }  /* 账号页菜单在下一行铺开 */
+  .login-page .auth-topbar { row-gap: 2px; }  /* 缩短登录页两行导航的距离 */
+  .nav-inner { column-gap: 14px; }  /* 缩短导航栏里各组控件的间距 */
+  .site-preferences:not(:empty) + .github-link { margin: 0; gap: 4px; }  /* 收紧仓库图标和箭头之间的空白 */
+  .download-nav nav { gap: 6px; }  /* 窄屏菜单少留一些间距 */
+  .download-nav nav a { font-size: 13px; }  /* 稍微缩小菜单文字 */
+}  /* 屏幕宽度不超过 640px 时结束 */
+@media (max-width: 460px) {  /* 屏幕宽度不超过 460px 时 */
+  :root { --switch-size: 32px; }  /* 手机上把开关缩到三十二像素 */
+  .site-preferences { gap: 7px; }  /* 继续缩小两个开关的距离 */
+  .language-picker { width: 86px; }  /* 手机上的中英文按钮并排放下 */
+  .site-preferences button { font-size: 12px; }  /* 缩小语言按钮的文字 */
+  .nav-inner { padding-inline: 16px; column-gap: 10px; }  /* 减少两边空白，给操作按钮留地方 */
+  .nav-inner .brand { font-size: 16px; gap: 7px; }  /* 品牌文字和图标靠近一些 */
+  .github-link svg { width: 22px; }  /* 缩小 GitHub 图标 */
+  .download-nav nav a { font-size: clamp(11px, 3.4vw, 13px); }  /* 菜单字号在十一到十三像素之间调整 */
+}  /* 屏幕宽度不超过 460px 时结束 */
+@media (max-width: 379px) {  /* 屏幕宽度不超过 379px 时 */
+  .github-link span { display: none; }  /* 很窄时只显示 GitHub 图标，隐藏箭头 */
+}  /* 屏幕宽度不超过 379px 时结束 */
+@media (max-width: 359px) {  /* 屏幕宽度不超过 359px 时 */
+  .nav-inner .brand img { display: none; }  /* 极窄屏幕优先保留品牌名 */
+  .nav-inner .brand, .auth-topbar .auth-brand { font-size: 14px; }  /* 官网和账号页同步缩小品牌名 */
+  .nav-inner, .auth-topbar { column-gap: 6px; }  /* 缩小顶栏各组按钮的间距 */
+  .download-nav nav { gap: 3px; }  /* 让五个菜单在窄屏也能排开 */
+  .auth-topbar .auth-brand img { width: 22px; height: 22px; }  /* 账号图标缩到二十二像素见方 */
+}  /* 屏幕宽度不超过 359px 时结束 */
+@media (prefers-reduced-motion: reduce) {  /* 系统要求减少动态效果时 */
+  .language-picker::before, .theme-thumb { transition: none; }  /* 关闭语言底色和主题滑块的过渡动画 */
+}  /* 系统要求减少动态效果时结束 */
