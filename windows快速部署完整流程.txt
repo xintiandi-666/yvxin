@@ -87,7 +87,20 @@ cmd 中执行命令
         |
 数据库结构已就绪。
      已写入初始版本记录 0.3.0
-
+如果什么都没有输出，可能是MySQL 驱动的 C 扩展在连接数据库时崩溃了
+输入 
+python -u -c "import mysql.connector,config; c=mysql.connector.connect(**{k:v for k,v in config.DB_CONFIG.items() if k!='database'},use_pure=True); print('OK'); c.close()"
+如果返回只返回1，2和0x00003820代表是MySQL 驱动的 C 扩展在连接数据库时崩溃了
+解决方案
+打开server-api/config.py，找到第 117 行左右的 DB_CONFIG，在里面增加两行代码：
+DB_CONFIG = {
+     ......
+    "use_pure": True,  # 使用纯 Python 驱动，避免部分 Windows 环境下连接数据库时崩溃
+    "host": os.getenv("DB_HOST", "127.0.0.1"), #这是 MySQL 官方支持的连接参数，可以绕过出现问题的 C 扩展。
+}
+然后再执行
+ python setup_secrets.py --init-db
+ 
 10. 打包主程序所需的安装包
 cmd中进入在ai-agent目录下的\installer文件夹
 
