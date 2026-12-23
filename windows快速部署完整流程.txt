@@ -104,6 +104,7 @@ DB_CONFIG = {
 10. 打包主程序所需的安装包
 cmd中进入在ai-agent目录下的\installer文件夹
 
+cd ..\installer
 python build.py
 如果错误记得
 检测Pyinstaller版本
