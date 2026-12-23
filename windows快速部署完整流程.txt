@@ -127,6 +127,21 @@ pip install Pyinstaller
      installer\dist\SHA256SUMS.txt
      installer\releases\<版本号>.json
 
+这一块我尝试过了python3.11以下的版本是不行的，如果使用3.11版本以下，去官网下载新版搜索3.14.3，因为使用了打包版本为 PyInstaller 6.21.0
+切换版本后进行执行
+exit
+再进入cmd中执行
+python --version
+cd 该目录
+deactivate
+py -3.14 -m venv .venv314
+.venv313\Scripts\activate
+然后执行
+python -m pip install -r server-api\requirements.txt
+python -m pip install -r client\requirements.txt
+python -m pip install -r installer\requirements.txt
+最后
+python installer\build.py
 
 11. 启动服务端
 进入ai-agent目录下的server-api
